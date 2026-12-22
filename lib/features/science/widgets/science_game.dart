@@ -7,7 +7,6 @@ import 'package:brightbound_adventures/ui/widgets/question_text.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
-import 'package:brightbound_adventures/ui/themes/ink_tokens.dart';
 import 'package:brightbound_adventures/core/services/ai_learning_assistant_service.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/core/services/haptic_service.dart';
@@ -858,30 +857,6 @@ class _ScienceGameState extends State<ScienceGame>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _buildQuizChip(
-                  icon: Icons.auto_awesome_rounded,
-                  label: 'Focus mode',
-                  color: widget.themeColor,
-                ),
-                _buildQuizChip(
-                  icon: Icons.biotech_rounded,
-                  label: 'Q${_currentIndex + 1}/${_questions.length}',
-                  color: Colors.indigo,
-                ),
-                if (_autoReadQuestions)
-                  _buildQuizChip(
-                    icon: Icons.record_voice_over,
-                    label: 'Read aloud',
-                    color: Colors.teal,
-                  ),
-              ],
-            ),
-            SizedBox(height: isCompact ? 14 : 16),
             // Q number chip
             Align(
               alignment: Alignment.centerLeft,
@@ -1326,38 +1301,6 @@ class _ScienceGameState extends State<ScienceGame>
   }
 
   bool get _isLastQuestion => _currentIndex >= _questions.length - 1;
-
-  Widget _buildQuizChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              // Accent text on a 10% tint failed WCAG for bright hues
-              // (teal ≈ 2.7:1); ink derives from the tint instead.
-              color: InkTokens.onTint(color),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildScienceSystemsPanel() {
     return Container(

@@ -477,11 +477,6 @@ class _MotorGameState extends State<MotorGame> with TickerProviderStateMixin {
                     runSpacing: 6,
                     children: [
                       _buildHudChip(
-                        icon: Icons.auto_awesome_rounded,
-                        label: 'Focus mode',
-                        color: Colors.orangeAccent,
-                      ),
-                      _buildHudChip(
                         icon: Icons.touch_app_rounded,
                         label: '${widget.config.targetCount} targets',
                         color: Colors.amberAccent,

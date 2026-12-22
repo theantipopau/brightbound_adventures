@@ -500,12 +500,20 @@ class QuestionCard extends StatefulWidget {
   final int questionNumber;
   final int totalQuestions;
 
+  /// A short label beside the number, such as 'NAPLAN · Year 5'.
+  final String? badge;
+
+  /// Shows a hint button in the header, where it cannot cover an answer.
+  final VoidCallback? onHint;
+
   const QuestionCard({
     super.key,
     required this.question,
     required this.accentColor,
     this.questionNumber = 1,
     this.totalQuestions = 1,
+    this.badge,
+    this.onHint,
   });
 
   @override
@@ -656,75 +664,24 @@ class _QuestionCardState extends State<QuestionCard>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 11, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: widget.accentColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(AppBorders.pill),
-                          border: Border.all(
-                            color: widget.accentColor.withValues(alpha: 0.25),
+                      Expanded(
+                        child: Text(
+                          [
+                            'Question ${widget.questionNumber} of ${widget.totalQuestions}',
+                            if (widget.badge != null) widget.badge!,
+                          ].join('  ·  '),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.flag_rounded,
-                                size: 13, color: widget.accentColor),
-                            const SizedBox(width: 5),
-                            // Flexible + ellipsis: the Wrap caps this chip's
-                            // width on narrow screens / 200% text, and an
-                            // unbounded Row would clip by up to 169 px
-                            // (2026-10-10 clipping probe).
-                            Flexible(
-                              child: Text(
-                                'Question ${widget.questionNumber}/${widget.totalQuestions}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  color: widget.accentColor,
-                                  fontFamily: AppTheme.fontPrimary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.blueGrey.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(AppBorders.pill),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.touch_app_rounded,
-                                size: 13, color: AppColors.textSecondary),
-                            SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                'Choose one answer',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      if (widget.onHint != null)
+                        HintButton(onPressed: widget.onHint!),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -746,4 +703,19 @@ class _QuestionCardState extends State<QuestionCard>
       ),
     );
   }
+}
+
+/// The one hint button every quiz shows in its question header.
+class HintButton extends StatelessWidget {
+  const HintButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.tonalIcon(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+        icon: const Icon(Icons.lightbulb_outline_rounded),
+        label: const Text('Hint'),
+      );
 }

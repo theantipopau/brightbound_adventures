@@ -9,7 +9,7 @@ for(const f of fs.readdirSync(src).filter(f=>f.endsWith('.glb'))){
  const doc=await io.read(path.join(src,f)); const island=f.includes('-');
  for(const m of doc.getRoot().listMeshes())for(const p of m.listPrimitives())p.setAttribute('TEXCOORD_0',null);
  const steps=[dedup(),weld()]; if(island)steps.push(flatten(),join({keepNamed:false}));
- steps.push(simplify({simplifier:MeshoptSimplifier,ratio:island?.12:.25,error:island?.004:.003}),prune({keepLeaves:!island}),meshopt({encoder:MeshoptEncoder,level:'high'}));
+ steps.push(simplify({simplifier:MeshoptSimplifier,ratio:island?.12:.06,error:island?.004:.012}),prune({keepLeaves:!island}),meshopt({encoder:MeshoptEncoder,level:'high'}));
  await doc.transform(...steps);
  const b=await io.writeBinary(doc);fs.writeFileSync(path.join(dest,f),b);tot+=b.length;
  let tris=0,prims=0;for(const m of doc.getRoot().listMeshes())for(const p of m.listPrimitives()){prims++;tris+=p.getIndices().getCount()/3}

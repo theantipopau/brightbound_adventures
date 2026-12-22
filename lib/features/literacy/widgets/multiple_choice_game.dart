@@ -653,19 +653,6 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
                   _buildPauseOverlay(),
               ],
             ),
-
-            // Floating Action Button for Hints
-            floatingActionButton:
-                (((_currentQuestion.hint?.isNotEmpty ?? false) ||
-                            _aiHintsEnabled) &&
-                        !_answered &&
-                        _gameController.state == GameState.playing)
-                    ? FloatingActionButton(
-                        backgroundColor: _hintUsed ? Colors.grey : Colors.amber,
-                        onPressed: _hintUsed ? null : _showHintDialog,
-                        child: const Icon(Icons.lightbulb),
-                      )
-                    : null,
           ),
         );
       },
@@ -724,72 +711,25 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
     );
   }
 
-  Widget _buildQuestionCard() {
-    final width = MediaQuery.of(context).size.width;
-    final isCompact = width < 700;
+  bool get _canAskForHint =>
+      ((_currentQuestion.hint?.isNotEmpty ?? false) || _aiHintsEnabled) &&
+      !_answered &&
+      !_hintUsed &&
+      _gameController.state == GameState.playing;
 
+  Widget _buildQuestionCard() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(isCompact ? 16 : 22),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white,
-                widget.themeColor.withValues(alpha: 0.06),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(AppBorders.xl),
-            border: Border.all(
-              color: widget.themeColor.withValues(alpha: 0.20),
-              width: 1.5,
-            ),
-            boxShadow: AppShadows.md(widget.themeColor),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _buildQuizChip(
-                    icon: Icons.auto_awesome_rounded,
-                    label: 'Focus mode',
-                    color: widget.themeColor,
-                  ),
-                  _buildQuizChip(
-                    icon: Icons.question_mark_rounded,
-                    label: 'Q${_currentIndex + 1}/${_questions.length}',
-                    color: Colors.deepPurple,
-                  ),
-                  if (_autoReadQuestions)
-                    _buildQuizChip(
-                      icon: Icons.record_voice_over,
-                      label: 'Read aloud',
-                      color: Colors.teal,
-                    ),
-                  if (widget.naplanLabel != null)
-                    _buildQuizChip(
-                      icon: Icons.school_rounded,
-                      label: 'NAPLAN · ${widget.naplanLabel}',
-                      color: widget.themeColor,
-                    ),
-                ],
-              ),
-              SizedBox(height: isCompact ? 14 : 18),
-              QuestionCard(
-                question: _currentQuestion.question,
-                accentColor: widget.themeColor,
-                questionNumber: _currentIndex + 1,
-                totalQuestions: _questions.length,
-              ),
-            ],
-          ),
+        QuestionCard(
+          question: _currentQuestion.question,
+          accentColor: widget.themeColor,
+          questionNumber: _currentIndex + 1,
+          totalQuestions: _questions.length,
+          badge: widget.naplanLabel == null
+              ? null
+              : 'NAPLAN · ${widget.naplanLabel}',
+          onHint: _canAskForHint ? _showHintDialog : null,
         ),
         if (_showHint) ...[
           const SizedBox(height: 12),
@@ -1220,39 +1160,5 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
     final ai = _aiExplanationText?.trim();
     if (ai != null && ai.isNotEmpty) return ai;
     return null;
-  }
-
-  Widget _buildQuizChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                // Accent text on a 10% tint failed WCAG for bright hues
-                // (teal ≈ 2.7:1); ink derives from the tint instead.
-                color: InkTokens.onTint(color),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, guardianOf, padOf, pathOn } from './layout.js';
+import { FRIENDS } from './friends.js';
+import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, friendsOf, guardianOf, padOf, pathOn } from './layout.js';
+import { Quest, tiles } from './quest.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 
 const $ = (id) => document.getElementById(id);
@@ -76,8 +78,53 @@ const add = (geo, mat, x, y, z, to = scene) => {
 
 const SHADOW = new THREE.Color(0x4a2a8a); // bosses, until they are friends
 
+/**
+ * Fuses a character's 20-odd pieces into one skinned mesh, so it costs one
+ * draw call. The old nodes stay, hidden, as its bones.
+ */
+function fuse(body, moving) {
+  body.updateMatrixWorld(true);
+  const bones = [body, ...moving], meshes = [];
+  body.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const total = (name) => meshes.reduce((n, m) => n + (name ? m.geometry.attributes[name] : m.geometry.index).count, 0);
+  const n = total('position'), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const joint = new Uint8Array(n * 4), weight = new Uint8Array(n * 4), index = new Uint32Array(total());
+  const v = new THREE.Vector3(), turn = new THREE.Matrix3();
+  let at = 0, i = 0;
+  for (const m of meshes) {
+    const { position, normal } = m.geometry.attributes, c = m.material.color;
+    let b = m;
+    while (!bones.includes(b)) b = b.parent;
+    const bone = bones.indexOf(b);
+    turn.getNormalMatrix(m.matrixWorld);
+    for (const k of m.geometry.index.array) index[i++] = at + k;
+    for (let k = 0; k < position.count; k++, at++) {
+      v.fromBufferAttribute(position, k).applyMatrix4(m.matrixWorld).toArray(pos, at * 3);
+      v.fromBufferAttribute(normal, k).applyMatrix3(turn).normalize().toArray(nor, at * 3);
+      c.toArray(col, at * 3);
+      joint[at * 4] = bone; weight[at * 4] = 255;
+    }
+  }
+  const g = new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(index, 1));
+  const set = (name, array, size, norm) => g.setAttribute(name, new THREE.BufferAttribute(array, size, norm));
+  set('position', pos, 3); set('normal', nor, 3); set('color', col, 3); set('skinIndex', joint, 4); set('skinWeight', weight, 4, true);
+  const mesh = new THREE.SkinnedMesh(g, FUR);
+  mesh.bind(new THREE.Skeleton(bones), new THREE.Matrix4());
+  mesh.computeBoundingSphere();
+  mesh.boundingSphere.radius *= 1.3; // room for raised arms
+  mesh.castShadow = mesh.receiveShadow = true;
+  body.visible = false;
+  return mesh;
+}
+const FUR = clay(0xffffff, { vertexColors: true, roughness: .55 });
+
 class Actor {
-  constructor(node, { skin, outfit, accessory, shadow } = {}) {
+  static async make(name, look = {}) {
+    const [node, hat] = await Promise.all([model(name), look.accessory ? model(look.accessory).catch(() => null) : null]);
+    return new Actor(node, look, hat);
+  }
+
+  constructor(node, { skin, outfit, shadow }, hat) {
     this.root = new THREE.Group();
     const body = node.clone(true);
     body.rotation.y = -Math.PI / 4; // Blender "front" to +Z
@@ -88,16 +135,14 @@ class Actor {
       if (/^(body|head|armL|armR|legL|legR|tail)$/.test(o.name)) this.part[o.name] = o;
       if (o.name.startsWith('eye')) { this.eyes.push(o); o.userData.y = o.scale.y; }
       if (!o.isMesh) return;
-      o.castShadow = true;
       if (shadow) { o.material = o.material.clone(); o.material.color.lerp(SHADOW, .72); return; }
       const tint = { skin, outfit }[o.material.name];
       if (tint) { o.material = o.material.clone(); o.material.color.set(tint); lift(o.material.color); }
     });
     this.base = this.part.body?.position.y ?? 0;
-    if (accessory) model(accessory).then((a) => {
-      const hat = a.getObjectByName('headMesh');
-      if (hat && this.part.head) this.part.head.add(shade(hat.clone(true)));
-    });
+    const top = hat?.getObjectByName('headMesh');
+    if (top && this.part.head) this.part.head.add(top.clone(true));
+    this.root.add(fuse(body, [...Object.values(this.part), ...this.eyes]));
     this.phase = Math.random() * 9;
     this.cheer = 0;
   }
@@ -136,7 +181,7 @@ const shade = (o) => { o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiv
 // ---- world ----------------------------------------------------------------
 
 const centre = (i) => new THREE.Vector3(...centreOf(i));
-const bridges = []; // {a, b, dir, len, open}
+const bridges = []; // {a, b, dir, len, open, group}
 const lands = [], coins = [], blocks = [], npcs = [], spinners = [];
 let islands = [], hero, trail = null, clouds, alive;
 const vel = new THREE.Vector3(), pos = new THREE.Vector3();
@@ -220,7 +265,9 @@ const spend = (b) => { b.done = true; b.m.material = clay(0xb08a5a); };
 function bridge(i) {
   const a = centre(i), b = centre(i + 1), dir = b.clone().sub(a).normalize(), len = a.distanceTo(b);
   const open = cfg.zones[i + 1].unlocked, right = new THREE.Vector3(-dir.z, 0, dir.x);
-  bridges.push({ a, b, dir, len, open });
+  const group = new THREE.Group();
+  scene.add(group);
+  bridges[i] = { a, b, dir, len, open, group };
   const from = RADIUS + .1, to = len - RADIUS - .1, n = Math.round((to - from) / .95);
   const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(.82, .3, 3.5), clay(0xffffff), n);
   const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(dir.z, dir.x));
@@ -232,29 +279,29 @@ function bridge(i) {
     planks.setColorAt(k, colour.set(open ? [0xc98544, 0xb9763a, 0xd6954f][k % 3] : 0x9a8f8a));
   }
   planks.castShadow = planks.receiveShadow = true;
-  scene.add(planks);
+  group.add(planks);
   const post = new THREE.CylinderGeometry(.14, .16, 1.3, 12), wood = clay(0x7a4420);
-  for (const s of [-1, 1]) {
-    for (const t of [from, (from + to) / 2, to]) {
-      const p = a.clone().addScaledVector(dir, t).addScaledVector(right, s * 1.8);
-      add(post, wood, p.x, .45, p.z);
-    }
-    const rail = add(new THREE.CylinderGeometry(.06, .06, to - from, 8).rotateZ(Math.PI / 2), clay(0xf2dfb6), 0, .95, 0);
-    rail.position.copy(a).addScaledVector(dir, len / 2).addScaledVector(right, s * 1.8).setY(.95);
-    rail.quaternion.copy(yaw);
-  }
+  const posts = new THREE.InstancedMesh(post, wood, 6);
+  const rails = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .06, to - from, 8).rotateZ(Math.PI / 2), clay(0xf2dfb6), 2);
+  const side = (s, t, y) => a.clone().addScaledVector(dir, t).addScaledVector(right, s * 1.8).setY(y);
+  [-1, 1].forEach((s, k) => {
+    [from, (from + to) / 2, to].forEach((t, j) => posts.setMatrixAt(k * 3 + j, M.makeTranslation(side(s, t, .45))));
+    rails.setMatrixAt(k, M.compose(side(s, len / 2, .95), yaw, one));
+  });
+  posts.castShadow = rails.castShadow = true;
+  group.add(posts, rails);
   const mid = a.clone().addScaledVector(dir, len / 2);
   if (open) {
     questionBlock(mid.x, mid.z, i, cfg.done.includes(`bridge-${i}`));
     for (const t of [-4, -2.6, 2.6, 4]) { const p = mid.clone().addScaledVector(dir, t); coin(p.x, 1.2, p.z); }
   } else {
     const g = a.clone().addScaledVector(dir, from + 1.6);
-    const gate = add(new THREE.BoxGeometry(.35, 1.9, 3.7), clay(0x8b5cf6), g.x, .95, g.z);
+    const gate = add(new THREE.BoxGeometry(.35, 1.9, 3.7), clay(0x8b5cf6), g.x, .95, g.z, group);
     gate.quaternion.copy(yaw);
     const need = cfg.zones[i + 1].required;
     const l = label(`Needs ${need} stars`, '#ffd23f', '#2b1c50', 6);
     l.position.set(g.x, 5, g.z);
-    scene.add(l);
+    group.add(l);
   }
 }
 
@@ -280,6 +327,7 @@ async function buildIsland(i) {
   const l = label(z.name, '#fff', z.color, 9);
   l.position.set(c.x, 14.6, c.z);
   scene.add(l);
+  z.parts = [g, l];
   if (!z.unlocked) return;
   const pad = add(new THREE.CylinderGeometry(1.3, 1.45, .5, 40), clay(0xffd23f, { emissive: 0xffb300, emissiveIntensity: .5 }), c.x + padOf(z.id)[0], .12, c.z + padOf(z.id)[1]);
   pad.castShadow = false;
@@ -294,7 +342,7 @@ async function buildIsland(i) {
 }
 
 async function addNpc(i, who, [x, z], { text, run, range, boss, ...look }) {
-  const a = new Actor(await model(who.model), { accessory: who.wears, ...look });
+  const a = await Actor.make(who.model, { accessory: who.wears, ...look });
   const c = centre(i);
   a.root.position.set(c.x + x, 0, c.z + z);
   a.root.rotation.y = x < 0 ? .5 : -.5;
@@ -302,13 +350,21 @@ async function addNpc(i, who, [x, z], { text, run, range, boss, ...look }) {
   const l = label(who.name, look.shadow ? '#ffd23f' : '#2b1c50', look.shadow ? '#4a2a8a' : '#ffffff', 3.4);
   l.position.set(c.x + x, 3.9, c.z + z);
   scene.add(l);
-  npcs.push({ a, l, zone: i, at: a.root.position, text, run, range, boss });
+  const n = { a, l, zone: i, at: a.root.position, text, run, range, boss };
+  npcs.push(n);
+  return n;
 }
 function addPeople(i) {
   const z = cfg.zones[i], g = z.guardian;
   if (!z.unlocked) return;
   if (g) addNpc(i, g, guardianOf(z.id), { text: `Talk to ${g.name}`, run: () => talk(i), range: 2.6, outfit: z.color }).catch(() => {});
   addBoss(i);
+  const who = FRIENDS[z.id] ?? [];
+  friendsOf(z.id, who.length).forEach((at, k) => {
+    const [name, animal, wears, outfit, lines] = who[k];
+    addNpc(i, { name, model: animal, wears }, at, { text: `Say hello to ${name}`, run: () => chat(name), range: 1.7, outfit })
+      .then((n) => Object.assign(n, { name, lines, said: 0 })).catch(() => {});
+  });
 }
 function addBoss(i) {
   const z = cfg.zones[i], b = z.boss;
@@ -316,6 +372,85 @@ function addBoss(i) {
     text: b.beaten ? `Play with ${b.name}` : `Challenge ${b.name}`,
     run: () => { sfx('whoosh'); send('boss', { zone: z.id }); }, range: 2.1, boss: true, shadow: !b.beaten,
   }).catch(() => {});
+}
+
+/** Opens an island and its bridge while the child watches. */
+async function unlock(i) {
+  const z = cfg.zones[i], old = z.parts;
+  z.unlocked = true;
+  await buildIsland(i);
+  scene.remove(...old);
+  lands.splice(lands.indexOf(old[0]), 1);
+  if (i) { scene.remove(bridges[i - 1].group); bridge(i - 1); }
+  addPeople(i);
+  const from = i ? bridges[i - 1] : null;
+  const at = from ? from.a.clone().add(from.b).multiplyScalar(.5) : centre(i);
+  if (!cfg.reduceMotion) { gaze.copy(at); gazing = 2.8; }
+  burst(at.x, 2.5, at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 60, 11);
+  sfx('unlock');
+  banner(`${z.name} is open!`, 'Walk over the bridge to visit.', z.color, 4500);
+}
+
+// ---- friends ---------------------------------------------------------------
+
+let pal = null; // the friend walking with the hero
+const crumbs = []; // where the hero has been, so a pal never cuts through scenery
+function chat(name) {
+  const n = npcs.find((v) => v.name === name);
+  const line = n.lines[n.said++ % n.lines.length];
+  n.a.root.rotation.y = Math.atan2(pos.x - n.at.x, pos.z - n.at.z);
+  n.a.cheer = 1;
+  sfx('popup');
+  open(name, line, [
+    ['High five!', () => {
+      close();
+      n.a.cheer = hero.cheer = 1.6;
+      wantJump = .12;
+      burst((n.at.x + pos.x) / 2, 2.6, (n.at.z + pos.z) / 2, [0xffd23f, 0xff6b9d, 0x4dabff], 30, 7);
+      sfx('correct');
+    }, 'go'],
+    n === pal
+      ? ['Wait here', () => { pal = null; close(); }]
+      : ['Come with me!', () => { pal = n; crumbs.length = 0; n.a.cheer = 1.5; close(); }],
+    ['See you later', close],
+  ]);
+}
+function walkPal(dt) {
+  if (!pal) return;
+  const end = crumbs.at(-1);
+  if (!end || Math.hypot(end[0] - pos.x, end[1] - pos.z) > .5) crumbs.push([pos.x, pos.z]);
+  const far = Math.hypot(pos.x - pal.at.x, pos.z - pal.at.z), to = crumbs[0];
+  let speed = 0;
+  if (to && far > 2.2) {
+    const x = to[0] - pal.at.x, z = to[1] - pal.at.z, d = Math.hypot(x, z);
+    speed = SPEED * (far > 5 ? 1.25 : .95);
+    const go = Math.min(d, speed * dt);
+    if (d > .01) {
+      pal.at.x += x / d * go; pal.at.z += z / d * go;
+      const turn = Math.atan2(x, z) - pal.a.root.rotation.y;
+      pal.a.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 12));
+    }
+    if (d - go < .1) crumbs.shift();
+  }
+  pal.at.y += (pos.y - pal.at.y) * (1 - Math.exp(-dt * 9)); // hops when the hero hops
+  if (here >= 0) pal.zone = here;
+  pal.l.position.set(pal.at.x, pal.at.y + 3.9, pal.at.z);
+  pal.speed = speed;
+}
+
+let progress = null, prize = null;
+/** What Flutter sent while a panel was open waits its turn. */
+function next() {
+  if (!drawing || panelOpen()) return;
+  if (prize) { const p = prize; prize = null; reward(p); return; }
+  const p = progress;
+  progress = null;
+  if (!p) return;
+  $('stars').textContent = cfg.stars = p.stars;
+  p.zones.forEach((n, i) => {
+    cfg.zones[i].mastered = n.mastered;
+    if (n.unlocked && !cfg.zones[i].unlocked) unlock(i).catch(() => {});
+  });
 }
 
 // ---- particles ------------------------------------------------------------
@@ -435,6 +570,7 @@ function tap(px, py) {
   // Everything useful gets a finger-sized target, however small it looks.
   const use = [
     ...npcs.map((n) => [n.at, 1.5, () => goTo(n.at.x, n.at.z + 1.3, () => { facing = Math.PI; n.run(); })]),
+    ...(quest?.letters ?? []).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => ask(b))]),
     ...blocks.filter((b) => !b.done).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => { wantJump = .2; })]),
     ...cfg.zones.flatMap((z, i) => (z.pad ? [[z.pad, .4, () => goTo(z.pad.x, z.pad.z, () => enter(i))]] : [])),
     [pos, 1.3, () => { hero.cheer = 1.2; wantJump = .12; sfx('popup'); }],
@@ -491,13 +627,29 @@ canvas.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(zoom * Mat
 
 // ---- panels ---------------------------------------------------------------
 
-let closable = true;
+let closable = true, quest = null;
+/** What comes before a blank line is a text to read, so it is set lighter. */
+function words(text) {
+  const cut = text.lastIndexOf('\n\n');
+  $('pread').textContent = cut < 0 ? '' : text.slice(0, cut).trim();
+  $('ptext').textContent = text.slice(Math.max(cut, 0)).trim();
+}
+const hush = () => window.speechSynthesis?.cancel();
+function speak(text) {
+  hush();
+  const say = new SpeechSynthesisUtterance(text);
+  say.lang = 'en-AU'; say.rate = .9;
+  speechSynthesis.speak(say);
+}
 const panelOpen = () => $('panel').classList.contains('on');
 function open(title, text, options, canClose = true) {
   paused = true; closable = canClose;
   keys.clear();
+  hush();
+  $('say').hidden = $('tip').hidden = true;
+  $('phint').textContent = '';
   $('ptitle').textContent = title;
-  $('ptext').textContent = text;
+  words(text);
   $('popts').replaceChildren(...options.map(([name, run, cls]) => {
     const b = document.createElement('button');
     b.className = `card ${cls ?? ''}`;
@@ -507,16 +659,58 @@ function open(title, text, options, canClose = true) {
   }));
   $('panel').classList.add('on');
   $('popts').firstChild?.focus({ preventScroll: true });
+  $('sheet').scrollTop = 0;
 }
-function close() { $('panel').classList.remove('on'); paused = false; focus(); }
+function close() { hush(); $('panel').classList.remove('on'); paused = false; focus(); next(); }
 
 function talk(i) {
   const z = cfg.zones[i];
   npcs.find((n) => n.text === `Talk to ${z.guardian.name}`).a.cheer = 1.5;
   sfx('popup');
-  open(`${z.guardian.name}, ${z.guardian.title}`, z.guardian.says, [
-    [`Go into ${z.name}`, () => enter(i), 'go'], ['Keep exploring', close],
+  const on = quest?.zone === z.id, left = on ? quest.letters.length : 0;
+  open(`${z.guardian.name}, ${z.guardian.title}`, on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : z.guardian.says, [
+    ...(on ? [['Keep looking', close, 'go']] : z.guardian.quests ? [['Start a quest', (b) => { b.disabled = true; send('quest', { zone: z.id }); }, 'go']] : []),
+    [`Go into ${z.name}`, () => enter(i), on || z.guardian.quests ? '' : 'go'],
+    ...(on ? [] : [['Keep exploring', close]]),
   ]);
+}
+
+function begin(q) {
+  quest?.end();
+  const i = cfg.zones.findIndex((z) => z.id === q.zone);
+  quest = new Quest(q, i, centreOf(i), cfg.zones[i].color, scene);
+}
+function questReply(q) {
+  if (!q) { open('No quest just now', 'Go inside to see what you can practise.', [['Keep exploring', close, 'go']]); return; }
+  begin(q);
+  sfx('unlock');
+  $('hint').style.opacity = 0;
+  open(`Quest: ${q.skill}`, `${q.goal}.\n\nFive letters are lost on this island. Find each one, answer its question, and bring my word back!`, [["Let's go!", close, 'go']]);
+}
+function reward(d) {
+  const i = cfg.zones.findIndex((z) => z.id === d.zone);
+  if (d.failed) {
+    open('Your reward got stuck', 'Your answers are safe. Try again.', [['Try again', (b) => { b.disabled = true; $('panel').classList.remove('on'); send('claim'); }, 'go']], false);
+    return;
+  }
+  const word = quest?.word ?? '';
+  quest?.end();
+  quest = null;
+  $('purse').textContent = cfg.purse = d.purse;
+  hero.cheer = 3;
+  npcs.forEach((n) => { if (n.zone === i) n.a.cheer = 3; });
+  burst(pos.x, 3.5, pos.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 70, 12);
+  sfx(d.level ? 'levelup' : 'perfect');
+  open(d.title, d.says, [['Another quest', (b) => { b.disabled = true; send('quest', { zone: d.zone }); }, 'go'], ['Keep exploring', close]]);
+  const chip = (t) => Object.assign(document.createElement('span'), { className: 'chip', textContent: t });
+  const chips = document.createElement('span');
+  chips.className = 'chips';
+  chips.append(...[
+    d.right && `${d.right} of ${d.total} right first try`, d.xp && `+${d.xp} XP`,
+    d.stars && `+${d.stars} ${d.stars === 1 ? 'star' : 'stars'} to spend`,
+    d.level && `Level ${d.level}!`, ...d.unlocks.map((u) => `New: ${u}`),
+  ].filter(Boolean).map(chip));
+  $('phint').replaceChildren(tiles(word, [...word].map((_, k) => k)), chips);
 }
 function enter(i) { sfx('whoosh'); send('enter', { zone: cfg.zones[i].id }); }
 
@@ -530,28 +724,39 @@ function ask(b) {
 function question(q) {
   const b = asking;
   if (!b) return;
-  if (!q) { asking = null; paused = false; return; }
-  let tries = 0;
-  open('Question block', q.question, q.options.map((o, i) => [o, (el) => {
+  if (!q) { // the quest ended somewhere else
+    asking = null; paused = false;
+    if (b.letter) { quest?.end(); quest = null; }
+    return;
+  }
+  let tries = 0, helped = false;
+  const hint = () => { $('phint').textContent = `Hint: ${q.hint}`; $('tip').hidden = true; };
+  const last = b.letter && quest.letters.length === 1;
+  open(b.letter ? `Letter ${quest.found.length + 1} of ${quest.word.length}` : 'Question block', q.question, q.options.map((o, i) => [o, (el) => {
     if (el.disabled) return;
-    if (!tries) send('answered', { right: i === q.correct });
+    if (!tries) send('answered', { block: b.id, right: i === q.correct, hint: helped });
     if (i !== q.correct) {
       tries++;
       el.disabled = true; el.classList.add('no');
       sfx('wrong');
       $('ptitle').textContent = tries === 1 ? 'Not that one. Try again!' : 'Keep going, you can do it!';
-      if (q.hint) $('ptext').textContent = `${q.question}\n\nHint: ${q.hint}`;
+      if (q.hint) hint();
       return;
     }
     asking = null;
-    spend(b);
     hero.cheer = 1.6;
+    if (pal) pal.a.cheer = 1.6;
     sfx('correct');
-    burst(b.m.position.x, 4.6, b.m.position.z, [0xffd23f, 0xff6b9d, 0x4dabff], 40, 9);
-    send('solved', { block: b.id, firstTry: tries === 0 });
-    $('purse').textContent = ++cfg.purse;
-    open('You got it! +1 star to spend', q.explanation || `The answer is ${o}.`, [['Keep going', close, 'go']]);
+    const at = b.m.position;
+    burst(at.x, b.letter ? 1.8 : 4.6, at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 40, 9);
+    if (b.letter) quest.take(b); else { spend(b); $('purse').textContent = ++cfg.purse; }
+    send('solved', { block: b.id });
+    open(b.letter ? `You found the ${b.letter}!` : 'You got it! +1 star to spend', q.explanation || `The answer is ${o}.`, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
   }]), false);
+  $('tip').hidden = !q.hint;
+  $('tip').onclick = () => { if (!tries) helped = true; hint(); };
+  $('say').hidden = !window.speechSynthesis;
+  $('say').onclick = () => speak(q.question);
 }
 
 // ---- loop -----------------------------------------------------------------
@@ -634,14 +839,18 @@ function step(dt) {
     if (near < 1.5 && vel.y > 0 && pos.y + 2.5 > 4.25) { vel.y = 0; ask(b); }
     else if (near < 2.6) action = { text: 'Open the ? block', run: () => ask(b) };
   }
+  for (const b of quest?.letters ?? []) {
+    if (Math.hypot(b.m.position.x - pos.x, b.m.position.z - pos.z) < 1.25 && pos.y < 2) { halt(); ask(b); break; }
+  }
   here = -1;
   islands.forEach((c, i) => {
     if (Math.hypot(pos.x - c.x, pos.z - c.z) > RADIUS + 1) return;
     here = i;
     const zone = cfg.zones[i];
-    const n = npcs.find((v) => v.zone === i && Math.hypot(pos.x - v.at.x, pos.z - v.at.z) < v.range);
+    const n = npcs.find((v) => v !== pal && v.zone === i && Math.hypot(pos.x - v.at.x, pos.z - v.at.z) < v.range);
     if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: `Go into ${zone.name}`, run: () => enter(i) };
     else if (n) action = n;
+    else if (pal && !action && Math.hypot(vel.x, vel.z) < .5) action = pal;
   });
 
   const speed = Math.hypot(vel.x, vel.z);
@@ -650,28 +859,34 @@ function step(dt) {
 }
 
 let shown = '', visited = -1;
+function banner(title, small, colour, ms) {
+  const b = $('banner');
+  b.style.background = colour;
+  b.replaceChildren(title, Object.assign(document.createElement('small'), { textContent: small }));
+  b.classList.add('on');
+  clearTimeout(banner.t);
+  banner.t = setTimeout(() => b.classList.remove('on'), ms);
+}
 function hud() {
   const text = !paused && action ? action.text : '';
   if (text !== shown) { shown = text; $('act').textContent = text; $('act').style.display = text ? 'block' : 'none'; }
   if (here >= 0 && here !== visited) {
     visited = here;
-    const z = cfg.zones[here], b = $('banner');
-    b.style.background = z.color;
-    b.replaceChildren(z.name, Object.assign(document.createElement('small'), { textContent: `${z.mastered} of ${z.total} skills mastered` }));
-    b.classList.add('on');
-    clearTimeout(hud.t);
-    hud.t = setTimeout(() => b.classList.remove('on'), 2600);
+    const z = cfg.zones[here];
+    banner(z.name, `${z.mastered} of ${z.total} skills mastered`, z.color, 2600);
     send('at', { zone: z.id });
   }
 }
 
 const timer = new THREE.Timer();
 timer.connect(document);
+const gaze = new THREE.Vector3();
+let gazing = 0; // seconds left looking at something new
 function follow(k) {
   const narrow = camera.aspect < 1;
   // Orbit the hero; the view eases after them and never jolts when they jump.
   const far = (narrow ? 34 : 20) * zoom, flat = Math.cos(pitch) * far;
-  eye.set(pos.x, 2.2 + pos.y * .3, pos.z);
+  if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, 2.2 + pos.y * .3, pos.z);
   look.lerp(eye, k);
   camera.position.set(look.x + Math.sin(yaw) * flat, look.y + Math.sin(pitch) * far, look.z + Math.cos(yaw) * flat);
   camera.lookAt(look);
@@ -685,7 +900,8 @@ function frame(now) {
   hero.root.position.copy(pos);
   hero.root.rotation.y = facing;
   hero.animate(dt, paused ? 0 : Math.hypot(vel.x, vel.z), !ground);
-  for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) n.a.animate(dt, 0, false);
+  for (const n of npcs) if (n.name) n.l.visible = Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
+  for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
   if (!cfg.reduceMotion) {
@@ -697,9 +913,11 @@ function frame(now) {
   ring.visible = ringLife > 0;
   ring.material.opacity = Math.min(1, ringLife * 2);
   ring.scale.setScalar(1 + Math.sin(t * 8) * .1);
+  if (!paused) { gazing -= dt; walkPal(dt); }
+  quest?.animate(dt, t, yaw, pos, cfg.reduceMotion);
   stepBits(dt);
   hud();
-  follow(cfg.reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
+  follow(cfg.reduceMotion ? 1 : 1 - Math.exp(-dt * (gazing > 0 ? 3 : 6)));
   renderer.render(scene, camera);
   tune(timer.getDelta());
 }
@@ -727,7 +945,8 @@ function resize() {
 addEventListener('resize', resize);
 
 /** Draws only while the world can be seen, to save battery and graphics memory. */
-const draw = () => renderer.setAnimationLoop(awake ? frame : null);
+let drawing = false;
+const draw = () => { drawing = true; renderer.setAnimationLoop(awake ? frame : null); };
 
 async function start(data) {
   if (started) return;
@@ -742,16 +961,15 @@ async function start(data) {
   await tick(document.fonts.load('600 20px Fredoka').catch(() => {}));
   islands = cfg.zones.map((_, i) => centre(i));
   sky(cfg.sky);
-  const [body] = await Promise.all([tick(model(cfg.hero)), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
+  await Promise.all([tick(Actor.make(cfg.hero, { skin: cfg.skin, outfit: cfg.outfit, accessory: cfg.accessory }).then((a) => { hero = a; })), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
   for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
   scene.add(plants(cfg.zones));
   alive = life(scene, cfg.zones.length);
   alive(0);
-  hero = new Actor(body, { skin: cfg.skin, outfit: cfg.outfit, accessory: cfg.accessory });
   scene.add(hero.root);
   trail = TRAILS[cfg.trail] ?? null;
   const at = Math.max(0, cfg.zones.findIndex((z) => z.id === (cfg.at || first) && z.unlocked));
-  pos.set(centre(at).x + 2.2, 0, centre(at).z + 5.6);
+  pos.set(centre(at).x + 1.3, 0, centre(at).z + 6.1);
   resize();
   follow(1);
   await renderer.compileAsync(scene, camera);
@@ -762,14 +980,19 @@ async function start(data) {
   setTimeout(() => { $('hint').style.opacity = 0; }, 12000);
   send('playing');
   cfg.zones.forEach((_, i) => addPeople(i)); // after first paint: nice to have
+  if (cfg.quest) begin(cfg.quest);
+  next();
 }
 
 addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.source !== parent) return;
   const d = e.data;
   if (d?.bb === 'init') start(d).catch((err) => send('failed', { why: String(err) }));
-  if (d?.bb === 'awake') { awake = d.on; if (hero) draw(); }
+  if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
   if (d?.bb === 'question') question(d.q);
+  if (d?.bb === 'quest') questReply(d.quest);
+  if (d?.bb === 'reward') { prize = d; next(); }
+  if (d?.bb === 'progress') { progress = d; next(); }
   if (d?.bb === 'back') {
     $('purse').textContent = cfg.purse = d.purse;
     cfg.zones.forEach((z, i) => {
@@ -787,4 +1010,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { chat, goTo, close, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

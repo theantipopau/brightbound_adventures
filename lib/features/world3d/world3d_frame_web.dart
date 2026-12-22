@@ -41,7 +41,12 @@ class _World3DFrameState extends State<World3DFrame> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _send('awake', {'on': TickerMode.valuesOf(context).enabled});
+    _blockTaps();
   }
+
+  /// Without this the frame takes taps meant for a dialog on top of it.
+  void _blockTaps() => _frame?.style.pointerEvents =
+      ModalRoute.isCurrentOf(context) ?? true ? 'auto' : 'none';
 
   void _onMessage(web.MessageEvent event) {
     if (event.origin != web.window.location.origin ||

@@ -65,3 +65,28 @@ export function pathOn(id, from, to) {
   }
   return out;
 }
+
+/** [count] spots that are spread out, reachable and clear of scenery. */
+function spread(id, count, busy) {
+  const spots = [];
+  const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  for (let x = -6; x <= 6; x += .4) for (let z = -6; z <= 6; z += .4) {
+    if (Math.hypot(x, z) < RADIUS - .6 && free(id, x, z, .6) && busy.every((b) => apart(b, [x, z]) > 1.5)) {
+      const end = pathOn(id, guardianOf(id), [x, z]).at(-1);
+      if (end && apart(end, [x, z]) < .01) spots.push([x, z]);
+    }
+  }
+  const out = [];
+  while (out.length < count && spots.length) {
+    const room = (p) => Math.min(...busy.map((q) => apart(p, q)), ...out.map((q) => apart(p, q)));
+    out.push(spots.reduce((a, b) => (room(b) > room(a) ? b : a)));
+  }
+  return out;
+}
+const taken = (id) => [guardianOf(id), bossOf(id), padOf(id), [DOOR, 0], [-DOOR, 0]];
+/** Where a quest's five lost letters hide. */
+export const lettersOf = (id) => spread(id, 5, taken(id));
+/** Where the island's friends stand, clear of the letters. */
+export const friendsOf = (id, count) => (id === 'word-woods'
+  ? [[3.1, 5.4], [-5.6, 2.8], [5.2, -2.9]] // the first island: seen at once, not behind the tree
+  : spread(id, count, [...taken(id), ...lettersOf(id)]));

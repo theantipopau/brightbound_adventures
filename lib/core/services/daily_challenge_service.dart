@@ -69,6 +69,17 @@ class DailyChallengeService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Counts [correct] answers from a finished quest towards today's challenge
+  /// for [skillId], if there is one.
+  void recordCorrect(String skillId, int correct) {
+    final match =
+        _todaysChallenges.where((c) => c.skillId == skillId).firstOrNull;
+    if (match == null) return;
+    for (var i = 0; i < correct; i++) {
+      updateProgress(challengeId: match.id, correct: true);
+    }
+  }
+
   /// Update challenge progress (called after each question answered)
   Future<void> updateProgress({
     required String challengeId,

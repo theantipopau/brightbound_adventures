@@ -6,7 +6,9 @@ import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
+import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
+import 'package:brightbound_adventures/ui/components/session_completion.dart';
 import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +56,9 @@ class _World3DViewState extends State<World3DView> {
   static const _solvedKey = 'world3d_solved_blocks';
   Timer? _watchdog;
   String? _askedSubject;
+  WorldQuest? _quest;
+  bool _paying = false;
+  World3DSend? _send;
 
   /// "?" blocks refill each day, so the stored list starts with its date.
   static String get _today => DateTime.now().toIso8601String().split('T').first;
@@ -64,6 +69,15 @@ class _World3DViewState extends State<World3DView> {
     _watchdog = Timer(const Duration(seconds: 25), () {
       widget.onExit(chosen: false);
     });
+  }
+
+  /// Mastering a skill can open an island while the hero is standing there.
+  @override
+  void didUpdateWidget(World3DView old) {
+    super.didUpdateWidget(old);
+    if (old.totalStars != widget.totalStars) {
+      _send?.call('progress', _progress());
+    }
   }
 
   @override
@@ -81,11 +95,14 @@ class _World3DViewState extends State<World3DView> {
   Future<void> _onMessage(
       String type, Map<String, Object?> data, World3DSend reply) async {
     if (!mounted) return;
+    _send = reply;
     switch (type) {
       case 'ready':
         final done = await _solvedToday();
         final beaten = await BossBattleScreen.beaten();
-        if (mounted) reply('init', _initData(done, beaten));
+        if (!mounted) return;
+        reply('init', _initData(done, beaten));
+        if (_quest?.done ?? false) await _finishQuest(reply);
       case 'playing':
         _watchdog?.cancel();
       case 'failed':
@@ -122,10 +139,38 @@ class _World3DViewState extends State<World3DView> {
             'purse': context.read<ShopService>().starBalance,
           });
         }
+      case 'quest':
+        final zone = widget.zones.where((z) => z.id == data['zone']);
+        if (zone.isEmpty || widget.totalStars < zone.first.requiredStars) {
+          return;
+        }
+        _quest = WorldQuest.start(
+          zone.first,
+          skills: context
+              .read<SkillProvider>()
+              .getZoneSkills(zone.first.skillZoneId),
+          levels: context.read<AdaptiveDifficultyService>(),
+          recentSessions: context
+              .read<QuestSessionHistoryService>()
+              .recentSessions(limit: 40),
+          dueSkillIds:
+              context.read<SpacedRepetitionService>().dueSkillIds.toSet(),
+        );
+        reply('quest', {'quest': _quest?.toMessage()});
+      case 'claim':
+        await _finishQuest(reply);
       case 'ask':
-        final q = pickWorldQuestion(
-            '${data['zone']}', context.read<AdaptiveDifficultyService>());
-        _askedSubject = q.subject;
+        final BankQuestion q;
+        if (_letterOf(data) != null) {
+          final next = _quest?.current;
+          if (next == null) return reply('question', {'q': null});
+          q = next;
+          _askedSubject = null;
+        } else {
+          q = pickWorldQuestion(
+              '${data['zone']}', context.read<AdaptiveDifficultyService>());
+          _askedSubject = q.subject;
+        }
         reply('question', {
           'q': {
             'question': q.question,
@@ -136,6 +181,12 @@ class _World3DViewState extends State<World3DView> {
           },
         });
       case 'answered':
+        if (_letterOf(data) != null) {
+          // The quest's score moves the level once, when it is finished.
+          _quest?.answer(right: data['right'] == true);
+          if (data['hint'] == true) _quest?.hintsUsed++;
+          return;
+        }
         // Only the first try says whether the child knew it.
         final subject = _askedSubject;
         _askedSubject = null;
@@ -146,6 +197,12 @@ class _World3DViewState extends State<World3DView> {
               wasCorrect: data['right'] == true,
             );
       case 'solved':
+        if (_letterOf(data) case final letter?) {
+          if ((_quest?.collect(letter) ?? false) && _quest!.done) {
+            await _finishQuest(reply);
+          }
+          return;
+        }
         final shop = context.read<ShopService>();
         final avatars = context.read<AvatarProvider>();
         final block = '${data['block']}';
@@ -157,6 +214,83 @@ class _World3DViewState extends State<World3DView> {
         await shop.addStars(1);
         await avatars.addExperience(5);
     }
+  }
+
+  /// Which quest letter a block id such as 'letter-2' means.
+  static int? _letterOf(Map<String, Object?> data) {
+    final block = '${data['block']}';
+    return block.startsWith('letter-')
+        ? int.tryParse(block.substring(7))
+        : null;
+  }
+
+  /// Pays a finished quest through the same path as every other quest. It is
+  /// kept until paid, so the child can try again if saving fails.
+  Future<void> _finishQuest(World3DSend reply) async {
+    final quest = _quest;
+    if (quest == null || !quest.done || _paying) return;
+    _paying = true;
+    final guardian = guardianForZone(quest.zone.id)!;
+    try {
+      final result = await completeSession(
+        context,
+        sessionId: quest.sessionId,
+        skillId: quest.skill.id,
+        skillName: quest.skill.name,
+        accuracy: quest.accuracy,
+        correctAnswers: quest.correct,
+        totalQuestions: quest.questions.length,
+        hintsUsed: quest.hintsUsed,
+        accent: quest.zone.color,
+        zoneId: quest.zone.skillZoneId,
+        zoneName: quest.zone.name,
+        history: quest.summary(context
+            .read<AdaptiveDifficultyService>()
+            .getDifficultyForSkill(quest.skill.id)),
+      );
+      _quest = null;
+      if (!mounted) return;
+      context
+          .read<DailyChallengeService>()
+          .recordCorrect(quest.skill.id, quest.correct);
+      final reward = result.reward;
+      reply('reward', {
+        'zone': quest.zone.id,
+        'title': '${guardian.name} is so proud!',
+        'says': quest.accuracy >= 0.6
+            ? guardian.skillCompleteMessage(quest.correct)
+            : 'Those were tricky, and you kept going until every letter was '
+                'home. That is how we learn!',
+        'right': quest.correct,
+        'total': quest.questions.length,
+        'xp': reward.xpAwarded,
+        'stars': reward.starsAwarded,
+        'level': reward.leveledUp ? reward.newLevel : null,
+        'unlocks': result.unlockNames,
+        'purse': result.starBalance,
+      });
+      reply('progress', _progress());
+    } catch (e) {
+      debugPrint('Quest reward failed: $e');
+      reply('reward', {'zone': quest.zone.id, 'failed': true});
+    } finally {
+      _paying = false;
+    }
+  }
+
+  Map<String, Object?> _progress() {
+    final skills = context.read<SkillProvider>();
+    return {
+      'stars': widget.totalStars,
+      'zones': [
+        for (final zone in widget.zones)
+          {
+            'id': zone.id,
+            'unlocked': widget.totalStars >= zone.requiredStars,
+            'mastered': skills.getZoneStats(zone.skillZoneId).masteredSkills,
+          },
+      ],
+    };
   }
 
   Map<String, Object?> _initData(List<String> done, List<String> beaten) {
@@ -179,6 +313,7 @@ class _World3DViewState extends State<World3DView> {
       'purse': shop.starBalance,
       'at': widget.startZoneId,
       'done': done,
+      'quest': _quest?.toMessage(),
       'sound': context.read<AudioManager>().isSfxEnabled,
       'reduceMotion': MediaQuery.of(context).disableAnimations,
       'zones': [
@@ -203,6 +338,7 @@ class _World3DViewState extends State<World3DView> {
                 'name': guardian.name,
                 'title': guardian.title,
                 'says': guardian.questHook,
+                'quests': WorldQuest.words.containsKey(zone.id),
                 'model': _guardianModels[zone.id]!.$1,
                 'wears': _guardianModels[zone.id]!.$2,
               },

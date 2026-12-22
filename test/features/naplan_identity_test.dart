@@ -122,7 +122,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('NAPLAN · Homophones'), findsOneWidget);
+      expect(find.textContaining('NAPLAN · Homophones'), findsOneWidget);
     });
 
     testWidgets('omits the chip when no NAPLAN label is passed',

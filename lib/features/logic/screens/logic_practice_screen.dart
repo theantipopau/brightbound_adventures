@@ -105,18 +105,9 @@ class _LogicPracticeScreenState extends State<LogicPracticeScreen> {
     // rather than a reward award; XP, stars, streaks and achievement unlocks
     // all flow through RewardTransactionService in the results screen.
     try {
-      final dailyService = context.read<DailyChallengeService>();
-      for (int i = 0; i < correct; i++) {
-        for (final challenge in dailyService.todaysChallenges) {
-          if (challenge.skillId == widget.skillId) {
-            dailyService.updateProgress(
-              challengeId: challenge.id,
-              correct: true,
-            );
-            break;
-          }
-        }
-      }
+      context
+          .read<DailyChallengeService>()
+          .recordCorrect(widget.skillId, correct);
     } catch (_) {
       // Daily challenge service not available (embedded demos/tests).
     }

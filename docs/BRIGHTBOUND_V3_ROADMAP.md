@@ -48,20 +48,20 @@ Today a child walks through a lovely 3D world, then steps into flat menus and qu
 | Quiz screen | Teaches after an answer | Shows the question number twice and four labels before the question. The hint button covers the corner of an answer on a phone |
 | Mini games | Six playable | They do not use the bank or the child's level |
 | Rewards | One safe transaction, shop works | Shop has 19 items, so stars soon mean little |
-| Parents | Skill, year and session information | The PIN starts as 1234. No advice about what to do next |
+| Parents | Skill, year and session information | No advice about what to do next |
 | Sound | Menu music and synthesised effects | No recorded voices, few real effects |
 
 ## Release 1: One world
 
 The learning moves into the 3D world. Everything else builds on this, so it comes first.
 
-- [ ] **Quests in the world.** Talking to a guardian starts a quest of five questions placed around the island. Uses the same question list and the same reward path as today. *Files:* `tool/world3d/main.js`, new `tool/world3d/quest.js`, `world3d_view.dart`, `session_completion.dart`.
-- [ ] **Crystals.** Each finished quest lights part of the island's crystal. Islands and bridges open live, without reloading the world.
+- [x] **Quests in the world.** (seven islands; Adventure Arena teaches movement, so it has none) Talking to a guardian starts a quest of five questions placed around the island. Uses the same question list and the same reward path as today. *Files:* `tool/world3d/main.js`, new `tool/world3d/quest.js`, `world3d_view.dart`, `session_completion.dart`.
+- [ ] **Crystals.** Each finished quest lights part of the island's crystal. Islands and bridges open live, without reloading the world. *Done: islands and bridges open live. To do: the crystal.*
 - [ ] **Boss battles in the world.** `BossFight` keeps the rules. The world adds attacks, reactions and a victory scene. The Flutter screen stays for the native apps.
 - [ ] **No page of locks.** The zone list becomes a training place where any skill can be practised. Quests choose the next skill for the child.
-- [ ] **Quiet question card.** One header line, the question, the answers. Hint sits in the header, never over an answer.
+- [x] **Quiet question card.** One header line, the question, the answers. Hint sits in the header, never over an answer.
 - [ ] **Hero that moves well.** Real walk, run, jump, land, think, cheer and wave animations, blended. Camera that eases, frames conversations, and never passes through scenery.
-- [ ] **Speed budget.** At most 120 draw calls and 150,000 triangles in view. Aim for a steady 30 frames a second on a school tablet and 60 on a laptop. Merge or instance repeated scenery, drop far detail, reuse objects between frames.
+- [ ] **Speed budget.** *Characters are now one draw call each: Word Woods went from 415 calls and 490,000 triangles to 114 and 212,000 with the same cast. Triangles are still over.* At most 120 draw calls and 150,000 triangles in view. Aim for a steady 30 frames a second on a school tablet and 60 on a laptop. Merge or instance repeated scenery, drop far detail, reuse objects between frames.
 - [ ] **Real device check.** One phone, one school tablet, one touchscreen laptop, including pinch to zoom.
 
 **Done when** a new player can go from start to a beaten first boss without seeing a flat menu, and all saved progress from today still loads.
@@ -113,7 +113,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 
 ## Release 5: Parents, safety and trust
 
-- [ ] **Safe start.** No default PIN. The parent sets one, or answers a grown-up question.
+- [x] **Safe start.** No default PIN. The parent sets one, or answers a grown-up question.
 - [ ] **What to do next.** One sentence for each subject: what is going well, what to try, and an idea away from the screen. Always says how many answers it is based on.
 - [ ] **Controls.** Session length, subjects to focus on, level hold, read aloud, sound.
 - [ ] **More than one child** on a device, each with their own hero and level.
@@ -123,7 +123,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 
 ## Tidying as we go
 
-- [ ] Decide whether to delete the old question generators and banks in `lib/core/utils`. Quests no longer use them.
+- [x] Delete the old question generators and banks in `lib/core/utils`.
 - [ ] Delete `OnboardingScreen` and other screens that nothing opens.
 - [ ] Split `world_map_screen.dart` (4,241 lines) when it is next changed.
 - [ ] Move finished phase and session reports in `docs/` into one archive folder.
@@ -157,4 +157,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** the PIN fix, the quiet question card, then one complete quest inside Word Woods. When that one quest feels great, repeat it for the other islands.
+**Start here:** crystals, then boss battles in the world, then better hero animation.

@@ -652,19 +652,6 @@ class _NumeracyGameState extends State<NumeracyGame>
                   _buildPauseOverlay(),
               ],
             ),
-
-            // Floating Action Button for Hints
-            floatingActionButton:
-                (((_currentQuestion.hint?.isNotEmpty ?? false) ||
-                            _aiHintsEnabled) &&
-                        !_answered &&
-                        _gameController.state == GameState.playing)
-                    ? FloatingActionButton(
-                        backgroundColor: _hintUsed ? Colors.grey : Colors.amber,
-                        onPressed: _hintUsed ? null : _showHintDialog,
-                        child: const Icon(Icons.lightbulb),
-                      )
-                    : null,
           ),
         );
       },
@@ -722,6 +709,12 @@ class _NumeracyGameState extends State<NumeracyGame>
     );
   }
 
+  bool get _canAskForHint =>
+      ((_currentQuestion.hint?.isNotEmpty ?? false) || _aiHintsEnabled) &&
+      !_answered &&
+      !_hintUsed &&
+      _gameController.state == GameState.playing;
+
   Widget _buildQuestionCard() {
     final width = MediaQuery.of(context).size.width;
     final isCompact = width < 700;
@@ -754,50 +747,21 @@ class _NumeracyGameState extends State<NumeracyGame>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
+            Row(
               children: [
-                _buildQuizChip(
-                  icon: Icons.auto_awesome_rounded,
-                  label: 'Focus mode',
-                  color: widget.themeColor,
-                ),
-                _buildQuizChip(
-                  icon: Icons.calculate_rounded,
-                  label: 'Q${_currentIndex + 1}/${_questions.length}',
-                  color: Colors.deepPurple,
-                ),
-                if (_autoReadQuestions)
-                  _buildQuizChip(
-                    icon: Icons.record_voice_over,
-                    label: 'Read aloud',
-                    color: Colors.teal,
+                Expanded(
+                  child: Text(
+                    'Question ${_currentIndex + 1} of ${_questions.length}',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: widget.themeColor,
+                      fontFamily: AppTheme.fontPrimary,
+                    ),
                   ),
+                ),
+                if (_canAskForHint) HintButton(onPressed: _showHintDialog),
               ],
-            ),
-            SizedBox(height: isCompact ? 14 : 18),
-            // Q number chip
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: widget.themeColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(AppBorders.pill),
-                ),
-                child: Text(
-                  'Q${_currentIndex + 1} of ${_questions.length}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: widget.themeColor,
-                    fontFamily: AppTheme.fontPrimary,
-                  ),
-                ),
-              ),
             ),
             SizedBox(height: isCompact ? 16 : 24),
             _buildIllustration(),
@@ -1214,38 +1178,6 @@ class _NumeracyGameState extends State<NumeracyGame>
   }
 
   bool get _isLastQuestion => _currentIndex >= _questions.length - 1;
-
-  Widget _buildQuizChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              // Accent text on a 12% tint failed WCAG for bright hues
-              // (teal ≈ 2.7:1); ink derives from the tint instead.
-              color: InkTokens.onTint(color),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildIllustration() {
     // Attempt to render visual based on question logic

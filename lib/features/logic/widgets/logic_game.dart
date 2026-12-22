@@ -421,30 +421,6 @@ class _LogicGameState extends State<LogicGame>
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    _buildQuizChip(
-                      icon: Icons.auto_awesome_rounded,
-                      label: 'Focus mode',
-                      color: Colors.tealAccent,
-                    ),
-                    _buildQuizChip(
-                      icon: Icons.extension_rounded,
-                      label: 'Q${_currentIndex + 1}/${widget.questions.length}',
-                      color: Colors.cyanAccent,
-                    ),
-                    if (_autoReadQuestions)
-                      _buildQuizChip(
-                        icon: Icons.record_voice_over,
-                        label: 'Read aloud',
-                        color: Colors.lightBlueAccent,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 18),
                 // Question emoji - animated
                 if (_currentQuestion.imageEmoji != null) ...[
                   AnimatedBuilder(
@@ -739,36 +715,6 @@ class _LogicGameState extends State<LogicGame>
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuizChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
         ],
       ),
     );

@@ -33,7 +33,9 @@ Children create a companion, explore an isometric board-game world, practise lit
 
 ## Walk through the world
 
-On the web, the map is a real-time 3D world. Children tap anywhere to walk there, over as many bridges as it takes, drag to look around, and pinch to zoom. A stick, a jump button and the keyboard work too. There are eight floating islands with coins to collect, guardians to talk to, "?" blocks that ask a question, and a boss to win over on each one. Stepping on the golden circle opens the zone. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
+On the web, the map is a real-time 3D world. Children tap anywhere to walk there, over as many bridges as it takes, drag to look around, and pinch to zoom. A stick, a jump button and the keyboard work too. There are eight floating islands with coins to collect, guardians to talk to, "?" blocks that ask a question, and a boss to win over on each one. Eleven animal friends live on the islands too. They tell jokes, high five, and will walk along with the hero if asked.
+
+Guardians give quests. Five lost letters hide around the island, each with a question. Bring them all back to spell the guardian's word and earn XP and stars. New islands and bridges open in front of the child. Stepping on the golden circle opens the zone page, with every skill. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
 
 <div align="center">
   <img src="docs/images/world3d.webp" alt="A bear on the Word Woods island beside an owl guardian and a shadowy wolf boss in a wizard hat, with sea and a hot air balloon behind" width="410" />
@@ -140,7 +142,7 @@ npm.cmd run deploy
 
 Current version: `2.0.0+2`. Proposed milestone: **v2.1 Living World**.
 
-Latest verified local baseline: `dart format`, `flutter analyze`, the full Flutter test suite (**324 tests**), colour inventory, and `flutter build web --release` all pass. The release build retains a known third-party `flutter_tts_web` Wasm dry-run warning; the normal web bundle succeeds.
+Latest verified local baseline: `dart format`, `flutter analyze`, the full Flutter test suite (**311 tests**), colour inventory, and `flutter build web --release` all pass. The release build retains a known third-party `flutter_tts_web` Wasm dry-run warning; the normal web bundle succeeds.
 
 The current v2.1 slice delivers one complete, tested core loop on the Word Woods route: a quest introduction (objective, why-now reason, reward preview), a learner-paced encounter that shows the authored explanation after every answer, a single idempotent reward transaction, a choreographed reward reveal that explains what was earned and why, a persisted world change on return (quest flag + Quest Lens acknowledgement), and an evidence-based "up next" recommendation. The Story Springs drag-to-order prototype, semantic world-map zone states, responsive Quest Lens and compact adventure bar remain in place. Reachable placeholder paths outside literacy, audio assets, the full map shell split, and broader non-MCQ interaction coverage remain open roadmap work — see [Current state audit](docs/CURRENT_STATE_AUDIT.md) and [Content quality report](docs/CONTENT_QUALITY_REPORT.md).
 

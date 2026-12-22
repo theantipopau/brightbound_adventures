@@ -19,6 +19,7 @@ button:focus-visible { outline: 4px solid #2b1c50; outline-offset: 3px; }
 button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 0 #2b1c50; }
 .dot { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc21a 55%, #d98a00); border: 2px solid #8a5500; }
 .star { width: 24px; height: 24px; background: #ffb300; clip-path: polygon(50% 0,63% 34%,100% 37%,71% 60%,81% 97%,50% 76%,19% 97%,29% 60%,0 37%,37% 34%); }
+#banner, #act { width: max-content; max-width: calc(100vw - 24px); }
 #banner { position: fixed; top: 84px; left: 50%; transform: translate(-50%, -20px); opacity: 0; transition: .35s; padding: 8px 26px; color: #fff; font-size: 26px; text-align: center; pointer-events: none; }
 #banner.on { opacity: 1; transform: translate(-50%, 0); }
 #banner small { display: block; font-size: 15px; }
@@ -36,7 +37,20 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #panel.on { display: flex; }
 #sheet { width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 20px 22px 24px; touch-action: pan-y; animation: up .3s cubic-bezier(.2, 1.3, .4, 1); }
 @keyframes up { from { transform: translateY(60px); opacity: 0; } }
-#sheet h2 { margin: 0 0 6px; font-size: 22px; }
+#phead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+#phead h2 { margin: 0; flex: 1 1 96px; font-size: 22px; }
+#phead button { min-height: 48px; padding: 6px 13px; font-size: 16px; background: #efe9ff; border-radius: 16px; }
+#sheet p:empty { display: none; }
+#sheet #pread { font: 500 18px/1.5 Nunito, "Segoe UI", sans-serif; }
+#sheet #phint { font-size: 18px; }
+#quest { position: fixed; top: 78px; left: 12px; max-width: calc(100vw - 24px); padding: 8px 14px; display: none; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 17px; pointer-events: none; }
+.questing #quest { display: flex; }
+.questing #banner { top: 150px; }
+.tiles { display: inline-flex; gap: 4px; }
+.tiles b { width: 28px; height: 30px; display: grid; place-items: center; border: 3px dashed #2b1c5088; border-radius: 8px; font-weight: 600; }
+.tiles b.on { background: #ffd23f; border: 3px solid #2b1c50; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { padding: 6px 14px; border-radius: 14px; background: #efe9ff; }
 #sheet p { margin: 0 0 14px; font-size: 20px; line-height: 1.35; white-space: pre-line; }
 .opts { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .opts button { min-height: 56px; padding: 10px 16px; font-size: 20px; background: #eaf4ff; }
@@ -50,7 +64,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #bar { width: min(320px, 80vw); height: 26px; padding: 4px; border-radius: 14px; overflow: hidden; }
 #fill { height: 100%; width: 4%; border-radius: 8px; background: #ff6b9d; transition: width .25s; }
 @media (prefers-reduced-motion: reduce) { #walk, #sheet { animation: none; } }
-@media (max-width: 560px) { #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .star { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
+@media (max-width: 560px) { #phead h2 { font-size: 20px; } #phead button { padding: 6px 10px; } #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .star { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
 </style>
 </head>
 <body>
@@ -61,12 +75,13 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
   <button id="shop" class="card pill">Shop <span class="star" aria-hidden="true"></span><span id="purse">0</span></button>
   <button id="map" class="card pill">Map</button>
 </div>
+<div id="quest" class="card" role="status"></div>
 <div id="banner" class="card" role="status"></div>
 <div id="hint">Tap to walk. Drag to look around. Pinch to zoom.</div>
 <div id="stick" aria-hidden="true"><div id="nub"></div></div>
 <button id="jump" class="card">Jump</button>
 <button id="act" class="card"></button>
-<div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div id="sheet" class="card"><h2 id="ptitle"></h2><p id="ptext"></p><div id="popts" class="opts"></div></div></div>
+<div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div id="sheet" class="card"><div id="phead"><h2 id="ptitle"></h2><button id="say" hidden>Read aloud</button><button id="tip" hidden>Hint</button></div><p id="pread"></p><p id="ptext"></p><p id="phint" role="status"></p><div id="popts" class="opts"></div></div></div>
 <div id="load" role="status"><div id="walk"></div><div id="loadtext">Packing your backpack</div><div id="bar" class="card"><div id="fill"></div></div></div>
 <script src="world.js"></script>
 </body>

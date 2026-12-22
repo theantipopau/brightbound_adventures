@@ -2,6 +2,23 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-22 - Quests inside the 3D world, friends to meet, and a faster picture
+
+**What landed:**
+
+- **Quests in the world** - a guardian picks the skill the child needs next and hides five lost letters on the island. Walking into a letter asks its question; right answers bring it home and spell the guardian's word. Works on every island except Adventure Arena. Reading quests show the passage above each question. Only the first try scores, and rewards go through the same single path as every other quest (`lib/features/world3d/world_quest.dart`, `tool/world3d/quest.js`).
+- **Live unlocking** - when a child earns enough stars, the camera looks over and the new island and bridge open without a reload.
+- **Friends** - Lottie, Freya, Rosa, Flynn, Addie, Mabel, Livvy, Poppy, Leo, Angus and Benny live on the islands. Each has things to say, gives high fives, and can walk along with the hero (`tool/world3d/friends.js`).
+- **Quiet question card** - the number is shown once, the "Focus mode" and "Read aloud" labels that did nothing are gone, and Hint sits in the header instead of over an answer. In the 3D world, questions can be read aloud and have a Hint button.
+- **Parent PIN** - the default PIN 1234 is gone. A grown-up answers a multiplication, then makes a PIN. The same question resets a forgotten one. Saved PINs keep working.
+- **Speed** - each character is fused into one skinned mesh and the models are lighter (about 7,000 triangles, from 28,000). Bridge posts and rails are instanced. All models together are now 1.9 MB, from 3.4 MB.
+- **Tidying** - 16 old question generators and banks deleted, about 11,000 lines with their tests. Five copies of the daily challenge loop became one method.
+- Taps on a dialog above the 3D world no longer go to the world behind it.
+
+**Tests:** 311 pass (tests for the deleted code went with it), format and analysis are clean, and the release web build succeeds. `npm test` proves every letter and friend can be reached. A whole quest, a live unlock and a walk with a friend were played in Chrome, and questions were checked at phone, tablet, laptop and landscape phone sizes.
+
+**Not done yet:** a quest in progress is lost if the app is closed. Word Woods still draws about 212,000 triangles against a target of 150,000. Frame rate has not been measured on a real phone or school tablet.
+
 ## 2026-12-22 - Questions that fit the child: age, NAPLAN years and a very large bank
 
 **What landed:**

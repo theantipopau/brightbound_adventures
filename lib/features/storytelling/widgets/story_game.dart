@@ -490,13 +490,6 @@ class _StoryGameState extends State<StoryGame> with TickerProviderStateMixin {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Colors.white60, fontSize: 14),
                 ),
-                const SizedBox(height: 2),
-                const Text(
-                  'Follow the clues and pick the best answer',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white54, fontSize: 11),
-                ),
               ],
             ),
           ),
@@ -580,31 +573,6 @@ class _StoryGameState extends State<StoryGame> with TickerProviderStateMixin {
               padding: const EdgeInsets.all(28),
               child: Column(
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      _buildQuizChip(
-                        icon: Icons.auto_awesome_rounded,
-                        label: 'Focus mode',
-                        color: Colors.purpleAccent,
-                      ),
-                      _buildQuizChip(
-                        icon: Icons.menu_book_rounded,
-                        label:
-                            'Q${_currentIndex + 1}/${widget.questions.length}',
-                        color: Colors.deepPurpleAccent,
-                      ),
-                      if (_autoReadQuestions)
-                        _buildQuizChip(
-                          icon: Icons.record_voice_over,
-                          label: 'Read aloud',
-                          color: Colors.tealAccent,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
                   // Question emoji - animated with bounce
                   if (_currentQuestion.imageEmoji != null) ...[
                     AnimatedBuilder(
@@ -672,25 +640,6 @@ class _StoryGameState extends State<StoryGame> with TickerProviderStateMixin {
                             fontWeight: FontWeight.w800,
                             height: 1.38,
                             fontFamily: AppTheme.fontPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        // Question counter
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.purple.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Text(
-                            'Question ${_currentIndex + 1} of ${widget.questions.length}',
-                            style: const TextStyle(
-                              color: Colors.purpleAccent,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: AppTheme.fontPrimary,
-                            ),
                           ),
                         ),
                       ],
@@ -821,40 +770,6 @@ class _StoryGameState extends State<StoryGame> with TickerProviderStateMixin {
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuizChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
         ],
       ),
     );
