@@ -190,16 +190,19 @@ class _World3DViewState extends State<World3DView> {
               .recentSessions(limit: 40),
           dueSkillIds:
               context.read<SpacedRepetitionService>().dueSkillIds.toSet(),
+          practised: context.read<SpacedRepetitionService>().skillIdsByReview,
         );
         reply('quest', {'quest': _quest?.toMessage()});
       case 'claim':
         await _finishQuest(reply);
       case 'ask':
         final BankQuestion q;
+        var again = false;
         if (_letterOf(data) != null) {
           final next = _quest?.current;
           if (next == null) return reply('question', {'q': null});
           q = next;
+          again = _quest!.currentReturns;
           _askedSubject = null;
         } else {
           q = pickWorldQuestion(
@@ -209,6 +212,7 @@ class _World3DViewState extends State<World3DView> {
         reply('question', {
           'q': {
             'question': q.question,
+            'again': again,
             'options': q.options,
             'way': answerWay(q),
             'correct': q.correct,
@@ -336,6 +340,7 @@ class _World3DViewState extends State<World3DView> {
     if (quest == null || !quest.done || _paying) return;
     _paying = true;
     final guardian = guardianForZone(quest.zone.id)!;
+    final reviews = context.read<SpacedRepetitionService>();
     try {
       final result = await completeSession(
         context,
@@ -354,6 +359,12 @@ class _World3DViewState extends State<World3DView> {
             .getDifficultyForSkill(quest.skill.id)),
       );
       _quest = null;
+      for (final MapEntry(key: id, value: right) in quest.recalled.entries) {
+        // Right before it was due proves little, so its date stays.
+        if (!right || reviews.isDue(id)) {
+          await reviews.recordSession(skillId: id, accuracy: right ? 1 : 0);
+        }
+      }
       final whole = wholeCrystals(await crystalShards());
       final crystal = await lightShard(quest.zone.id);
       final crystalItems = ShopDatabase.earned(

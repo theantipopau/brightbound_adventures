@@ -1053,7 +1053,7 @@ function question(q) {
     open(title ?? (b.letter ? `You found the ${b.letter}!` : b.won ?? `You got it! +${money(5)} to spend`),
       title && !why.includes(right) ? `${told} ${why}`.trim() : why || told, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
   };
-  pose(b.letter ? `Letter ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Question block', q, (i, text, clear) => {
+  pose(b.letter ? `${q.again ? 'Remember this? ' : ''}Letter ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Question block', q, (i, text, clear) => {
     if (asking !== b) return;
     // Only the first try counts. After the second the worked answer is shown.
     if (!tries) send('answered', { block: b.id, right: i === q.correct, hint: helped });

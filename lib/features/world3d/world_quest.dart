@@ -12,8 +12,12 @@ import 'package:brightbound_adventures/features/world_map/services/recommendatio
 /// ponytail: lives as long as the world screen, so closing the app ends it.
 /// Save it if children lose quests that way.
 class WorldQuest {
-  WorldQuest({required this.zone, required this.skill, required this.questions})
-      : assert(questions.isNotEmpty);
+  WorldQuest({
+    required this.zone,
+    required this.skill,
+    required this.questions,
+    this.returning = const {},
+  }) : assert(questions.isNotEmpty);
 
   static const length = 5;
 
@@ -36,6 +40,7 @@ class WorldQuest {
     required AdaptiveDifficultyService levels,
     List<QuestSessionSummary> recentSessions = const [],
     Set<String> dueSkillIds = const {},
+    List<String> practised = const [],
     Random? random,
   }) {
     final taught = skills.where((s) => skillTopics.containsKey(s.id)).toList();
@@ -52,19 +57,43 @@ class WorldQuest {
       (s) => s.id == next.skillId,
       orElse: () => taught.reduce((a, b) => b.accuracy < a.accuracy ? b : a),
     );
+    // Two older skills come back between the new questions. They share the
+    // quest's subject, so its score still says how hard that subject should
+    // be. A reading quest is one whole text and stays in one piece.
+    final subject = subjectOfSkill(skill.id);
+    final old = [
+      if (topicsFor(skill.id).every((t) => subjectOf(t) != 'reading'))
+        ...practised
+            .where((id) =>
+                id != skill.id &&
+                skillTopics.containsKey(id) &&
+                subjectOfSkill(id) == subject)
+            .take(2),
+    ];
+    final questions = levels
+        .questionsFor(skill.id, count: length - old.length, random: random)
+        .take(length - old.length)
+        .toList();
+    final returning = <int, String>{};
+    for (final (i, id) in old.indexed) {
+      final at = i * 2 + 1;
+      questions.insert(
+          at,
+          levels
+              .questionsFor(id, count: 1, singles: true, random: random)
+              .single);
+      returning[at] = id;
+    }
     return WorldQuest(
-      zone: zone,
-      skill: skill,
-      questions: levels
-          .questionsFor(skill.id, count: length, random: random)
-          .take(length)
-          .toList(),
-    );
+        zone: zone, skill: skill, questions: questions, returning: returning);
   }
 
   final ZoneData zone;
   final Skill skill;
   final List<BankQuestion> questions;
+
+  /// Which questions practise an older skill, and which skill.
+  final Map<int, String> returning;
   final startedAt = DateTime.now();
   late final sessionId =
       'world_${skill.id}_${startedAt.microsecondsSinceEpoch}';
@@ -76,6 +105,11 @@ class WorldQuest {
 
   bool get done => found.length == questions.length;
   BankQuestion? get current => done ? null : questions[found.length];
+  bool get currentReturns => returning.containsKey(found.length);
+
+  /// How each older skill went, once the quest is done.
+  Map<String, bool> get recalled =>
+      {for (final e in returning.entries) e.value: _firstTries[e.key]};
   int get correct => _firstTries.where((right) => right).length;
   double get accuracy => correct / questions.length;
 

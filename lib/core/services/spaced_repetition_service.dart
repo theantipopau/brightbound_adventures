@@ -49,6 +49,11 @@ class SpacedRepetitionService extends ChangeNotifier {
         .toList();
   }
 
+  /// Every practised skill, the one to look at again soonest first.
+  List<String> get skillIdsByReview => _schedule.keys.toList()
+    ..sort(
+        (a, b) => _schedule[a]!.nextReview.compareTo(_schedule[b]!.nextReview));
+
   /// Whether a specific skill is currently due for review.
   bool isDue(String skillId) {
     final entry = _schedule[skillId];

@@ -2,6 +2,10 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Skills that come back
+
+Quests in the 3D world now mix in two skills the child has practised before, chosen by the review dates the app already keeps. They are marked "Remember this?". A skill that is missed comes back the next day; one that is remembered on time comes back later and later. Both are from the quest's own subject, so the score still sets the right level. Reading quests stay one whole text, and a new player with nothing to review gets five questions on the new skill.
+
 ## 2026-12-23 - Number lines, graphs and maps
 
 - **Slide to the spot on a number line.** A new kind of question for every level: whole numbers, tens of thousands, decimals, fractions and numbers below zero. Drag the marker, press the arrow keys, or use the two step buttons.
