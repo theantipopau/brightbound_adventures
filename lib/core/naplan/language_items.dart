@@ -41,6 +41,42 @@ rabbit|rabit|rabbet|rabbitt|The ___ hid in its hole.
 yellow|yelow|yello|yellew|The ___ flower smells nice.
 paint|paynt|pante|peint|We ___ with big brushes.
 spoon|spoun|spune|sppon|Eat your soup with a ___.
+frog|frogg|forg|frohg|A green ___ sat on the log.
+bring|brign|brng|brinng|Please ___ your hat.
+sleep|sleap|slepe|slep|I ___ in a warm bed.
+moon|moom|mune|monn|The ___ is bright tonight.
+fish|fich|fihs|fisch|We saw a ___ in the pond.
+milk|mlik|milck|mikl|The cat drank the ___.
+hand|hannd|hend|hande|Put up your ___.
+tent|tennt|tente|tentt|We slept in a ___.
+nest|nesst|neste|nset|The bird is in its ___.
+clap|clapp|klap|calp|We ___ when the song ends.
+swim|swimm|swin|siwm|Can you ___ in the deep end?
+stick|stik|stikc|sticck|The dog has a ___.
+brush|brus|bruhs|brusch|I ___ my teeth at night.
+chips|chipps|chpis|shipps|We ate fish and ___.
+bath|barth|bathh|bahth|My little sister is in the ___.
+thank|thanck|thnak|fank|Say ___ you to Nan.
+wind|wnid|winnd|winde|The ___ blew my hat off.
+farm|fram|farme|farmm|There are cows on the ___.
+bird|brid|berd|burd|A ___ sat on the fence.
+corn|korn|cron|cornn|I like to eat ___.
+star|starr|sdar|stah|I can see one ___ in the sky.
+cake|caek|kake|cayk|We made a ___ for Dad.
+bike|biek|bicke|byke|I ride my ___ to school.
+home|hoem|hom|hoam|It is time to go ___.
+game|gaem|gaim|gamme|Let us play a ___.
+nose|nohse|noze|nosse|The clown has a red ___.
+week|weeck|weke|wekk|There are seven days in a ___.
+book|boock|buk|bookk|I read a ___ in bed.
+foot|futt|foott|fuut|I hurt my ___.
+goat|gote|gowt|goaht|The ___ ate my hat.
+coat|cowt|kote|coaht|Put on your ___.
+play|plai|paly|plaiy|Come and ___ with me.
+today|tooday|todday|tuday|It is hot ___.
+under|undder|undre|unda|The cat is ___ the bed.
+silly|sily|silley|sillie|That is a ___ hat!
+hopping|hopeing|hopin|hoppping|The rabbit is ___ away.
 ''',
   2: r'''
 because|becuase|becos|becouse|I wore a hat ___ it was sunny.
@@ -79,6 +115,43 @@ thumb|thum|thumm|thunb|I hit my ___ with the hammer.
 Tuesday|Tusday|Teusday|Tuseday|Swimming lessons are on ___.
 clothes|clothez|clothers|cloaths|Hang your wet ___ outside.
 heavy|hevy|heavey|heavvy|The bag of rocks was ___.
+garden|gardin|gardan|garrden|We grow beans in the ___.
+winter|wintar|wintter|winta|It is cold in ___.
+pencil|pensil|pencill|pencel|I write with a ___.
+number|numba|numbr|nummber|Pick a ___ from one to ten.
+sister|sista|sisster|sistar|My ___ is four.
+window|windo|winndow|windoe|Look out the ___.
+dinner|dinnir|dinna|dinnar|We had soup for ___.
+letter|leter|lettar|lettir|I sent a ___ to my cousin.
+finger|fingger|fingar|finga|I cut my ___.
+monkey|munkey|monky|monkee|The ___ swung from the branch.
+turtle|turtel|tertle|turttle|A ___ has a hard shell.
+bottle|bottel|botle|botlle|Fill your water ___.
+jungle|jungel|jungul|gungle|Tigers live in the ___.
+purple|purpel|perple|purpul|Grapes can be green or ___.
+circle|sircle|circel|curcle|Sit in a ___ on the mat.
+giant|gient|jiant|gyant|The ___ was as tall as a tree.
+city|sity|citty|citey|Trams run in the ___.
+picnic|picnick|piknic|piccnic|We had a ___ by the river.
+after|arfter|afta|aftter|We play ___ school.
+water|warter|watter|wartar|I drink a lot of ___.
+money|muney|monny|monney|I keep my ___ in a jar.
+party|partey|partty|parrty|Come to my birthday ___.
+story|storie|storry|stori|Dad read us a ___.
+stories|storys|storyes|storries|Nan tells good ___.
+cried|cryed|cride|cryd|The baby ___ all night.
+making|makeing|makking|maiking|We are ___ a cake.
+stopping|stoping|stopin|stoppping|The bus is ___ here.
+biggest|bigest|biggist|bigist|That is the ___ dog in the park.
+could|coud|culd|cood|I ___ hear the sea.
+should|shoud|shuld|shood|You ___ wear a hat.
+friends|freinds|frends|friennds|My ___ came to play.
+listen|lisen|lissen|lisson|Please ___ to the story.
+ghosts|gosts|goasts|ghoasts|We dressed up as ___.
+Monday|Munday|Mondey|Monnday|School starts again on ___.
+Saturday|Saterday|Satday|Saturdey|We play netball on ___.
+eleven|elevan|elleven|elevin|Ten and one make ___.
+twelve|twelv|twelfe|tweleve|There are ___ months in a year.
 ''',
   3: r'''
 thought|thort|thougt|thawt|I ___ the shop was closed.
@@ -117,6 +190,44 @@ suddenly|suddenley|sudenly|suddenlly|The lights ___ went out.
 guard|gaurd|gard|guarde|A ___ stood at the gate.
 ghost|gost|ghoast|goast|The story is about a friendly ___.
 potatoes|potatos|potaetoes|pottatoes|We dug up some ___.
+balloon|baloon|ballon|balloone|The red ___ floated away.
+blanket|blankit|blancket|blanckett|I curled up under a ___.
+breakfast|brekfast|breakfirst|breckfast|We had eggs for ___.
+careful|carefull|cairful|carefil|Be ___ with that glass.
+chocolate|choclate|chocolat|chocalate|She shared her ___ with me.
+circus|sircus|circuss|cirkus|There were jugglers at the ___.
+cousin|cousen|cuzin|cussin|My ___ lives on a farm.
+dangerous|dangerus|dangrous|daingerous|It is ___ to swim alone.
+daughter|dauter|dawter|daugter|The king had one ___.
+delicious|delishus|delicous|delishious|The mangoes were ___.
+dictionary|dictionery|dictonary|dictionry|Look the word up in a ___.
+difficult|dificult|diffecult|difficalt|The puzzle was ___.
+dolphin|dolfin|dolphen|dollphin|A ___ leapt beside the boat.
+early|erly|earley|urly|We left ___ in the morning.
+elephant|elefant|elephent|ellephant|The ___ sprayed water with its trunk.
+fourth|fourf|fourthe|forthe|Our class came ___ in the relay.
+giraffe|girafe|jiraffe|girraffe|A ___ has a very long neck.
+grammar|grammer|gramar|gramma|We check our spelling and our ___.
+group|groop|grupe|gruop|I worked with a small ___.
+hungry|hungrey|hungery|hunggry|After the hike we were ___.
+instead|insted|insteed|instaed|We walked ___ of driving.
+kangaroo|kangeroo|cangaroo|kangarou|A ___ carries its joey in a pouch.
+knocked|nocked|knoked|knockt|Somebody ___ on the door.
+lizard|lizzard|lizerd|lisard|A ___ slept on the warm rock.
+machines|mashines|macheens|machins|The factory was full of noisy ___.
+medicine|medecine|medisine|medicin|The vet gave the dog some ___.
+million|milion|millon|millian|There are over a ___ ants in some nests.
+nothing|nuthing|nothin|nothhing|There was ___ in the box.
+opposite|oposite|opposit|oppisite|Hot is the ___ of cold.
+paragraph|paragraf|parragraph|paragragh|Begin a new ___ here.
+question|qestion|queston|quesstion|May I ask a ___?
+sentence|sentance|sentense|sentince|End the ___ with a full stop.
+tongue|tounge|tunge|tonge|The frog flicked out its ___.
+umbrella|umbrela|umberella|unbrella|Take an ___ in case it rains.
+usually|usualy|usally|usuelly|We ___ walk to school.
+village|villige|vilage|villedge|The ___ had only one shop.
+voice|voyce|voise|vioce|She sang in a clear ___.
+yesterday|yestaday|yesterdey|yessterday|It rained all day ___.
 ''',
   4: r'''
 separate|seperate|separete|seprate|Keep the wet clothes in a ___ bag.
@@ -155,6 +266,47 @@ experience|expirience|experiance|experence|Do you have any ___ with horses?
 position|possition|posision|pozition|Stand in the correct ___.
 stomach|stomache|stumach|stomack|He had a sore ___.
 desert|dezert|dessart|desart|Camels can live in the ___.
+achieve|acheive|achive|acheeve|You can ___ a lot with practice.
+address|adress|addres|addriss|Write your ___ on the envelope.
+aeroplane|airoplane|aeroplain|areoplane|The ___ landed on the grass.
+ancient|anchient|ancint|anciant|The temple is an ___ building.
+appeared|apeared|appeered|appeard|A rainbow ___ over the bay.
+audience|audiance|audence|ordience|The ___ clapped loudly.
+average|averige|avrage|averege|The ___ of 4 and 6 is 5.
+awkward|akward|awkwerd|awkard|There was an ___ silence.
+bruise|bruse|briuse|broose|The fall left a purple ___.
+century|centuary|sentury|centery|A ___ lasts for one hundred years.
+certificate|certificat|sertificate|certifficate|Every runner received a ___.
+communicate|comunicate|comunnicate|communacate|Whales ___ by singing.
+community|comunity|commuinty|communitty|The whole ___ helped to plant trees.
+competition|compitition|competishun|competetion|Our team entered the ___.
+criticism|critisism|criticisim|critticism|She listened to the ___ and improved.
+dessert|dessart|dessurt|desserte|We had pavlova for ___.
+develop|develope|devellop|devolop|Tadpoles ___ into frogs.
+dissolve|disolve|dissolv|dizzolve|Stir until it starts to ___.
+electricity|electrisity|elektricity|electricety|The storm cut off the ___.
+especially|expecially|especialy|espeshally|I love fruit, ___ mangoes.
+explanation|explaination|explenation|explanasion|Her ___ was easy to follow.
+gradually|gradualy|gradully|graduly|The sky ___ grew light.
+guarded|gaurded|garded|guardid|Two dogs ___ the gate.
+humorous|humourous|humerous|humorus|He told a ___ story about a goat.
+identify|identefy|idenify|identifie|Can you ___ this bird?
+increase|increese|incres|incresse|Heavy rain can ___ the flow of a river.
+literature|literiture|litrature|literatcher|She studied Australian ___.
+nervous|nervus|nurvous|nervos|I felt ___ before the race.
+ordinary|ordinery|ordinry|ordanary|It was an ___ day until the goat came.
+particular|perticular|particuler|particlar|Do you want any ___ colour?
+pollution|polution|pollusion|pollutian|Less rubbish means less ___.
+possible|possable|posible|possibel|Is it ___ to count the stars?
+prepare|prepair|prepear|pripare|We must ___ for the storm.
+recognise|recognice|reconise|recagnise|I did not ___ him in his hat.
+scientist|sientist|scientest|scientisst|The ___ wrote down her results.
+signature|signiture|signeture|signatcher|Put your ___ at the bottom.
+soldier|soldjer|soldior|soljer|A ___ stood beside the gate.
+successful|succesful|successfull|sucessful|The rescue was ___.
+symbol|simbol|symble|symbal|The dove is a ___ of peace.
+thorough|thurough|thorow|thourough|The vet gave the dog a ___ check.
+variety|varity|varietey|vareity|The market sells a ___ of fruit.
 ''',
   5: r'''
 rhythm|rythm|rhythem|rythym|Clap to the ___ of the drums.
@@ -193,6 +345,45 @@ pronunciation|pronounciation|pronunsiation|pronuncation|The dictionary shows the
 secretary|secratary|secretery|secertary|Leave a message with the ___.
 sufficient|suficient|sufficiant|suffisient|We have ___ food for a week.
 twelfth|twelth|twelvth|twelfeth|He finished in ___ place.
+abbreviation|abreviation|abbrieviation|abbreveation|"Dr" is an ___ of "doctor".
+absence|absense|abscence|absance|A note explained her ___ from school.
+accidentally|accidentley|accidentaly|acidentally|I ___ sat on the cake.
+according|acording|acccording|accordding|___ to the map, we are lost.
+aggressive|agressive|aggresive|agresive|Magpies can be ___ in spring.
+ancestor|ansestor|ancester|ancestar|Her ___ arrived by ship.
+anxious|anxous|ankshus|anxsious|He was ___ about the exam.
+approximately|aproximately|approximatly|approxamately|The walk takes ___ an hour.
+assistance|assistence|asistance|assisstance|The lifeguard ran to give ___.
+attached|atached|attatched|attachd|The label was ___ with string.
+available|availible|avalable|availabel|Tickets are still ___.
+beginning|begining|beggining|beginnning|Start at the ___.
+beneficial|benificial|beneficail|benefical|Regular sleep is ___.
+budget|budjet|buget|budgit|We planned a ___ for the party.
+calendars|calenders|calanders|callendars|The shop sells ___ in December.
+committed|commited|comitted|commitid|She is ___ to her training.
+convenience|conveniance|convinience|conveinience|A lift was added for ___.
+courageous|couragous|coragious|couragious|The ___ firefighter went back in.
+deceive|decieve|deceve|deseive|He tried to ___ the guard.
+description|discription|descripsion|describtion|Write a ___ of the place.
+discussion|discusion|discution|disscussion|The class had a lively ___.
+efficient|eficient|effecient|efficiant|Trains are an ___ way to travel.
+eighth|eigth|eighthe|eightth|She finished in ___ place.
+essential|esential|essencial|essentail|Water is ___ for life.
+expense|expence|exspense|expensse|The trip was worth the ___.
+initial|inital|initail|innitial|My ___ plan did not work.
+irresistible|irresistable|iresistible|irrisistible|The smell of bread was ___.
+necessity|neccessity|necesity|necessety|Sunscreen is a ___ at the beach.
+nuisance|nusance|nuisence|newsance|The barking was a ___.
+persistent|persistant|persisstent|pursistent|The ___ fly would not leave.
+possess|posess|possiss|possese|Some snakes ___ strong venom.
+professional|proffesional|profesional|professionel|A ___ musician visited us.
+queue|kueue|queueu|qeue|We joined the ___ for tickets.
+relevant|relevent|relavant|rellevant|Include only ___ facts.
+responsibility|responsability|responsibilty|responsibillity|Feeding the hens is my ___.
+restaurants|resturants|restaraunts|restaurents|The street is full of ___.
+sacrifice|sacrafice|sacrifise|sackrifice|Winning meant a great deal of ___.
+temporary|tempory|temporery|temparary|They built a ___ bridge.
+tournament|tournement|tournamant|tornament|The chess ___ lasts for two days.
 ''',
   6: r'''
 conscience|concience|consience|conscince|His ___ told him to own up.
@@ -231,6 +422,45 @@ siege|seige|seage|siedge|The castle was under ___ for months.
 technique|tecnique|technicque|teqnique|The painter has an unusual ___.
 vehicle|vehical|vehicel|veicle|A large ___ blocked the lane.
 yacht|yaht|yatch|yaucht|The ___ sailed out of the harbour.
+accessible|accessable|accesible|acessible|The new path is ___ to wheelchairs.
+advantageous|advantagous|advantageus|advantagious|A tailwind is ___ to cyclists.
+allegiance|allegience|alegiance|alleigance|The knights swore ___ to the queen.
+ambiguous|ambigous|ambiguos|ambigious|The sign was so ___ that nobody obeyed it.
+announcement|anouncement|announcment|annoucement|The principal made an ___.
+architecture|architechture|archatecture|architectur|The city is known for its ___.
+atmosphere|atmosfere|atmosphear|atmospher|Mars has a thin ___.
+bouquet|boquet|bouqet|bouquay|She carried a ___ of wattle.
+boundary|boundry|boundery|boundarry|The ball raced to the ___.
+campaign|campain|campaine|campagne|Students ran a ___ against litter.
+collaborate|colaborate|collaberate|collabarate|The two artists agreed to ___.
+column|colum|collumn|columm|Add the numbers in each ___.
+comparison|comparision|comparisen|comparason|Draw a ___ between the two poems.
+competent|competant|compitent|compatent|He is a ___ sailor.
+controversial|contraversial|controversal|controvercial|The decision was ___.
+defendant|defendent|deffendant|defandant|The ___ stood before the judge.
+definition|defination|definision|deffinition|Write a ___ of each term.
+dependent|depandent|dependunt|dipendent|Koalas are ___ on gum leaves.
+descendant|descendint|decendant|desendant|She is a ___ of the first keeper.
+exceptional|exeptional|exceptionel|excepsional|The view was ___.
+fierce|feirce|fearce|fierse|A ___ wind blew from the south.
+guidance|guidence|gidance|guydance|I finished it with some ___.
+hypothesis|hypothisis|hypothosis|hipothesis|Test your ___ with an experiment.
+illegible|ilegible|illegable|illegeble|His handwriting is ___.
+inference|inferrence|infrence|inferance|Make an ___ from the clues.
+legitimate|legitamate|legitimit|lejitimate|She had a ___ reason to be late.
+miniature|minature|miniture|miniatcher|He built a ___ railway.
+obstacle|obsticle|obstacel|obstickle|The horse cleared every ___.
+permissible|permissable|permisible|permissibel|Calculators are not ___ in this section.
+phenomenon|phenomenom|phenominon|fenomenon|An aurora is a natural ___.
+prominent|prominant|promanent|promenent|A lighthouse stands on the ___ headland.
+receive|recieve|receeve|reseive|Did you ___ my letter?
+reference|referance|refrence|referrence|The book has a ___ section.
+souvenir|souviner|suvenir|souvenier|He bought a ___ at the airport.
+sponsor|sponser|sponsar|sponcer|A local cafe will ___ the team.
+statistics|statistiks|statisticks|statastics|The ___ show a steady rise.
+suspicious|suspicous|suspisious|suspiscious|The guard was ___ of the parcel.
+technological|tecnological|technilogical|technologicle|It was a time of ___ change.
+tragedy|tradgedy|tragidy|tragety|The play ends in ___.
 ''',
   7: r'''
 acquaintance|aquaintance|acquaintence|acquintance|She is an ___, not a close friend.
@@ -269,6 +499,43 @@ playwright|playwrite|playright|playwrightt|The ___ took a bow after the show.
 reconnaissance|reconaissance|reconnaisance|reconnaissence|The drone flew a ___ mission.
 subtle|suttle|subtel|sutble|There is a ___ hint of lemon.
 unnecessary|unneccessary|unecessary|unnecesary|Avoid ___ words in your essay.
+abundance|abundence|abbundance|abundanse|The reef has an ___ of life.
+adolescence|adolesence|adolecence|adolescense|The novel is about ___.
+ambivalent|ambivalant|ambivelent|ambivilent|She was ___ about moving away.
+apprehensive|aprehensive|apprihensive|apprehensave|He was ___ before the audition.
+arbitrary|arbitary|arbitrery|arbetrary|The rule seemed completely ___.
+archaeological|archeologicle|archaeologicel|archialogical|They found coins at the ___ site.
+assassination|assasination|assassanation|asassination|The ___ of the archduke led to war.
+belligerent|beligerent|belligerant|bellijerent|His ___ tone started an argument.
+benevolent|benevolant|benevelent|benivolent|The ___ ruler lowered the taxes.
+chauffeur|chauffer|shauffeur|chaufeur|The ___ opened the car door.
+coincidence|coincedence|coincidance|cooincidence|Meeting there was pure ___.
+complacent|complacant|complasent|complaisent|Do not become ___ when you are winning.
+condemn|condem|condemm|condenm|Critics were quick to ___ the plan.
+contemporary|contempory|contemporery|contemparary|The gallery shows ___ art.
+deceitful|deceitfull|decietful|deceatful|The ___ character is found out.
+diminish|diminnish|dimminish|deminish|The noise began to ___.
+eccentric|excentric|eccentrick|ecentric|My ___ aunt keeps emus.
+eligible|elligible|eligable|elegible|Only residents are ___ to vote.
+embarrassment|embarassment|embarrasment|embarressment|His cheeks burned with ___.
+eminent|eminant|emminent|emenent|An ___ surgeon gave the lecture.
+endeavour|endevour|endeavur|endeaver|The climb was a bold ___.
+espionage|espianage|espionnage|espionadge|The spy was arrested for ___.
+exaggeration|exageration|exagerration|exaggaration|"A million times" is an ___.
+exuberant|exhuberant|exuberent|exuberrant|The ___ crowd sang all the way home.
+flamboyant|flamboyent|flambouyant|flamboiant|The singer wore a ___ jacket.
+hereditary|hereditery|heriditary|hereditry|Eye colour is ___.
+hindrance|hinderance|hindrence|hindrince|The mud was a ___ to the runners.
+incessant|incesant|incessent|insessant|The ___ rain flooded the track.
+indigenous|indiginous|indigenus|indegenous|The wollemi pine is ___ to New South Wales.
+jeopardise|jepardise|jeopardyse|jeoperdise|One mistake could ___ the mission.
+labyrinth|labrynth|labirynth|labyrinthe|The hero escaped from the ___.
+meticulous|meticulus|metticulous|metikulous|She kept ___ records.
+nostalgia|nostalgea|nostalga|nostaljia|The old songs filled him with ___.
+omission|ommission|omision|omishion|The ___ of one word changed the meaning.
+ostracise|ostrasise|ostrocise|osstracise|It is cruel to ___ a classmate.
+pessimistic|pesimistic|pessamistic|pessimistick|He is ___ about our chances.
+plagiarism|plagerism|plagiarisim|plaigarism|Copying without credit is ___.
 ''',
   8: r'''
 idiosyncrasy|idiosyncracy|ideosyncrasy|idiosincrasy|Humming at lunch is his ___.
@@ -307,6 +574,43 @@ reservoir|resevoir|reservior|reservoire|The ___ is nearly full after the rain.
 sergeant|sargeant|sergant|sergeent|The ___ inspected the troops.
 threshold|threshhold|thresh-hold|threshald|She paused at the ___.
 vicissitudes|viscissitudes|vicisitudes|vicissitutes|They survived the ___ of war.
+aberration|abberation|aberation|abberration|The warm July day was an ___.
+accommodate|accomodate|acommodate|accommadate|The hall can ___ five hundred people.
+amalgamate|amalgemate|ammalgamate|amalgumate|The two clubs voted to ___.
+anachronism|anacronism|anachronisim|annachronism|A wristwatch in a Roman play is an ___.
+antagonise|antaganise|antagonnise|anntagonise|Try not to ___ the referee.
+apocryphal|apocriphal|apocryphel|apochryphal|The famous story is probably ___.
+bureaucratic|beaurocratic|bureacratic|burocratic|The process was slow and ___.
+cacophony|cacophany|cacaphony|caccophony|A ___ of horns filled the street.
+capitulate|capitullate|capitchulate|cappitulate|After a long siege the city had to ___.
+charlatan|charletan|charlaten|sharlatan|The healer turned out to be a ___.
+clandestine|clandestin|clandistine|clandestene|They held a ___ meeting at midnight.
+corroborate|coroborate|corroberate|corrobarate|Two witnesses can ___ her story.
+demagogue|demogogue|demagoge|demmagogue|The ___ stirred up the crowd.
+deleterious|deliterious|deleterius|deletereous|Smoking has a ___ effect on the lungs.
+effervescent|efervescent|effervesent|effervescant|She has an ___ personality.
+ephemeral|ephemerel|ephemiral|epehemeral|Fame can be ___.
+euphemism|euphamism|euphemisim|eufemism|"Passed away" is a ___.
+fallacious|falacious|fallatious|fallacous|The argument rests on a ___ claim.
+gregarious|gregarius|greggarious|gregerious|Galahs are ___ birds.
+hyperbole|hyperbolee|hyperboly|hiperbole|The advertisement is full of ___.
+iridescent|irridescent|iridesent|iridescant|The beetle has an ___ shell.
+juxtaposition|juxtoposition|juxtapposition|juxtapasition|The ___ of old and new is striking.
+kaleidoscope|kaleidascope|kalidoscope|kaliedoscope|The reef was a ___ of colour.
+lackadaisical|lacksadaisical|lackadasical|lackidaisical|His ___ approach annoyed the coach.
+magnanimous|magnaminous|magnanimus|magnanamous|She was ___ in victory.
+obsequious|obsequous|obsequius|obsiquious|The ___ waiter bowed three times.
+omniscient|omnicient|omnisciant|omnescient|The story has an ___ narrator.
+ostentatious|ostentacious|ostentatous|ostantatious|The mansion was ___.
+paradigm|paradime|paridigm|paradygm|The discovery led to a new ___.
+perspicacious|perspicatious|perspicacous|perspacacious|A ___ reader will notice the clue.
+pharaoh|pharoah|pharoh|pharaohe|The ___ was buried with his treasure.
+quintessential|quintesential|quintessencial|quintissential|It is the ___ country town.
+recalcitrant|recalcitrent|recalsitrant|reccalcitrant|The ___ donkey refused to move.
+soliloquy|soliliquy|soliloquoy|solilaquy|Hamlet's ___ is spoken alone on stage.
+surreptitious|sureptitious|surreptitous|surreptitius|He took a ___ look at the answers.
+ubiquitous|ubiquitus|ubiqutous|ubiquitious|Mobile phones are now ___.
+verisimilitude|verisimilitute|verisimmilitude|versimilitude|Small details give the novel ___.
 ''',
 };
 

@@ -116,7 +116,7 @@ Iterable<String> get evidenceQuestions => _evidence.keys;
 final _sentenceEnd = RegExp(r'''(?<=[.!?]["”]?) +(?=["“A-Z0-9])''');
 
 /// The sentences of the text in [question], and which of them answer it.
-/// The last sentence of a paragraph keeps its line break. Null when nobody
+/// The last sentence of a paragraph keeps its line breaks. Null when nobody
 /// has marked the evidence.
 ({String title, String ask, List<String> sentences, List<int> right})?
     evidenceIn(String question) {
@@ -126,8 +126,9 @@ final _sentenceEnd = RegExp(r'''(?<=[.!?]["”]?) +(?=["“A-Z0-9])''');
   if (wanted == null) return null;
   final sentences = [
     for (final paragraph
-        in parts.sublist(1, parts.length - 1).join('\n').split('\n'))
-      ...'$paragraph\n'.split(_sentenceEnd),
+        in '${parts.sublist(1, parts.length - 1).join('\n\n')}\n'
+            .split(RegExp(r'(?<=\n)(?=[^\n])')))
+      ...paragraph.split(_sentenceEnd),
   ];
   final right = [
     for (final (i, s) in sentences.indexed)

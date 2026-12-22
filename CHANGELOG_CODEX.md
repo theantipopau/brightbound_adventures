@@ -2,6 +2,16 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Sixty texts for every year, and twice the spelling
+
+**120 more reading texts, 600 more questions.** Every NAPLAN year now has 60 original texts, up from 30: stories, poems, science, letters, diaries, reviews, notices, speeches and opinion pieces. Years 7 and 9 have longer texts that ask about tone, irony, metaphor and how sure a writer can be.
+
+**304 more spelling words**, about twice as many as before. The wrong choices are common misspellings, never another real word.
+
+**Easier to read on a phone.** Paragraphs in longer texts have a gap between them. Poems and lists keep their lines together.
+
+**Still to do:** no teacher has checked the texts yet, and the facts in the science texts were written from general knowledge.
+
 ## 2026-12-23 - Build the answer: blocks, equal rows and scales
 
 Three new ways to answer maths questions in the 3D world. They replace typing where building shows the idea better.

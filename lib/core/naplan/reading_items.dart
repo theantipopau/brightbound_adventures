@@ -3,7 +3,9 @@ import 'dart:math';
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart'
     show Item;
 import 'package:brightbound_adventures/core/naplan/reading_primary.dart';
+import 'package:brightbound_adventures/core/naplan/reading_primary_more.dart';
 import 'package:brightbound_adventures/core/naplan/reading_senior.dart';
+import 'package:brightbound_adventures/core/naplan/reading_senior_more.dart';
 
 /// Original reading texts, levels 1 to 8 (two per NAPLAN year: 3, 5, 7, 9).
 ///
@@ -638,9 +640,16 @@ typedef _Text = ({String kind, String body, List<List<String>> questions});
 final Map<int, List<_Text>> _parsed = {
   for (final e in _texts.entries)
     e.key: [
-      for (final block
-          in '${e.value}${primaryTexts[e.key] ?? seniorTexts[e.key]!}'
-              .split(RegExp(r'^# ', multiLine: true)))
+      for (final block in [
+        e.value,
+        for (final more in [
+          primaryTexts,
+          morePrimaryTexts,
+          seniorTexts,
+          moreSeniorTexts
+        ])
+          more[e.key] ?? ''
+      ].join().split(RegExp(r'^# ', multiLine: true)))
         if (block.trim().isNotEmpty) _parse(block),
     ],
 };
@@ -652,7 +661,10 @@ _Text _parse(String block) {
     for (final l in lines.skip(1))
       if (l.startsWith('? ')) l.substring(2).split('|'),
   ];
-  final body = lines.skip(1).where((l) => !l.startsWith('? ')).join('\n');
+  final read = lines.skip(1).where((l) => !l.startsWith('? ')).toList();
+  // Paragraphs get a gap; the short lines of a poem or list stay together.
+  final prose = read.any((l) => l.length > 120);
+  final body = read.join(prose ? '\n\n' : '\n');
   return (kind: kind, body: '$title\n\n$body', questions: questions);
 }
 

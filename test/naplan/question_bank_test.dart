@@ -103,7 +103,7 @@ void main() {
     }
     for (var level = 1; level <= maxLevel; level++) {
       final sets = readingSets(level);
-      expect(sets.length, greaterThanOrEqualTo(15));
+      expect(sets.length, greaterThanOrEqualTo(30));
       expect(sets.every((s) => s.length == 5), isTrue);
       expect(sets.map((s) => s.first.text).toSet(), hasLength(sets.length));
 

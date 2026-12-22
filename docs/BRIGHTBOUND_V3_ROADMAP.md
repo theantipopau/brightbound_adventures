@@ -82,7 +82,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Second try.** Hint after the first miss, worked reason after the second. Only the first try changes the level. *In the 3D world; a boss still takes one answer.*
 - [x] **Returning skills.** Mix two earlier skills into each quest, using the spaced repetition service already in the code. *In the 3D world's quests. Reading quests, and science quests that include reading, stay whole.*
 - [x] **Placement adventure.** The first ten minutes quietly find the right level for each subject. Always optional. *"Find my trail": ten questions in the 3D world.*
-- [ ] **More reading and spelling.** At least 60 passages for each year band. They have the least variety today. *30 for each year so far, up from 10. No spelling added yet.* *Files:* `lib/core/naplan/reading_primary.dart`, `reading_senior.dart`.
+- [x] **More reading and spelling.** At least 60 passages for each year band. *60 for each year, up from 10, and about twice as many spelling words. No teacher has checked them yet.* *Files:* `lib/core/naplan/reading_primary.dart`, `reading_primary_more.dart`, `reading_senior.dart`, `reading_senior_more.dart`, `language_items.dart`.
 - [ ] **Teacher review.** A qualified teacher checks a sample from every topic and level.
 
 **Done when** at least half the questions in a session are answered by doing something other than choosing A to D. *Now: maths 76%, reading 54%, spelling and grammar 61%, or 66% over every skill at every level.*
@@ -160,4 +160,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** Release 2, with the other half of the reading passages and more spelling, then new heroes in Release 3. The speed budget needs a real tablet to finish.
+**Start here:** Release 3, with the new heroes. The speed budget needs a real tablet to finish.
