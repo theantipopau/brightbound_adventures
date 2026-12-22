@@ -339,7 +339,7 @@ class _StoryResultsScreenState extends State<StoryResultsScreen>
                         RewardReveal(
                           result: completion.reward,
                           breakdown: completion.breakdown,
-                          starBalance: completion.starBalance,
+                          coinBalance: completion.coinBalance,
                           levelProgressBefore: completion.levelProgressBefore,
                           levelProgressAfter: completion.levelProgressAfter,
                           accent: _accent,

@@ -61,8 +61,6 @@ void main() {
           // never calls dispose() on it when this test's tree unmounts,
           // which would otherwise permanently poison it for every test
           // that runs afterwards in the same process.
-          ChangeNotifierProvider<CosmeticUnlockService>.value(
-              value: CosmeticUnlockService()),
           ChangeNotifierProvider<DailyChallengeService>(
               create: (_) => DailyChallengeService(store)),
           ChangeNotifierProvider<SpacedRepetitionService>(

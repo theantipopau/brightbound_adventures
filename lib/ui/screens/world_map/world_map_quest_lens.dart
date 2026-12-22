@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
@@ -12,7 +13,7 @@ class WorldMapQuestLens extends StatelessWidget {
   final ZoneStats stats;
   final double progress;
   final int rewardXp;
-  final CosmeticItem? nextReward;
+  final ShopItem? nextReward;
   final double rewardProgress;
   final String? rewardRequirement;
   final String? nextSkillName;

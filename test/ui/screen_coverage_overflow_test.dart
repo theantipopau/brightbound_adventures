@@ -70,11 +70,6 @@ Future<List<SingleChildWidget>> _resultsProviders() async {
   await achievements.initialize();
   final streak = StreakService();
   await streak.initialize();
-  CosmeticUnlockService().initialize(
-    level: 1,
-    unlockedOutfits: const [],
-    unlockedAccessories: const [],
-  );
 
   final storage = _SeededStorage();
   final avatar = AvatarProvider()..setStorageService(storage);
@@ -84,7 +79,6 @@ Future<List<SingleChildWidget>> _resultsProviders() async {
     shop: shop,
     achievements: achievements,
     streak: streak,
-    cosmeticUnlock: CosmeticUnlockService(),
   );
 
   final skillProvider = SkillProvider(storage);
@@ -209,7 +203,7 @@ void main() {
     );
     final shop =
         tester.element(find.byType(BossBattleScreen)).read<ShopService>();
-    final before = shop.starBalance;
+    final before = shop.coins;
 
     Future<void> tap(String text) async {
       await tester.tap(find.text(text));
@@ -227,13 +221,16 @@ void main() {
 
     await tap('Start the battle');
     await win();
-    expect(shop.starBalance, before + 15);
-    expect(find.text('+15 stars to spend and +50 XP'), findsOneWidget);
+    expect(shop.coins, before + 65);
+    expect(
+        find.text(
+            '+\$3.25 to spend and +50 XP\nNew to wear or do: Star Medal!'),
+        findsOneWidget);
     expect(await BossBattleScreen.beaten(), ['word-woods']);
 
     await tap('Play again');
     await win();
-    expect(shop.starBalance, before + 15);
+    expect(shop.coins, before + 65);
     expect(find.textContaining('Come back tomorrow'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

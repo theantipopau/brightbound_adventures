@@ -41,13 +41,13 @@ Today a child walks through a lovely 3D world, then steps into flat menus and qu
 | Area | Good | Holding it back |
 |---|---|---|
 | Start | Age picker, quick to load | Every start shows a splash that is not part of the world |
-| Hero | 16 heroes, 8 wearables, colours | Three poses, no faces, same body shape for all |
+| Hero | 16 heroes, 22 wearables worn three at a time, colours, nine moves | Three poses, no faces, same body shape for all |
 | World | 8 islands, tap to walk, guardians, bosses, blocks | Quests leave the world. About 100 draw calls and 145,000 triangles a frame, not yet measured on a real tablet |
 | Questions | Very large bank, Years 3 to 9, per subject | Nearly all are four choices. No pictures, number lines or dragging, apart from Story Springs ordering |
 | Zone screen | A training place: every skill open, next step first | Star labels only; no sign yet of which skills a review is due for |
 | Quiz screen | Teaches after an answer | Shows the question number twice and four labels before the question. The hint button covers the corner of an answer on a phone |
 | Mini games | Six playable | They do not use the bank or the child's level |
-| Rewards | One safe transaction, shop works | Shop has 19 items, so stars soon mean little |
+| Rewards | One safe transaction, shop works | Shop has 62 items, bought with pretend money or earned. No home island yet |
 | Parents | Skill, year and session information | No advice about what to do next |
 | Sound | Menu music and synthesised effects | No recorded voices, few real effects |
 
@@ -90,12 +90,12 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 ## Release 3: A hero worth growing
 
 - [ ] **Opening scene.** The start screen is the world: the hero wakes on the first island. One button, "Play". Returning players start where they stopped.
-- [ ] **Hero maker in 3D.** Turn the hero with a finger, try things on live, pick a face, a voice sound and a cheer. Age is asked here.
+- [ ] **Hero maker in 3D.** Turn the hero with a finger, try things on live, pick a face, a voice sound and a cheer. Age is asked here. *Trying on live, moves, and hats, glasses and neckwear together are done, in the 3D shop. Faces, voices, turning by finger and the first-time hero maker are not.*
 - [ ] **More heroes.** Eight more Australian animals (kangaroo, echidna, wombat, kookaburra, cockatoo, Tasmanian devil, frill-necked lizard, emu), all on one shared skeleton so every animation and outfit fits.
 - [ ] **Companions.** Befriended bosses and new creatures can follow the hero. Each grows by practising a subject and helps by giving a hint.
 - [ ] **Levels that mean something.** Each level gives a choice: more hearts, a new move, or a tool for finding secrets. No level is needed for school content.
 - [ ] **Story.** The Muddle has mixed up the islands. Each island has a short chapter in three parts, and choices the child makes appear later.
-- [ ] **Shop and home island.** Furniture, plants, paths and trophies for the child's own island. Aim for 80 items, every one earned with play. Nothing sold for money.
+- [ ] **Shop and home island.** Furniture, plants, paths and trophies for the child's own island. Aim for 80 items, every one earned with play. Nothing sold for real money. *62 items are in, paid for by counting money or working out change. The home island is not.*
 - [ ] **Profile.** The hero standing with their trophies, companions and a plain record of skills learned.
 
 **Done when** two players at the same level can look and play differently.

@@ -178,7 +178,7 @@ class WorldMapAdventureBar extends StatelessWidget {
                   value: 'shop',
                   child: ListTile(
                     leading: Icon(Icons.shopping_bag_rounded),
-                    title: Text('Star Shop'),
+                    title: Text('Shop'),
                   ),
                 ),
                 PopupMenuItem(

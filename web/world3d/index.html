@@ -32,7 +32,43 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .touch #act { bottom: 172px; }
 #hint { position: fixed; left: 16px; bottom: 16px; padding: 8px 16px; font-size: 15px; background: #2b1c50; color: #fff; border-radius: 14px; }
 .touch #hint { top: 78px; bottom: auto; }
-#hint { transition: opacity .6s; pointer-events: none; }
+#moves { position: fixed; right: 24px; bottom: 28px; min-height: 52px; padding: 6px 18px; background: #bfeab8; }
+.touch #moves { bottom: 152px; }
+#tray { position: fixed; right: 24px; bottom: 98px; width: min(330px, calc(100vw - 48px)); max-height: 50vh; overflow: auto; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#tray[hidden], .fighting #moves, .fighting #tray, .shopping #top, .shopping #quest, .shopping #hint, .shopping #act, .shopping #stick, .shopping #jump, .shopping #moves, .shopping #banner { display: none; }
+.touch #tray { bottom: 222px; }
+#tray button { min-height: 50px; padding: 4px 8px; font-size: 17px; background: #eaf4ff; border-radius: 16px; box-shadow: 0 3px 0 #2b1c50; }
+#closet { position: fixed; inset: 0; display: none; justify-content: flex-end; padding: 16px; pointer-events: none; }
+#closet.on { display: flex; }
+#closet > div { width: min(560px, 52vw); height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 14px; pointer-events: auto; touch-action: pan-y; }
+#chead { display: flex; align-items: center; gap: 10px; }
+#chead h2 { margin: 0; flex: 1; font-size: 26px; }
+#chead .pill { padding: 0 4px; font-size: 22px; }
+#cclose { min-height: 48px; padding: 4px 18px; background: #ffd23f; }
+#ckinds { display: flex; flex: none; gap: 8px; overflow-x: auto; padding: 4px 4px 8px; touch-action: pan-x; scrollbar-width: none; }
+#ckinds button { flex: none; min-height: 48px; padding: 4px 14px; font-size: 17px; background: #efe9ff; border-radius: 16px; box-shadow: none; }
+#ckinds .on { background: #2b1c50; color: #fff; }
+#citems { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); align-content: start; gap: 10px; padding: 4px; scrollbar-width: thin; }
+.item { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 142px; padding: 8px 4px; font-size: 15px; line-height: 1.15; text-align: center; background: #fff; border-width: 3px; border-radius: 18px; box-shadow: none; }
+.item.worn { background: #d9f5d4; }
+.item.on { box-shadow: 0 0 0 4px #ffb300; }
+.item small { margin-top: auto; font-size: 15px; color: #1d6b2a; }
+.item small.far { color: #6a5d86; }
+.thumb { flex: none; width: 64px; height: 56px; display: grid; place-items: center; font-size: 36px; border-radius: 14px; }
+#cabout { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; background: #f7f4ff; border-radius: 18px; }
+#cabout[hidden] { display: none; }
+#cabout p { flex: 1 1 180px; margin: 0; font-size: 17px; line-height: 1.3; }
+#cabout p b { display: block; font-weight: 600; font-size: 19px; }
+#cabout .ask { flex: 1 1 180px; font-size: 16px; }
+#cabout button { min-height: 52px; padding: 6px 20px; background: #eaf4ff; }
+#cabout button.go { background: #ffd23f; }
+#cabout progress { flex: 1 1 100px; height: 18px; accent-color: #6b3fd4; }
+@media (max-aspect-ratio: 1/1) {
+  #closet { align-items: flex-end; padding: 8px; }
+  #closet > div { width: 100%; height: 62%; gap: 8px; padding: 10px; }
+}
+#hint { transition: opacity .6s; pointer-events: none; max-width: calc(100vw - 160px); }
+.touch #hint { max-width: calc(100vw - 32px); }
 #panel { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: center; padding: 16px; background: #2b1c5055; }
 #panel.on { display: flex; }
 #sheet { width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 20px 22px 24px; touch-action: pan-y; animation: up .3s cubic-bezier(.2, 1.3, .4, 1); }
@@ -119,15 +155,14 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #bar { width: min(320px, 80vw); height: 26px; padding: 4px; border-radius: 14px; overflow: hidden; }
 #fill { height: 100%; width: 4%; border-radius: 8px; background: #ff6b9d; transition: width .25s; }
 @media (prefers-reduced-motion: reduce) { #walk, #sheet { animation: none; } }
-@media (max-width: 560px) { #phead h2 { font-size: 20px; } #phead button { padding: 6px 10px; } #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .star { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
+@media (max-width: 560px) { #phead h2 { font-size: 20px; } #phead button { padding: 6px 10px; } #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .dot { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
 </style>
 </head>
 <body>
 <div id="top">
   <div class="card pill"><span class="star" aria-hidden="true"></span><span id="stars" aria-label="Stars">0</span></div>
-  <div class="card pill"><span class="dot" aria-hidden="true"></span><span id="coins" aria-label="Coins">0</span></div>
   <span class="spacer"></span>
-  <button id="shop" class="card pill">Shop <span class="star" aria-hidden="true"></span><span id="purse">0</span></button>
+  <button id="shop" class="card pill">Shop <span class="dot" aria-hidden="true"></span><span id="purse">$0.00</span></button>
   <button id="map" class="card pill">Map</button>
 </div>
 <div id="quest" class="card" role="status"></div>
@@ -137,6 +172,9 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 <div id="stick" aria-hidden="true"><div id="nub"></div></div>
 <button id="jump" class="card">Jump</button>
 <button id="act" class="card"></button>
+<button id="moves" class="card" aria-expanded="false" aria-controls="tray">Moves</button>
+<div id="tray" class="card" hidden></div>
+<div id="closet" role="dialog" aria-modal="true" aria-labelledby="ctitle"><div class="card"><div id="chead"><h2 id="ctitle">Shop</h2><span class="pill"><span class="dot" aria-hidden="true"></span><span id="cpurse" aria-label="Money to spend"></span></span><button id="cclose" class="card">Done</button></div><div id="ckinds" role="group" aria-label="Kinds of things"></div><div id="citems"></div><div id="cabout" role="status" hidden></div></div></div>
 <div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div id="sheet" class="card"><div id="phead"><h2 id="ptitle"></h2><button id="say" hidden>Read aloud</button><button id="tip" hidden>Hint</button></div><p id="pread"></p><p id="ptext"></p><p id="phint" role="status"></p><div id="popts" class="opts"></div></div></div>
 <div id="load" role="status"><div id="walk"></div><div id="loadtext">Packing your backpack</div><div id="bar" class="card"><div id="fill"></div></div></div>
 <script src="world.js"></script>

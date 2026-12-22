@@ -56,8 +56,8 @@ All questions are original and written in Australian English. They practise the 
 | Adventure | Walkable 3D world on the web, illustrated map everywhere, eight unlockable zones, quest board, and game shortcuts |
 | Learning | Literacy, numeracy, science, logic, storytelling, motor activities, and mini-games |
 | Interaction | Story Springs includes a structured drag-to-order activity with drag handles and keyboard-equivalent controls |
-| Character | Sixteen modelled heroes with fur and outfit colours, wearable hats, glasses and headphones, and levels |
-| Motivation | XP, stars, streaks, daily challenges, achievements, bosses, mastery, and Star Shop |
+| Character | Sixteen modelled heroes with fur and outfit colours, 22 things to wear, nine moves, and levels |
+| Motivation | XP, stars, streaks, daily challenges, achievements, bosses, mastery, and a shop that takes pretend Australian money, paid by counting coins or working out change. No real money |
 | Questions | Original questions for NAPLAN Years 3, 5, 7 and 9, started from the child's age and adjusted to how they go in each subject |
 | Replayability | A very large question bank that deals unseen questions first, session history, and spaced-repetition foundations |
 | Insight | Profile statistics and parent dashboard |

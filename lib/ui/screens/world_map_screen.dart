@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'dart:async' show Timer;
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -837,7 +838,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
                             // island labels directly above the action dock,
                             // stacking three tappable rows (rail + wrapped
                             // dock) into one crowded strip where world names
-                            // visually collided with Mini Games / Star Shop.
+                            // visually collided with Mini Games / Shop.
                             // The islands themselves are tappable with full
                             // semantics (name, lock state, mastery), so on
                             // phones the world names live once, on the
@@ -2037,17 +2038,15 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     final stats = skillProvider.getZoneStats(selected.skillZoneId);
     final progress =
         _zoneProgressFraction(stats.masteredSkills, stats.totalSkills);
-    final unlockService = context.watch<CosmeticUnlockService>();
-    final nextUnlockables = unlockService.getNextUnlockables();
-    final nextReward =
-        nextUnlockables.isNotEmpty ? nextUnlockables.first : null;
+    final level = context.watch<AvatarProvider>().avatar?.level ?? 1;
+    final nextReward = ShopDatabase.nextAfterLevel(level);
     final nextSkill = stats.nextSkill;
     final rewardXp = 25 + (stats.masteredSkills * 10);
     final rewardProgress =
-        nextReward == null ? 0.0 : unlockService.getUnlockProgress(nextReward);
+        nextReward == null ? 0.0 : level / nextReward.need!.$2;
     final rewardRequirement = nextReward == null
         ? null
-        : unlockService.getUnlockDescription(nextReward);
+        : 'Reach level ${nextReward.need!.$2}. You are level $level.';
 
     void primaryAction() {
       if (isUnlocked) {
@@ -2143,17 +2142,15 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     final stats = skillProvider.getZoneStats(selected.skillZoneId);
     final progress =
         _zoneProgressFraction(stats.masteredSkills, stats.totalSkills);
-    final unlockService = context.read<CosmeticUnlockService>();
-    final nextUnlockables = unlockService.getNextUnlockables();
-    final nextReward =
-        nextUnlockables.isNotEmpty ? nextUnlockables.first : null;
+    final level = context.read<AvatarProvider>().avatar?.level ?? 1;
+    final nextReward = ShopDatabase.nextAfterLevel(level);
     final nextSkill = stats.nextSkill;
     final rewardXp = 25 + (stats.masteredSkills * 10);
     final rewardProgress =
-        nextReward == null ? 0.0 : unlockService.getUnlockProgress(nextReward);
+        nextReward == null ? 0.0 : level / nextReward.need!.$2;
     final rewardRequirement = nextReward == null
         ? null
-        : unlockService.getUnlockDescription(nextReward);
+        : 'Reach level ${nextReward.need!.$2}. You are level $level.';
     final isCurrent = _currentZoneIndex == _selectedZoneIndex;
 
     showModalBottomSheet(
@@ -2229,7 +2226,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
   }
 
   void _showRewardPreview(
-    CosmeticItem reward, {
+    ShopItem reward, {
     required String? requirement,
     required double progress,
   }) {
@@ -2317,7 +2314,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
                       _showShop();
                     },
                     icon: const Icon(Icons.shopping_bag_rounded),
-                    label: const Text('Star Shop'),
+                    label: const Text('Shop'),
                   ),
                 ),
               ],
@@ -2664,7 +2661,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
                   _showShop();
                 },
                 icon: const Icon(Icons.shopping_bag_rounded),
-                label: const Text('Open Star Shop'),
+                label: const Text('Open the shop'),
               ),
             ),
             const SizedBox(height: 10),

@@ -10,6 +10,7 @@
 // This version pumps the real provider graph (matching the pattern used in
 // test/world_map/world_map_regression_test.dart) so the assertions actually
 // exercise the same wiring the shipped app uses.
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/ui/screens/profile_stats_screen.dart';
@@ -92,15 +93,8 @@ void main() {
     // regardless, since nothing ever wrote to that model.
     await ShopService().initialize();
     await ShopService().reset();
-    await ShopService().awardStarsForActivity(
-      score: 9,
-      maxScore: 10,
-      accuracy: 0.9,
-    );
-    final expectedStars = ShopService().starBalance;
-    expect(expectedStars, greaterThan(0),
-        reason: 'test setup sanity check: ShopService should have awarded '
-            'stars for a 90% activity');
+    await ShopService().addCoins(135);
+    final expectedMoney = money(ShopService().coins);
 
     final streakService = StreakService();
     await streakService.initialize();
@@ -175,7 +169,7 @@ void main() {
     // digit text, which several unrelated numbers on this screen could
     // coincidentally share.
     expect(
-      find.bySemanticsLabel('Stars: $expectedStars stars'),
+      find.bySemanticsLabel('To spend: $expectedMoney'),
       findsOneWidget,
     );
     expect(

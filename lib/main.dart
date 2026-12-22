@@ -27,8 +27,6 @@ void main() async {
             value: registry.adaptiveDifficulty),
         ChangeNotifierProvider<AudioManager>.value(
             value: registry.audioManager),
-        ChangeNotifierProvider<CosmeticUnlockService>.value(
-            value: registry.cosmeticUnlock),
         ChangeNotifierProvider<StreakService>.value(value: registry.streak),
         ChangeNotifierProvider<AvatarProvider>(
           create: (_) {

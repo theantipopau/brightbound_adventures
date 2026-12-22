@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'dart:math' as math;
 import 'package:brightbound_adventures/ui/widgets/loading_screen.dart';
 import 'package:flutter/material.dart';
@@ -1874,10 +1875,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   }
 
   Widget _buildUnlockPreview({required bool isCompact}) {
-    final lockedOutfits =
-        CosmeticsLibrary.defaultOutfits.where((outfit) => !outfit.isUnlocked);
-    final lockedAccessories = CosmeticsLibrary.defaultAccessories
-        .where((accessory) => !accessory.isUnlocked);
+    final soon = ShopDatabase.earned(Challenge.level, 1, 999)
+      ..sort((a, b) => a.need!.$2.compareTo(b.need!.$2));
 
     return SizedBox(
       height: isCompact ? 58 : 68,
@@ -1892,26 +1891,14 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             color: AppColors.success,
             isCompact: isCompact,
           ),
-          ...lockedOutfits.take(3).map(
-                (outfit) => _buildUnlockChip(
-                  icon: Icons.checkroom_rounded,
-                  title: outfit.name,
-                  subtitle: 'Level ${outfit.unlockedAtLevel}',
-                  color: Color(
-                    int.parse('0xFF${outfit.color.replaceFirst('#', '')}'),
-                  ),
-                  isCompact: isCompact,
-                ),
-              ),
-          ...lockedAccessories.take(2).map(
-                (accessory) => _buildUnlockChip(
-                  icon: Icons.auto_awesome_rounded,
-                  title: accessory.name,
-                  subtitle: 'Level ${accessory.unlockedAtLevel}',
-                  color: AppColors.secondary,
-                  isCompact: isCompact,
-                ),
-              ),
+          for (final item in soon.take(5))
+            _buildUnlockChip(
+              icon: ShopHelper.getCategoryIcon(item.category),
+              title: item.name,
+              subtitle: 'Level ${item.need!.$2}',
+              color: ShopHelper.getCategoryColor(item.category),
+              isCompact: isCompact,
+            ),
         ],
       ),
     );

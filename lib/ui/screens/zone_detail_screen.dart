@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
@@ -111,11 +112,11 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                       _Tile(
                         accent: _world.primaryColor,
                         label: 'Boss battle: ${boss.name}. '
-                            'First win each day: ${boss.stars} stars to spend',
+                            'First win each day: ${money(boss.prize)} to spend',
                         above: 'Boss battle',
                         title: boss.name,
                         body: 'First win each day: '
-                            '${boss.stars} stars to spend',
+                            '${money(boss.prize)} to spend',
                         leading: HeroSprite(
                           character: boss.model,
                           accessoryId: boss.accessoryId,

@@ -1,4 +1,3 @@
-import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
@@ -7,9 +6,11 @@ import 'package:brightbound_adventures/core/services/audio_manager.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/ui/widgets/reward_animations.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
+import 'package:brightbound_adventures/features/shop/wardrobe.dart';
 import 'package:brightbound_adventures/ui/widgets/modern_shop_item_card.dart';
 
-/// Shop screen for purchasing cosmetics and power-ups
+/// The shop and wardrobe for the illustrated map. The 3D world has its own,
+/// with the same items, prices and rules.
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
 
@@ -21,10 +22,14 @@ class _ShopScreenState extends State<ShopScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   ShopCategory _selectedCategory = ShopCategory.avatarAccessories;
+  ChallengeProgress _progress = const {};
 
   @override
   void initState() {
     super.initState();
+    challengeProgress(context).then((progress) {
+      if (mounted) setState(() => _progress = progress);
+    });
     _tabController = TabController(
       length: ShopCategory.values.length,
       vsync: this,
@@ -94,32 +99,18 @@ class _ShopScreenState extends State<ShopScreen>
           ),
           const SizedBox(width: 16),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '🛍️ Star Shop',
-                  textScaler: MediaQuery.textScalerOf(context)
-                      .clamp(maxScaleFactor: 1.3),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  'Buy cool items with your stars!',
-                  textScaler: MediaQuery.textScalerOf(context)
-                      .clamp(maxScaleFactor: 1.3),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontSize: 14,
-                  ),
-                ),
-              ],
+            child: Text(
+              'Shop',
+              textScaler:
+                  MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
-          // Star balance
+          // Money to spend
           Consumer<ShopService>(
             builder: (context, shop, _) {
               return Container(
@@ -141,14 +132,14 @@ class _ShopScreenState extends State<ShopScreen>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('⭐', style: TextStyle(fontSize: 20)),
+                    const Text('🪙', style: TextStyle(fontSize: 20)),
                     const SizedBox(width: 8),
                     Text(
-                      '${shop.starBalance}',
+                      money(shop.coins),
                       textScaler: MediaQuery.textScalerOf(context)
                           .clamp(maxScaleFactor: 1.3),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: InkTokens.on(Colors.amber),
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -204,7 +195,7 @@ class _ShopScreenState extends State<ShopScreen>
     return Consumer2<ShopService, AvatarProvider>(
       builder: (context, shop, avatarProvider, _) {
         final avatar = avatarProvider.avatar;
-        final owned = shop.purchasedItems.length;
+        final owned = shop.items.where((i) => i.ownedWith(_progress)).length;
         final total = shop.items.length;
         final outfitName = _readableOutfitName(avatar?.outfitId);
 
@@ -216,22 +207,23 @@ class _ShopScreenState extends State<ShopScreen>
               final tiles = [
                 _buildGearTile(
                   asset: 'assets/images/inventory.webp',
-                  label: 'Inventory',
-                  value: '$owned/$total owned',
+                  label: 'Your things',
+                  value: '$owned of $total',
                   color: Colors.amber,
                   onTap: () => _tabController.animateTo(0),
                 ),
                 _buildGearTile(
                   asset: 'assets/images/chest_open.webp',
-                  label: 'Current Outfit',
+                  label: 'Clothes',
                   value: outfitName,
                   color: Colors.purpleAccent,
-                  onTap: () => Navigator.pushNamed(context, '/avatar-creator'),
+                  onTap: () =>
+                      _tabController.animateTo(ShopCategory.outfits.index),
                 ),
                 _buildGearTile(
                   asset: 'assets/images/goldpile.webp',
-                  label: 'Star Balance',
-                  value: '${shop.starBalance} ready',
+                  label: 'Every point of XP',
+                  value: 'earns you ${money(1)}',
                   color: Colors.orange,
                 ),
               ];
@@ -365,9 +357,14 @@ class _ShopScreenState extends State<ShopScreen>
   }
 
   Widget _buildItemsGrid() {
-    return Consumer<ShopService>(
-      builder: (context, shop, _) {
-        final items = shop.getItemsByCategory(_selectedCategory);
+    return Consumer2<ShopService, AvatarProvider>(
+      builder: (context, shop, avatars, _) {
+        final avatar = avatars.avatar;
+        final items = [
+          for (final item
+              in avatar == null ? shop.items : wardrobe(avatar, shop))
+            if (item.category == _selectedCategory) item,
+        ];
 
         if (items.isEmpty) {
           return Center(
@@ -395,14 +392,15 @@ class _ShopScreenState extends State<ShopScreen>
             maxCrossAxisExtent: 200,
             mainAxisSpacing: 16,
             crossAxisSpacing: 16,
-            childAspectRatio: 0.85,
+            mainAxisExtent: 220,
           ),
           itemCount: items.length,
           itemBuilder: (context, index) {
             return ModernShopItemCard(
               item: items[index],
-              shopService: shop,
-              avatar: context.watch<AvatarProvider>().avatar,
+              owned: items[index].ownedWith(_progress),
+              canAfford: shop.canAfford(items[index]),
+              avatar: avatar,
               onTap: () => _showItemDetails(items[index], shop),
             );
           },
@@ -416,12 +414,12 @@ class _ShopScreenState extends State<ShopScreen>
       context: context,
       builder: (dialogContext) {
         final avatarProvider = dialogContext.watch<AvatarProvider>();
-        final isEquippableOutfit = item.category == ShopCategory.outfits;
-        final isAccessory = item.category == ShopCategory.avatarAccessories;
-        final isEquipped = (isEquippableOutfit &&
-                avatarProvider.avatar?.outfitId == item.id) ||
-            (isAccessory && avatarProvider.avatar?.accessoryId == item.id) ||
-            shop.equippedIn(item.category) == item.id;
+        final avatar = avatarProvider.avatar;
+        final stays = item.category == ShopCategory.outfits ||
+            item.category == ShopCategory.fur;
+        final isMove = item.category == ShopCategory.emotes;
+        final isEquipped = avatar != null && isOn(item, avatar, shop);
+        final owned = item.ownedWith(_progress);
 
         return AlertDialog(
           shape: RoundedRectangleBorder(
@@ -433,16 +431,9 @@ class _ShopScreenState extends State<ShopScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (avatarProvider.avatar case final avatar?
-                    when isEquippableOutfit || isAccessory)
-                  // Try it on before spending stars.
-                  AnimatedCharacter(
-                    character: avatar.baseCharacter,
-                    skinColor: avatar.skinColor,
-                    outfitId: isEquippableOutfit ? item.id : avatar.outfitId,
-                    accessoryId: isAccessory ? item.id : avatar.accessoryId,
-                    size: 90,
-                  )
+                if (avatar != null && (stays || item.category.isWorn))
+                  // Try it on before buying.
+                  heroWearing(item, avatar, size: 90)
                 else
                   Text(
                     item.emoji,
@@ -469,14 +460,21 @@ class _ShopScreenState extends State<ShopScreen>
                 const SizedBox(height: 16),
                 _buildRewardPreview(item, isEquipped: isEquipped),
                 const SizedBox(height: 24),
-                if (!item.isPurchased) ...[
+                if (!owned && item.need != null) ...[
+                  _buildChallenge(item),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Close'),
+                  ),
+                ] else if (!owned) ...[
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('⭐', style: TextStyle(fontSize: 24)),
+                      const Text('🪙', style: TextStyle(fontSize: 24)),
                       const SizedBox(width: 8),
                       Text(
-                        '${item.starCost} stars',
+                        money(item.starCost),
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -508,18 +506,17 @@ class _ShopScreenState extends State<ShopScreen>
                       ),
                     ],
                   ),
-                  if (!shop.canAfford(item))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        'Not enough stars! Need ${item.starCost - shop.starBalance} more.',
-                        style: TextStyle(
-                          color: Colors.red[700],
-                          fontSize: 12,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      shop.canAfford(item)
+                          ? 'You have ${money(shop.coins)}. You will have '
+                              '${money(shop.coins - item.starCost)} left.'
+                          : 'You have ${money(shop.coins)}. You need '
+                              '${money(item.starCost - shop.coins)} more.',
+                      textAlign: TextAlign.center,
                     ),
+                  ),
                 ] else ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -541,7 +538,7 @@ class _ShopScreenState extends State<ShopScreen>
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          isEquipped ? 'Equipped' : 'Already Owned',
+                          isEquipped ? 'On now' : 'Yours',
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -551,24 +548,26 @@ class _ShopScreenState extends State<ShopScreen>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      // An outfit is swapped, never removed; everything else
-                      // can be taken off again.
-                      onPressed: isEquipped && isEquippableOutfit
-                          ? null
-                          : () => _equip(item, dialogContext, on: !isEquipped),
-                      icon: const Icon(Icons.checkroom_rounded),
-                      label: Text(
-                        !isEquipped
-                            ? 'Use It'
-                            : isEquippableOutfit
-                                ? 'Wearing Now'
-                                : 'Take It Off',
+                  if (!isMove)
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        // Clothes and fur are swapped, never removed; everything
+                        // else can be taken off again.
+                        onPressed: isEquipped && stays
+                            ? null
+                            : () =>
+                                _equip(item, dialogContext, on: !isEquipped),
+                        icon: const Icon(Icons.checkroom_rounded),
+                        label: Text(
+                          !isEquipped
+                              ? 'Use it'
+                              : stays
+                                  ? 'Wearing it now'
+                                  : 'Take it off',
+                        ),
                       ),
                     ),
-                  ),
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: () => Navigator.pop(dialogContext),
@@ -624,15 +623,38 @@ class _ShopScreenState extends State<ShopScreen>
     );
   }
 
+  Widget _buildChallenge(ShopItem item) {
+    final (what, goal) = item.need!;
+    final have = (_progress[what] ?? 0).clamp(0, goal);
+    return Column(
+      children: [
+        Text(
+          what.ask(goal),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 10),
+        LinearProgressIndicator(
+          value: have / goal,
+          minHeight: 10,
+          borderRadius: BorderRadius.circular(5),
+        ),
+        const SizedBox(height: 6),
+        Text('$have of $goal'),
+      ],
+    );
+  }
+
   String _rewardImpactText(ShopItem item, {required bool isEquipped}) {
     return switch (item.category) {
-      ShopCategory.outfits || ShopCategory.avatarAccessories => isEquipped
-          ? 'Your hero is wearing this right now.'
-          : 'Your hero wears this everywhere in the game.',
       ShopCategory.backgrounds => isEquipped
           ? 'This is the sky over your 3D world right now.'
           : 'Changes the sky over your 3D world.',
       ShopCategory.effects => 'Your hero leaves this trail in the 3D world.',
+      ShopCategory.emotes => 'Press Moves in the 3D world to do this.',
+      _ => isEquipped
+          ? 'Your hero is wearing this right now.'
+          : 'Your hero wears this everywhere in the game.',
     };
   }
 
@@ -643,8 +665,8 @@ class _ShopScreenState extends State<ShopScreen>
       Navigator.pop(context);
 
       if (success) {
-        await _unlockAvatarReward(item);
-        // Purchase fanfare: unlock chime + star burst, so spending stars
+        await _setEquipped(item, true);
+        // Purchase fanfare: unlock chime + star burst, so spending
         // feels rewarding rather than ending in a bare snackbar.
         AudioManager().playUnlock();
         if (mounted) {
@@ -657,30 +679,11 @@ class _ShopScreenState extends State<ShopScreen>
     }
   }
 
-  Future<void> _unlockAvatarReward(ShopItem item) async {
-    final avatarProvider = context.read<AvatarProvider>();
-    if (item.category == ShopCategory.outfits) {
-      await avatarProvider.unlockOutfit(item.id);
-    } else if (item.category == ShopCategory.avatarAccessories) {
-      await avatarProvider.unlockAccessory(item.id);
-    }
-    await _setEquipped(item, true);
-  }
-
   Future<void> _setEquipped(ShopItem item, bool on) async {
     if (!mounted) return;
-    final avatarProvider = context.read<AvatarProvider>();
-    switch (item.category) {
-      case ShopCategory.outfits:
-        await avatarProvider.changeOutfit(item.id);
-      case ShopCategory.avatarAccessories:
-        await avatarProvider.changeAccessory(on ? item.id : '');
-      case ShopCategory.backgrounds:
-      case ShopCategory.effects:
-        await context
-            .read<ShopService>()
-            .equip(item.category, on ? item.id : '');
-    }
+    await wear(
+        item, context.read<AvatarProvider>(), context.read<ShopService>(),
+        on: on);
   }
 
   Future<void> _equip(
@@ -703,7 +706,7 @@ class _ShopScreenState extends State<ShopScreen>
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'You bought and equipped ${item.name}!',
+                '${item.name} is yours!',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
@@ -727,7 +730,7 @@ class _ShopScreenState extends State<ShopScreen>
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                '${item.name} equipped!',
+                '${item.name} is on!',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),

@@ -2,6 +2,23 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Dress up, show off, and pay for it with maths
+
+**Pretend money.** Every point of XP now earns 5c, the smallest Australian coin, so a good quest pays about $6. It is pretend money: nothing in the game can be bought with real money. Old saves keep their value and their purchases, because one star is now worth one 5c coin and no price went up. Coins on the paths used to do nothing. They now pay 5c each, up to 40 a day.
+
+**A shop inside the 3D world.** The hero stands beside it and tries everything on live, including skies and trails. Paying is a sum. Year 3 players count out the price in coins and notes, and older players work out the change. A wrong answer says how far off it was, a hint is always there, and nobody is ever refused for getting it wrong.
+
+**62 things to choose from, up from 18:**
+
+- 14 new things to wear, modelled in Blender: cap, beanie, bush hat, sun hat, chef hat, party hat, flower crown, bike helmet, graduation cap, sunnies, star glasses, scarf, bow tie and medal.
+- A hat, glasses and something round the neck can now be worn together.
+- More clothes colours, special fur colours, and every natural colour of the animal for free.
+- Nine moves: wave, cheer, bow, spin, nap, star jump, dance, robot and flip. Islanders nearby join in. Press Moves, M, or 1 to 9.
+
+**Some things are earned, not sold,** by reaching a level, befriending bosses, filling crystals or mastering skills. The shop shows how far along the child is.
+
+Fixed: rewards promised at levels 2, 4, 6 and so on were never handed out, and the map promised items that did not exist, such as Wings of Learning. Both now use the real catalogue. The star achievements count stars earned from quests instead of the purse.
+
 ## 2026-12-23 - Grammar you can put your hands on
 
 Spelling and grammar questions answered by doing went from 19% to 61%. New in the 3D world:

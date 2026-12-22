@@ -1,7 +1,7 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 
@@ -293,11 +293,6 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   }
 
   Widget _buildCharacterBody() {
-    final outfit = widget.outfitId == null
-        ? null
-        : CosmeticsLibrary.defaultOutfits
-            .where((o) => o.id == widget.outfitId)
-            .firstOrNull;
     final pose = switch (widget.animation) {
       CharacterAnimation.walking when !_reduceMotion =>
         _walkController.value < 0.5 ? HeroPose.walk1 : HeroPose.walk2,
@@ -312,7 +307,7 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
       size: widget.size * 2,
       pose: pose,
       furColor: _hex(widget.skinColor),
-      outfitColor: _hex(outfit?.color),
+      outfitColor: _hex(ShopDatabase.find(widget.outfitId ?? '')?.color),
       accessoryId: widget.accessoryId,
     );
   }

@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
@@ -23,7 +24,7 @@ class RewardReveal extends StatefulWidget {
     super.key,
     required this.result,
     required this.breakdown,
-    required this.starBalance,
+    required this.coinBalance,
     required this.levelProgressBefore,
     required this.levelProgressAfter,
     this.accent,
@@ -43,7 +44,7 @@ class RewardReveal extends StatefulWidget {
   final RewardBreakdown breakdown;
 
   /// Player's star balance *after* the award.
-  final int starBalance;
+  final int coinBalance;
 
   /// Level progress (0–1) immediately before and after this award.
   final double levelProgressBefore;
@@ -348,15 +349,13 @@ class _RewardRevealState extends State<RewardReveal>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '+${widget.result.starsAwarded} to your star jar',
+                  '+${money(widget.result.coinsAwarded)} for the shop',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                 ),
                 Text(
-                  widget.result.starsAwarded > 0
-                      ? '${widget.starBalance} stars to spend'
-                      : 'Reach 50% accuracy to earn stars next time',
+                  'You have ${money(widget.coinBalance)} to spend',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).textTheme.bodySmall?.color,
                       ),

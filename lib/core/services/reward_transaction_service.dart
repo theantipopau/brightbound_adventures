@@ -1,9 +1,9 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:brightbound_adventures/core/services/achievement_service.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
-import 'package:brightbound_adventures/core/services/cosmetic_unlock_service.dart';
 import 'package:brightbound_adventures/core/services/shop_service.dart';
 import 'package:brightbound_adventures/core/services/streak_service.dart';
 
@@ -18,7 +18,7 @@ class QuestOutcome {
     required this.totalQuestions,
     required this.accuracy,
     this.zoneId,
-    this.bonusStars = 0,
+    this.bonusCoins = 0,
   });
 
   /// Stable identity for this specific completion, e.g.
@@ -35,8 +35,8 @@ class QuestOutcome {
 
   /// Flat activity bounty outside the session-star curve — e.g. the boss
   /// battle's fixed victory prize. Applied inside the same transaction and
-  /// included in [RewardResult.starsAwarded]. Defaults to 0.
-  final int bonusStars;
+  /// included in [RewardResult.coinsAwarded]. Defaults to 0.
+  final int bonusCoins;
 
   bool get isPerfectScore => accuracy >= 1.0;
 }
@@ -51,6 +51,7 @@ class RewardResult {
     required this.outcomeId,
     required this.xpAwarded,
     required this.starsAwarded,
+    required this.coinsAwarded,
     required this.previousLevel,
     required this.newLevel,
     required this.currentStreak,
@@ -61,7 +62,12 @@ class RewardResult {
 
   final String outcomeId;
   final int xpAwarded;
+
+  /// How well the session went, out of three. Not money.
   final int starsAwarded;
+
+  /// Pretend money earned, in 5c coins.
+  final int coinsAwarded;
   final int previousLevel;
   final int newLevel;
   final int currentStreak;
@@ -78,6 +84,7 @@ class RewardResult {
         'outcomeId': outcomeId,
         'xpAwarded': xpAwarded,
         'starsAwarded': starsAwarded,
+        'coinsAwarded': coinsAwarded,
         'previousLevel': previousLevel,
         'newLevel': newLevel,
         'currentStreak': currentStreak,
@@ -90,6 +97,8 @@ class RewardResult {
         outcomeId: json['outcomeId'] as String,
         xpAwarded: json['xpAwarded'] as int,
         starsAwarded: json['starsAwarded'] as int,
+        coinsAwarded:
+            json['coinsAwarded'] as int? ?? json['starsAwarded'] as int,
         previousLevel: json['previousLevel'] as int,
         newLevel: json['newLevel'] as int,
         currentStreak: json['currentStreak'] as int,
@@ -105,7 +114,7 @@ class RewardResult {
 /// cosmetic unlocks) as a single, idempotent operation.
 ///
 /// Before this service existed, each results screen independently called
-/// `avatarProvider.addExperience(...)`, `shopService.awardStarsForActivity(...)`,
+/// `avatarProvider.addExperience(...)`, `shopService.addCoins(...)`,
 /// and `achievementService.track...(...)` with no shared coordination and no
 /// guard against re-applying if the screen was rebuilt or revisited. This
 /// service is the single place that does it, persists the result first,
@@ -117,12 +126,10 @@ class RewardTransactionService extends ChangeNotifier {
     required ShopService shop,
     required AchievementService achievements,
     required StreakService streak,
-    required CosmeticUnlockService cosmeticUnlock,
     SharedPreferences? preferences,
   })  : _shop = shop,
         _achievements = achievements,
         _streak = streak,
-        _cosmeticUnlock = cosmeticUnlock,
         _preferencesOverride = preferences;
 
   static const _prefsKey = 'reward_transactions_v1';
@@ -131,7 +138,6 @@ class RewardTransactionService extends ChangeNotifier {
   final ShopService _shop;
   final AchievementService _achievements;
   final StreakService _streak;
-  final CosmeticUnlockService _cosmeticUnlock;
   final SharedPreferences? _preferencesOverride;
 
   final Map<String, RewardResult> _appliedResults = {};
@@ -196,30 +202,22 @@ class RewardTransactionService extends ChangeNotifier {
     final newLevel = avatarProvider.avatar?.level ?? previousLevel;
     final leveledUp = newLevel > previousLevel;
 
-    final sessionStars = await _shop.awardStarsForActivity(
-      score: outcome.correctAnswers,
-      maxScore: outcome.totalQuestions,
-      accuracy: outcome.accuracy,
-    );
-    if (outcome.bonusStars > 0) {
-      // Flat activity bounty (boss victory prize etc.), additive to the
-      // session-star curve and persisted inside this one transaction.
-      await _shop.addStars(outcome.bonusStars);
-    }
-    final starsAwarded = sessionStars + outcome.bonusStars;
+    final starsAwarded = switch (outcome.accuracy) {
+      >= 0.9 => 3,
+      >= 0.7 => 2,
+      >= 0.5 => 1,
+      _ => 0,
+    };
+    // Every point of XP pays one 5c coin, plus any flat prize on top.
+    final coinsAwarded = outcome.xpEarned + outcome.bonusCoins;
+    if (coinsAwarded > 0) await _shop.addCoins(coinsAwarded);
 
-    // Star-count achievements track the live balance. Nothing else updated
-    // them, so they could never unlock before this single award path existed.
-    final starBalance = _shop.starBalance;
-    for (final id in const [
-      'stars_10',
-      'stars_25',
-      'stars_50',
-      'stars_100',
-      'stars_250',
-      'stars_500',
-    ]) {
-      await _achievements.updateProgress(id, starBalance);
+    if (starsAwarded > 0) {
+      for (final a in _achievements.achievements.toList()) {
+        if (!a.id.startsWith('stars_')) continue;
+        await _achievements.updateProgress(
+            a.id, a.currentProgress + starsAwarded);
+      }
     }
 
     final newStreakMilestone = await _streak.recordPlay();
@@ -235,22 +233,17 @@ class RewardTransactionService extends ChangeNotifier {
         _achievements.recentlyUnlocked.map((a) => a.id).toList();
     _achievements.clearRecentlyUnlocked();
 
-    final unlockedBefore = _cosmeticUnlock.unlockedCosmeticIds.toSet();
-
-    if (leveledUp) {
-      await _cosmeticUnlock.updateLevel(newLevel);
-    }
-    // `getNewlyUnlocked()` actually returns *every* currently unlocked
-    // cosmetic, not just the ones this award added — so diff against a
-    // snapshot taken before `updateLevel` rather than trusting its name.
-    final newlyUnlockedCosmeticIds = _cosmeticUnlock.unlockedCosmeticIds
-        .where((id) => !unlockedBefore.contains(id))
-        .toList();
+    final newlyUnlockedCosmeticIds = [
+      for (final item
+          in ShopDatabase.earned(Challenge.level, previousLevel, newLevel))
+        item.id,
+    ];
 
     final result = RewardResult(
       outcomeId: outcome.outcomeId,
       xpAwarded: outcome.xpEarned,
       starsAwarded: starsAwarded,
+      coinsAwarded: coinsAwarded,
       previousLevel: previousLevel,
       newLevel: newLevel,
       currentStreak: _streak.currentStreak,

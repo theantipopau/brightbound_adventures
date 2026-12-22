@@ -29,7 +29,6 @@ RewardTransactionService _service({SharedPreferences? prefs}) {
     shop: ShopService(),
     achievements: AchievementService(),
     streak: StreakService(),
-    cosmeticUnlock: CosmeticUnlockService(),
     preferences: prefs,
   );
 }
@@ -40,7 +39,7 @@ void main() {
   late SharedPreferences prefs;
 
   setUp(() async {
-    // ShopService/AchievementService/StreakService/CosmeticUnlockService are
+    // ShopService/AchievementService/StreakService are
     // process-wide singletons (factory constructors) shared across every
     // test in this file, so each test resets them to a known baseline
     // rather than relying on execution order.
@@ -55,9 +54,6 @@ void main() {
 
     await StreakService().initialize();
     await StreakService().resetStreak();
-
-    CosmeticUnlockService()
-        .initialize(level: 1, unlockedOutfits: [], unlockedAccessories: []);
   });
 
   group('RewardTransactionService.apply', () {
@@ -78,7 +74,8 @@ void main() {
       expect(result.xpAwarded, 40);
       expect(avatar.avatar!.experiencePoints, 40);
       expect(result.starsAwarded, 3); // accuracy >= 0.9 -> 3 stars
-      expect(ShopService().starBalance, 3);
+      expect(result.coinsAwarded, 40); // 1 XP pays one 5c coin
+      expect(ShopService().coins, 40);
       expect(result.previousLevel, 1);
       expect(result.newLevel, 1);
       expect(result.leveledUp, isFalse);
@@ -86,7 +83,7 @@ void main() {
       expect(result.newStreakMilestone, isFalse); // milestone list starts at 3
     });
 
-    test('bonusStars pays a flat activity bounty exactly once', () async {
+    test('bonusCoins pays a flat activity bounty exactly once', () async {
       final avatar = await _freshAvatarProvider();
       final service = _service(prefs: prefs);
 
@@ -96,20 +93,20 @@ void main() {
         correctAnswers: 0,
         totalQuestions: 0,
         accuracy: 0.0,
-        bonusStars: 75,
+        bonusCoins: 75,
       );
 
       final result = await service.apply(outcome, avatarProvider: avatar);
 
-      expect(result.starsAwarded, 75);
-      expect(ShopService().starBalance, 75);
+      expect(result.coinsAwarded, 75);
+      expect(ShopService().coins, 75);
       expect(result.xpAwarded, 0);
       expect(avatar.avatar!.experiencePoints, 0);
 
       // Retrying the same outcome (cache hit) must not pay the bounty twice.
       final replay = await service.apply(outcome, avatarProvider: avatar);
-      expect(replay.starsAwarded, 75);
-      expect(ShopService().starBalance, 75);
+      expect(replay.coinsAwarded, 75);
+      expect(ShopService().coins, 75);
     });
 
     test(
@@ -151,7 +148,7 @@ void main() {
 
       final first = await service.apply(outcome, avatarProvider: avatar);
       final xpAfterFirst = avatar.avatar!.experiencePoints;
-      final starsAfterFirst = ShopService().starBalance;
+      final starsAfterFirst = ShopService().coins;
 
       // Re-apply several times, as a rebuilding results screen or a
       // revisited results screen would.
@@ -160,11 +157,12 @@ void main() {
         expect(again.outcomeId, first.outcomeId);
         expect(again.xpAwarded, first.xpAwarded);
         expect(again.starsAwarded, first.starsAwarded);
+        expect(again.coinsAwarded, first.coinsAwarded);
       }
 
       expect(avatar.avatar!.experiencePoints, xpAfterFirst,
           reason: 'XP must not be awarded again on repeat apply()');
-      expect(ShopService().starBalance, starsAfterFirst,
+      expect(ShopService().coins, starsAfterFirst,
           reason: 'Stars must not be awarded again on repeat apply()');
     });
 
@@ -193,7 +191,7 @@ void main() {
       );
 
       expect(avatar.avatar!.experiencePoints, 40);
-      expect(ShopService().starBalance, 2); // 1 star x 2 sessions
+      expect(ShopService().coins, 40); // 20 XP x 2 sessions
     });
 
     test(

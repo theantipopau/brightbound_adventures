@@ -175,50 +175,26 @@ class AvatarProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Wear [accessoryId], or pass '' to take the current one off.
+  Future<void> changeSkinColor(String color) async {
+    if (_avatar == null) return;
+
+    final updated = _avatar!.copyWith(
+      skinColor: color,
+      lastModified: DateTime.now(),
+    );
+
+    await _storageService.saveAvatar(updated);
+
+    _avatar = updated;
+    notifyListeners();
+  }
+
+  /// Wear [accessoryId]: shop ids with commas between, or '' for nothing.
   Future<void> changeAccessory(String accessoryId) async {
     if (_avatar == null) return;
 
     final updated = _avatar!.copyWith(
       accessoryId: accessoryId,
-      lastModified: DateTime.now(),
-    );
-
-    await _storageService.saveAvatar(updated);
-
-    _avatar = updated;
-    notifyListeners();
-  }
-
-  Future<void> unlockOutfit(String outfitId) async {
-    if (_avatar == null) return;
-
-    final unlockedOutfits = _avatar!.unlockedOutfits.toList();
-    if (!unlockedOutfits.contains(outfitId)) {
-      unlockedOutfits.add(outfitId);
-    }
-
-    final updated = _avatar!.copyWith(
-      unlockedOutfits: unlockedOutfits,
-      lastModified: DateTime.now(),
-    );
-
-    await _storageService.saveAvatar(updated);
-
-    _avatar = updated;
-    notifyListeners();
-  }
-
-  Future<void> unlockAccessory(String accessoryId) async {
-    if (_avatar == null) return;
-
-    final unlockedAccessories = _avatar!.unlockedAccessories.toList();
-    if (!unlockedAccessories.contains(accessoryId)) {
-      unlockedAccessories.add(accessoryId);
-    }
-
-    final updated = _avatar!.copyWith(
-      unlockedAccessories: unlockedAccessories,
       lastModified: DateTime.now(),
     );
 

@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:provider/provider.dart';
@@ -18,7 +19,7 @@ class SessionCompletion {
   const SessionCompletion({
     required this.breakdown,
     required this.reward,
-    required this.starBalance,
+    required this.coinBalance,
     required this.levelProgressBefore,
     required this.levelProgressAfter,
     required this.skillAccuracyBefore,
@@ -34,7 +35,7 @@ class SessionCompletion {
   final RewardResult reward;
 
   /// Star balance after the award.
-  final int starBalance;
+  final int coinBalance;
 
   /// Level progress (0–1) immediately before and after this award.
   final double levelProgressBefore;
@@ -89,6 +90,7 @@ Future<SessionCompletion> completeSession(
   final spaced = context.read<SpacedRepetitionService>();
   final rewards = context.read<RewardTransactionService>();
   final avatarProvider = context.read<AvatarProvider>();
+  final masteredBefore = skillProvider.getProgressionStats().mastered;
   QuestSessionHistoryService? historyService;
   try {
     historyService = context.read<QuestSessionHistoryService>();
@@ -175,7 +177,7 @@ Future<SessionCompletion> completeSession(
   return SessionCompletion(
     breakdown: breakdown,
     reward: reward,
-    starBalance: ShopService().starBalance,
+    coinBalance: ShopService().coins,
     levelProgressBefore: progressBefore,
     levelProgressAfter: progressAfter,
     skillAccuracyBefore: accuracyBefore,
@@ -184,6 +186,9 @@ Future<SessionCompletion> completeSession(
     unlockNames: [
       if (moved == 1) harderQuestions,
       ..._unlockNames(reward),
+      for (final item in ShopDatabase.earned(Challenge.skills, masteredBefore,
+          skillProvider.getProgressionStats().mastered))
+        item.name,
     ],
   );
 }
@@ -248,23 +253,10 @@ List<String> _unlockNames(RewardResult reward) {
       names.add(resolved);
     }
   } catch (_) {
-    // Achievement service unavailable — fall through to cosmetic names.
+    // Achievement service unavailable — fall through to item names.
   }
-  try {
-    final cosmetics = CosmeticUnlockService();
-    final unlocked = cosmetics.getNewlyUnlocked();
-    for (final id in reward.newlyUnlockedCosmeticIds) {
-      String resolved = id;
-      for (final item in unlocked) {
-        if (item.id == id) {
-          resolved = item.name;
-          break;
-        }
-      }
-      names.add(resolved);
-    }
-  } catch (_) {
-    // Cosmetic service unavailable — the reveal simply shows fewer chips.
+  for (final id in reward.newlyUnlockedCosmeticIds) {
+    if (ShopDatabase.find(id) case final item?) names.add(item.name);
   }
   return names;
 }

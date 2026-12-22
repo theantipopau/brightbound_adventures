@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { answers } from './answers.js';
+import { answers, button } from './answers.js';
 import { Battle } from './battle.js';
 import { FRIENDS } from './friends.js';
 import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
 import { Quest, tiles } from './quest.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
+import { closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
 import { chest, crystal, muddlet, props } from './things.js';
 
 const $ = (id) => document.getElementById(id);
@@ -129,11 +130,12 @@ const FUR = clay(0xffffff, { vertexColors: true, roughness: .55 });
 
 class Actor {
   static async make(name, look = {}) {
-    const [node, hat] = await Promise.all([model(name), look.accessory ? model(look.accessory).catch(() => null) : null]);
-    return new Actor(node, look, hat);
+    const worn = [look.accessory ?? []].flat();
+    const [node, ...hats] = await Promise.all([model(name), ...worn.map((w) => model(w).catch(() => null))]);
+    return new Actor(node, look, hats);
   }
 
-  constructor(node, { skin, outfit, shadow }, hat) {
+  constructor(node, { skin, outfit, shadow }, hats) {
     this.root = new THREE.Group();
     const body = node.clone(true);
     body.rotation.y = -Math.PI / 4; // Blender "front" to +Z
@@ -149,8 +151,10 @@ class Actor {
       if (tint) { o.material = o.material.clone(); o.material.color.set(tint); lift(o.material.color); }
     });
     this.base = this.part.body?.position.y ?? 0;
-    const top = hat?.getObjectByName('headMesh');
-    if (top && this.part.head) this.part.head.add(top.clone(true));
+    for (const hat of hats) for (const on of ['head', 'body']) { // hats and glasses, or neckwear
+      const thing = hat?.getObjectByName(`${on}Mesh`);
+      if (thing) this.part[on]?.add(thing.clone(true));
+    }
     this.root.add(fuse(body, [...Object.values(this.part), ...this.eyes]));
     this.phase = Math.random() * 9;
     this.age = this.phase; // idle clock: keeps blinks and breaths apart
@@ -159,7 +163,8 @@ class Actor {
     this.stare = 0; // how far the head should turn, in radians
     this.body = body;
     this.rest = body.quaternion.clone();
-    this.pose = { legL: 0, legR: 0, swingL: 0, swingR: 0, liftL: 0, liftR: 0, nod: 0, tip: 0, turn: 0, lean: 0, bob: 0, squash: 0 };
+    this.act = null; // a move being done: { name, at }
+    this.pose = { split: 0, legL: 0, legR: 0, swingL: 0, swingR: 0, liftL: 0, liftR: 0, nod: 0, tip: 0, turn: 0, lean: 0, bob: 0, squash: 0 };
   }
 
   /**
@@ -174,6 +179,7 @@ class Actor {
     this.wasUp = airborne;
     for (const k of ['cheer', 'wave', 'land']) this[k] = Math.max(0, this[k] - dt);
     const step = Math.sin(this.phase), t = this.age, w = {
+      split: 0,
       legL: step * (.35 + run * .65) * Math.min(run * 4, 1), legR: 0, swingL: Math.sin(t * 2.2) * .06, swingR: -Math.sin(t * 2.2) * .06,
       liftL: 0, liftR: 0, nod: 0, tip: Math.sin(t * 1.1) * .05, turn: this.stare, lean: run * .2,
       bob: run > .05 ? Math.abs(step) * (.04 + run * .1) : Math.sin(t * 2.2) * .02, squash: run > .05 ? 0 : Math.sin(t * 2.2) * .012,
@@ -187,23 +193,45 @@ class Actor {
       Object.assign(w, { liftL: -1.75 + Math.sin(t * 18) * .3, liftR: 1.75 - Math.sin(t * 18) * .3, nod: -.18, bob: hop * .3, squash: hop * .08 - .03 });
     } else if (this.wave) Object.assign(w, { liftR: 1.65 + Math.sin(t * 13) * .4, swingR: 0, tip: -.16 });
     else if (this.think && run < .05) Object.assign(w, { swingR: -1.9, liftR: 0, tip: .22, nod: Math.sin(t * 1.6) * .06 - .08 });
+    let spin = 0, flip = 0, up = 0, nap = false;
+    if (this.act && (run > .05 || airborne || (this.act.at += dt) >= MOVES[this.act.name][0])) this.act = null;
+    if (this.act) {
+      const [long, move] = MOVES[this.act.name];
+      ({ spin = 0, flip = 0, up = 0, nap = false } = move(w, this.act.at / long, this.act.at) ?? {});
+    }
     if (this.land && !airborne) { w.squash -= Math.sin(this.land / .28 * Math.PI) * .2; quick = 30; }
     const p = this.pose, k = 1 - Math.exp(-dt * quick);
     for (const key in w) p[key] += (w[key] - p[key]) * k;
     const set = (name, q) => this.part[name]?.quaternion.copy(q);
-    set('legL', QA.setFromAxisAngle(SIDE, p.legL));
-    set('legR', QA.setFromAxisAngle(SIDE, p.legR));
+    set('legL', QA.setFromAxisAngle(FRONT, -p.split).multiply(QB.setFromAxisAngle(SIDE, p.legL)));
+    set('legR', QA.setFromAxisAngle(FRONT, p.split).multiply(QB.setFromAxisAngle(SIDE, p.legR)));
     set('armL', QA.setFromAxisAngle(FRONT, p.liftL).multiply(QB.setFromAxisAngle(SIDE, p.swingL)));
     set('armR', QA.setFromAxisAngle(FRONT, p.liftR).multiply(QB.setFromAxisAngle(SIDE, p.swingR)));
     set('head', QA.setFromAxisAngle(UP, p.turn).multiply(QB.setFromAxisAngle(FRONT, p.tip)).multiply(QC.setFromAxisAngle(SIDE, p.nod)));
     set('tail', QA.setFromAxisAngle(UP, Math.sin(run > .05 ? this.phase : t * (this.cheer || this.wave ? 12 : 3.4)) * .35));
-    this.body.quaternion.copy(this.rest).multiply(QB.setFromAxisAngle(SIDE, p.lean));
+    this.body.quaternion.setFromAxisAngle(UP, spin).multiply(this.rest).multiply(QB.setFromAxisAngle(SIDE, p.lean + flip));
+    // A flip goes round the hero's middle, not their feet.
+    this.body.position.set(0, flip ? 1.1 : 0, 0);
+    if (flip) this.body.position.sub(tmpF.set(0, 1.1, 0).applyQuaternion(this.body.quaternion));
+    this.body.position.y += up;
     this.body.scale.set(1 - p.squash * .5, 1 + p.squash, 1 - p.squash * .5);
     if (this.part.body) this.part.body.position.y = this.base + p.bob;
-    const shut = t % 4.1 < .14;
+    const shut = nap || t % 4.1 < .14;
     for (const e of this.eyes) e.scale.y = e.userData.y * (shut ? .15 : 1);
   }
 }
+const wavy = (u) => Math.sin(u * Math.PI);
+/** Moves the player can do: how long each lasts, and what it does to the pose. */
+const MOVES = {
+  bow: [1.7, (w, u) => { Object.assign(w, { lean: wavy(u) * .42, nod: wavy(u) * .3, swingR: -1.1, liftR: -.5 }); }],
+  spin: [1.3, (w, u) => { Object.assign(w, { liftL: -1.3, liftR: 1.3, bob: .06 }); return { spin: (u * u * (3 - 2 * u)) * Math.PI * 4 }; }],
+  nap: [4.5, (w, u, t) => { Object.assign(w, { legL: -1.45, legR: -1.45, tip: .42, nod: .3 + Math.sin(t * 2) * .05, swingL: -.5, swingR: -.5, squash: Math.sin(t * 2) * .03 }); return { up: -.3 * Math.min(1, u * 9, (1 - u) * 9), nap: true }; }],
+  star_jump: [2.1, (w, u, t) => { const o = Math.abs(Math.sin(t * Math.PI / .7)); Object.assign(w, { liftL: -2 * o, liftR: 2 * o, split: .6 * o, swingL: 0, swingR: 0 }); return { up: o * .75 }; }],
+  dance: [4.2, (w, u, t) => { const b = Math.sin(t * 7.5); Object.assign(w, { tip: b * .25, liftL: -.9 - b * .9, liftR: .9 - b * .9, legL: Math.max(0, b) * -.7, legR: Math.max(0, -b) * -.7, bob: Math.abs(b) * .14, squash: Math.abs(b) * .05 }); return { spin: Math.sin(t * 3.75) * .5 * Math.min(1, u * 9, (1 - u) * 9) }; }],
+  robot: [3.6, (w, u, t) => { const k = Math.floor(t / .45), odd = k % 2; Object.assign(w, { swingL: odd ? -1.57 : 0, swingR: odd ? 0 : -1.57, turn: [-.6, 0, .6, 0][k % 4], tip: 0, legL: odd ? -.4 : 0, legR: odd ? 0 : -.4, squash: 0, bob: 0 }); }],
+  flip: [.95, (w, u) => { Object.assign(w, { legL: -1.2, legR: -1.2, swingL: -.8, swingR: -.8 }); return { up: wavy(u) * 2, flip: -(u * u * (3 - 2 * u)) * Math.PI * 2 }; }],
+};
+const tmpF = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QC = new THREE.Quaternion();
 
 /** How far the hero is from the nearest tall thing on the way to the camera, or Infinity. */
@@ -268,7 +296,11 @@ function label(text, colour = '#fff', bg = '#2b1c50', width = 7) {
   return s;
 }
 
+let heavens;
 function sky(id) {
+  if (heavens) { scene.remove(heavens); heavens.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  heavens = new THREE.Group();
+  scene.add(heavens);
   const [top, low] = (SKIES[id] ?? SKIES['']).map((c) => new THREE.Color(c));
   const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: top }, low: { value: low }, edge: { value: id === 'bg_space' ? -.6 : 0 } }, // space has no sea to meet
@@ -277,7 +309,7 @@ function sky(id) {
   }));
   dome.onBeforeRender = () => dome.position.copy(camera.position);
   dome.frustumCulled = false;
-  scene.add(dome);
+  heavens.add(dome);
   scene.fog = new THREE.Fog(low, 55, 150);
 
   const night = id === 'bg_space';
@@ -293,19 +325,19 @@ function sky(id) {
       cluster * 20 - 12 + ((i % 5) - 2) * 2.4, (cluster % 2 ? -13 : 9) + (i % 3) * .7 + rx * 4, -42 - rx * 14);
     puff.setMatrixAt(i, m);
   }
-  scene.add(puff);
+  heavens.add(puff);
   if (id === 'bg_rainbow') TRAILS.effect_rainbow.forEach((c, i) => {
     const arc = new THREE.Mesh(new THREE.TorusGeometry(46 - i * 2.1, 1.05, 8, 60, Math.PI), new THREE.MeshBasicMaterial({ color: c, fog: false }));
     arc.position.set(130, -16, -60);
-    scene.add(arc);
+    heavens.add(arc);
   });
-  if (!night) scene.add(sea(top, low));
+  if (!night) heavens.add(sea(top, low));
   clouds = puff;
 }
 
 const coinGeo = new THREE.CylinderGeometry(.42, .42, .13, 24).rotateX(Math.PI / 2);
 const coinMat = clay(0xffc21a, { metalness: .35, roughness: .25, emissive: 0x8a5500, emissiveIntensity: .35 });
-function coin(x, y, z) { const c = add(coinGeo, coinMat, x, y, z); coins.push(c); spinners.push(c); }
+function coin(x, y, z) { if (!cfg.coins) return; const c = add(coinGeo, coinMat, x, y, z); coins.push(c); spinners.push(c); }
 
 let blockFace;
 function questionBlock(x, z, i, done) {
@@ -425,7 +457,7 @@ function addFinds(i) {
     const id = `muddlet-${i}-${k}`, done = cfg.done.includes(id);
     finds.push({
       id, zone: i, done, home, wait: k, m: place(muddlet(k, done), home), walks: true,
-      text: 'Help the muddlet', title: 'This muddlet is all mixed up', won: 'The muddlet is happy again!',
+      text: 'Help the muddlet', title: 'This muddlet is all mixed up', won: `The muddlet is happy again! +${money(5)}`,
       win() {
         scene.remove(this.m);
         this.m = place(muddlet(k, true), [this.m.position.x - c.x, this.m.position.z - c.z]);
@@ -435,7 +467,7 @@ function addFinds(i) {
   });
   const id = `chest-${i}`, done = cfg.done.includes(id), m = place(chest(done), chestOf(z.id));
   finds.push({
-    id, zone: i, done, m, text: 'Open the chest', title: 'The chest has a question lock', won: 'Click! +2 stars to spend', pays: 2,
+    id, zone: i, done, m, text: 'Open the chest', title: 'The chest has a question lock', won: `Click! +${money(15)} to spend`,
     win() { this.opening = true; burst(m.position.x, 1.4, m.position.z, [0xffd23f, 0xfff3b0], 50, 10); },
   });
 }
@@ -574,8 +606,17 @@ function walkPal(dt) {
 
 let progress = null, prize = null, shine = null;
 /** What Flutter sent while a panel was open waits its turn. */
+let news = null;
 function next() {
   if (!drawing || panelOpen()) return;
+  if (news) {
+    const d = news;
+    news = null;
+    banner(d.title ?? `Level ${d.level}!`, d.says ?? (d.unlocks.length ? `New: ${d.unlocks.join(', ')}` : 'You are getting stronger'), '#6b3fd4', 3200);
+    if (d.level) { sfx('levelup'); hero.cheer = 2; }
+    setTimeout(next, 3000);
+    return;
+  }
   if (prize) { const p = prize; prize = null; reward(p); return; }
   if (shine) {
     const { z, n } = shine, at = z.gem.position;
@@ -637,8 +678,10 @@ const halt = () => { path = []; arrive = null; };
 let yaw = 0, pitch = .36, zoom = 1; // the player's own view
 const MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
 addEventListener('keydown', (e) => {
-  if (panelOpen()) { if (e.code === 'Escape' && closable) close(); else if (!e.repeat) typing?.(e); return; }
+  if (panelOpen()) { if (e.code === 'Escape' && shopping() && $('panel').classList.contains('on')) $('panel').classList.remove('on'); else if (e.code === 'Escape' && closable) close(); else if (!e.repeat) typing?.(e); return; }
   if (MOVE[e.code]) { keys.add(e.code); halt(); e.preventDefault(); }
+  if (/^Digit[1-9]$/.test(e.code) && !e.repeat) { const m = moves()[+e.code[5] - 1]; if (m) act(m.id); }
+  if (e.code === 'KeyM' && !e.repeat) $('moves').click();
   if (e.code === 'Space') { if (!e.repeat) wantJump = .12; e.preventDefault(); }
   if ((e.code === 'Enter' || e.code === 'KeyE') && !e.repeat && document.activeElement?.tagName !== 'BUTTON') action?.run();
 });
@@ -661,7 +704,7 @@ pad.onpointerup = pad.onpointercancel = () => { stick.x = stick.y = 0; $('nub').
 $('jump').onpointerdown = () => { wantJump = .12; };
 $('act').onclick = () => { action?.run(); $('act').blur(); };
 $('map').onclick = () => send('map');
-$('shop').onclick = () => send('shop');
+$('shop').onclick = () => { if (!paused) send('shop'); };
 
 // Tap to walk or to use something, drag to look around, pinch or scroll to zoom.
 const door = (k, end) => { // where bridge k meets island k (end 0) or k + 1 (end 1)
@@ -787,7 +830,7 @@ function speak(text) {
   say.lang = 'en-AU'; say.rate = .9;
   speechSynthesis.speak(say);
 }
-const panelOpen = () => $('panel').classList.contains('on');
+const panelOpen = () => $('panel').classList.contains('on') || shopping();
 let typing = null;
 /** A question's own controls when it has some, otherwise its choices as buttons. */
 function pose(title, q, give) {
@@ -826,7 +869,11 @@ function open(title, text, options, canClose = true) {
   $('popts').firstChild?.focus({ preventScroll: true });
   $('sheet').scrollTop = 0;
 }
-function close() { talking = null; hush(); $('panel').classList.remove('on'); paused = false; focus(); next(); }
+function close() {
+  if (shopping()) { closeShop(); dress(lookOf(cfg.shop, null, cfg.skin)); }
+  talking = null; hush(); $('panel').classList.remove('on'); paused = false; focus(); next();
+}
+const purse = (n) => { $('purse').textContent = money(cfg.purse = n); };
 
 function talk(i) {
   const z = cfg.zones[i];
@@ -864,7 +911,7 @@ function reward(d) {
   const word = quest?.word ?? '';
   quest?.end();
   quest = null;
-  $('purse').textContent = cfg.purse = d.purse;
+  purse(d.purse);
   hero.cheer = 3;
   npcs.forEach((n) => { if (n.zone === i) n.a.cheer = 3; });
   burst(pos.x, 3.5, pos.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 70, 12);
@@ -875,7 +922,7 @@ function reward(d) {
   chips.className = 'chips';
   chips.append(...[
     d.right && `${d.right} of ${d.total} right first try`, d.xp && `+${d.xp} XP`,
-    d.stars && `+${d.stars} ${d.stars === 1 ? 'star' : 'stars'} to spend`,
+    d.coins && `+${money(d.coins)} to spend`,
     d.level && `Level ${d.level}!`, ...d.unlocks.map((u) => `New: ${u}`),
   ].filter(Boolean).map(chip));
   $('phint').replaceChildren(tiles(word, [...word].map((_, k) => k)), chips);
@@ -966,7 +1013,7 @@ async function victory(d, i) {
   }
   if (battle !== b) return;
   hero.cheer = b.npc.a.cheer = 4;
-  $('purse').textContent = cfg.purse = d.purse;
+  purse(d.purse);
   for (const [k, p] of [b.home, b.stand, b.mid].entries()) later(k * 350, () => burst(p.x, 3, p.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 50, 12));
   sfx('levelup');
   later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}"\n\n${d.prize}`, [
@@ -997,12 +1044,12 @@ function question(q) {
     const at = b.m.position;
     burst(at.x, b.letter ? 1.8 : b.win ? 1.2 : 4.6, at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 40, 9);
     if (b.letter) quest.take(b);
-    else if (b.win) { b.done = true; b.win(); $('purse').textContent = cfg.purse += b.pays ?? 0; }
-    else { spend(b); $('purse').textContent = ++cfg.purse; }
+    else if (b.win) { b.done = true; b.win(); }
+    else spend(b);
     send('solved', { block: b.id });
     const right = q.options[q.correct], why = q.explanation || '';
     const told = `The answer is ${right}${/[.!?]$/.test(right) ? '' : '.'}`;
-    open(title ?? (b.letter ? `You found the ${b.letter}!` : b.won ?? 'You got it! +1 star to spend'),
+    open(title ?? (b.letter ? `You found the ${b.letter}!` : b.won ?? `You got it! +${money(5)} to spend`),
       title && !why.includes(right) ? `${told} ${why}`.trim() : why || told, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
   };
   pose(b.letter ? `Letter ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Question block', q, (i, text, clear) => {
@@ -1057,7 +1104,7 @@ function confine(p, from) {
 }
 
 const prev = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3();
-let coinCount = 0, trailT = 0, wasMoving = false;
+let trailT = 0, wasMoving = false;
 function step(dt) {
   let x = stick.x, z = stick.y;
   for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; }
@@ -1093,7 +1140,7 @@ function step(dt) {
     const c = coins[i];
     if (Math.hypot(c.position.x - pos.x, c.position.z - pos.z) < 1.1 && Math.abs(c.position.y - pos.y - 1) < 1.6) {
       coins.splice(i, 1); spinners.splice(spinners.indexOf(c), 1); scene.remove(c);
-      $('coins').textContent = ++coinCount;
+      send('coin');
       sfx('click');
       burst(c.position.x, c.position.y, c.position.z, [0xffd23f], 8, 5);
     }
@@ -1151,6 +1198,7 @@ timer.connect(document);
 const gaze = new THREE.Vector3();
 let gazing = 0; // seconds left looking at something new
 let reach = 20;
+const shift = new THREE.Vector2(), tmpS = new THREE.Vector2();
 function follow(k) {
   const narrow = camera.aspect < 1;
   // Orbit the hero; the view eases after them and never jolts when they jump.
@@ -1164,12 +1212,17 @@ function follow(k) {
   const wish = (narrow ? 34 : 20) * zoom, room = Math.max(4.6, blocker(pos, yaw, 1.1) - .5) / Math.cos(pitch);
   reach += (Math.min(wish, room) - reach) * k;
   const tilt = mix(pitch + Math.max(0, 7 - reach) * .12, .24); // and looks down when it is close
-  const far = mix(reach, narrow ? 21 : 13), flat = Math.cos(tilt) * far;
-  if (shot) eye.copy(shot.mid).setY(narrow ? -2.4 : -1.1);
+  const far = mix(reach, shot?.shop ? narrow ? 13 : 9 : narrow ? 21 : 13), flat = Math.cos(tilt) * far;
+  if (shot?.shop) eye.copy(shot.mid).setY(1.5);
+  else if (shot) eye.copy(shot.mid).setY(narrow ? -2.4 : -1.1);
   else if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, 2.2 + pos.y * .3, pos.z);
   look.lerp(eye, k);
   camera.position.set(look.x + Math.sin(turn) * flat, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * flat);
   camera.lookAt(look);
+  // The shop covers part of the screen, so the hero moves to the middle of the rest.
+  const side = shot?.shop ? $('closet').firstElementChild : null, was = shift.lengthSq();
+  shift.lerp(tmpS.set(side && !narrow ? (side.offsetWidth + 16) / 2 : 0, side && narrow ? (side.offsetHeight - 40) / 2 : 0), side ? k : 1);
+  if (was || shift.lengthSq()) camera.setViewOffset(innerWidth, innerHeight, shift.x, shift.y, innerWidth, innerHeight);
   sun.position.set(pos.x - 14, 30, pos.z + 16);
   sun.target.position.copy(pos);
 }
@@ -1183,6 +1236,7 @@ function frame(now) {
     battle.npc.a.root.rotation.y = battle.facing + Math.PI + .65;
     battle.animate(dt, hero, pos);
   }
+  if (talking?.shop) facing = talking.yaw + (cfg.reduceMotion || hero.act ? .3 : Math.sin(t * .8) * .6);
   hero.root.rotation.y = facing;
   hero.ghost.visible = !battle && !talking && blocker(pos, yaw, 0) < reach - 1;
   hero.think = panelOpen() && !!(asking || battle);
@@ -1191,6 +1245,7 @@ function frame(now) {
   const clear = (p) => {
     if (battle) return Math.hypot(p.x - battle.mid.x, p.z - battle.mid.z) < 8.5;
     if (!talking) return false;
+    if (talking.shop) return Math.hypot(p.x - pos.x, p.z - pos.z) < 7;
     const x = p.x - talking.mid.x, z = p.z - talking.mid.z, s = Math.sin(talking.yaw), c = Math.cos(talking.yaw);
     return x * s + z * c > 1.2 && Math.abs(x * c - z * s) < 7; // between the talk and the camera
   };
@@ -1248,33 +1303,97 @@ addEventListener('resize', resize);
 let drawing = false;
 const draw = () => { drawing = true; renderer.setAnimationLoop(awake ? frame : null); };
 
+const GHOST = new THREE.MeshBasicMaterial({ color: 0x6f5fb8, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false });
+/** Dresses the hero, the sky and the trail. Only what changed is rebuilt. */
+async function dress(look) {
+  trail = TRAILS[look.trail] ?? null;
+  if (look.sky !== dress.sky) sky(dress.sky = look.sky);
+  const key = JSON.stringify([look.skin, look.outfit, look.wears]);
+  if (key === dress.key) return;
+  dress.key = key;
+  const a = await Actor.make(cfg.hero, { skin: look.skin, outfit: look.outfit, accessory: look.wears });
+  if (key !== dress.key) return; // something else was tried on meanwhile
+  const old = hero;
+  hero = a;
+  // Behind a tree, the hero still shows as a plain shape.
+  const body = hero.root.children.find((o) => o.isSkinnedMesh);
+  const ghost = new THREE.SkinnedMesh(body.geometry, GHOST);
+  ghost.bind(body.skeleton, body.bindMatrix);
+  ghost.renderOrder = 1; body.renderOrder = 2;
+  hero.root.add(ghost);
+  hero.ghost = ghost;
+  if (old) {
+    for (const k of ['pose', 'act', 'cheer', 'age']) hero[k] = old[k];
+    hero.root.position.copy(old.root.position);
+    scene.remove(old.root);
+    old.root.traverse((o) => { if (o.isSkinnedMesh) { o.geometry.dispose(); o.skeleton.dispose(); } });
+  }
+  scene.add(hero.root);
+}
+
+// ---- moves and the shop ----------------------------------------------------
+
+const moves = () => cfg.shop.items.filter((i) => i.kind === 'emotes' && i.mine);
+const perform = (a, name) => { if (name === 'wave' || name === 'cheer') a[name] = 1.6; else a.act = { name, at: 0 }; };
+/** The hero does a move, and whoever is close answers with one. */
+function act(id) {
+  const name = id.slice(6);
+  $('tray').hidden = true;
+  if (!shopping() && (paused || !ground)) return;
+  halt();
+  hero.cheer = hero.wave = 0; hero.act = null;
+  perform(hero, name);
+  sfx(name === 'cheer' ? 'unlock' : 'popup');
+  if (shopping()) return;
+  setTimeout(() => {
+    for (const n of npcs) if (Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 8) perform(n.a, name === 'nap' ? 'wave' : name);
+  }, 450);
+}
+$('moves').onclick = () => {
+  const open = $('tray').hidden && !paused;
+  $('tray').hidden = !open;
+  $('moves').setAttribute('aria-expanded', open);
+  $('moves').blur();
+  if (open) $('tray').replaceChildren(...moves().map((m) => button(`${m.emoji} ${m.name}`, () => act(m.id))));
+};
+
+function shop(d) {
+  const mine = cfg.shop;
+  cfg.shop = d;
+  purse(d.purse);
+  if (d.show && !panelOpen() && !battle) {
+    halt(); keys.clear();
+    paused = closable = true;
+    $('tray').hidden = true;
+    const clear = [0, .7, -.7, 1.4, -1.4, 2.1, -2.1, 3.1].map((o) => yaw + o).find((y) => blocker(pos, y, 0) > 9) ?? yaw;
+    foe = talking = { mid: pos.clone(), yaw: clear, at: pos, shop: true };
+    openShop(d, { send, sfx, pose, done: close, move: act, look: (pick) => dress(lookOf(cfg.shop, pick, cfg.skin)), paid: () => { hush(); $('panel').classList.remove('on'); closable = true; } });
+  } else if (shopping()) {
+    shopNews(d);
+    if (d.bought) { hero.cheer = 2; sfx('levelup'); burst(pos.x, 2.6, pos.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 60, 9); }
+    dress(lookOf(d, null, cfg.skin));
+  } else if (JSON.stringify(mine.items.map((i) => i.on)) !== JSON.stringify(d.items.map((i) => i.on))) dress(lookOf(d, null, cfg.skin));
+}
+
 async function start(data) {
   if (started) return;
   started = true;
   cfg = data;
   $('stars').textContent = cfg.stars;
-  $('purse').textContent = cfg.purse;
+  purse(cfg.shop.purse);
   $('walk').style.backgroundImage = `url(../assets/assets/images/heroes/${cfg.hero}.webp)`;
   const first = cfg.zones[0].id, total = cfg.zones.length + 2;
   let loaded = 0;
   const tick = (p) => p.then((v) => { $('fill').style.width = `${Math.round(++loaded / total * 100)}%`; return v; });
   await tick(document.fonts.load('600 20px Fredoka').catch(() => {}));
   islands = cfg.zones.map((_, i) => centre(i));
-  sky(cfg.sky);
-  await Promise.all([tick(Actor.make(cfg.hero, { skin: cfg.skin, outfit: cfg.outfit, accessory: cfg.accessory }).then((a) => { hero = a; })), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
+  const mine = lookOf(cfg.shop, null, cfg.skin);
+  sky(dress.sky = mine.sky);
+  await Promise.all([tick(dress(mine)), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
   for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
   scene.add(plants(cfg.zones), props(cfg.zones));
   alive = life(scene, cfg.zones.length);
   alive(0);
-  scene.add(hero.root);
-  // Behind a tree, the hero still shows as a plain shape.
-  const body = hero.root.children.find((o) => o.isSkinnedMesh);
-  const ghost = new THREE.SkinnedMesh(body.geometry, new THREE.MeshBasicMaterial({ color: 0x6f5fb8, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false }));
-  ghost.bind(body.skeleton, body.bindMatrix);
-  ghost.renderOrder = 1; body.renderOrder = 2;
-  hero.root.add(ghost);
-  hero.ghost = ghost;
-  trail = TRAILS[cfg.trail] ?? null;
   const at = Math.max(0, cfg.zones.findIndex((z) => z.id === (cfg.at || first) && z.unlocked));
   pos.set(centre(at).x + 1.3, 0, centre(at).z + 5);
   resize();
@@ -1301,8 +1420,16 @@ addEventListener('message', (e) => {
   if (d?.bb === 'reward') { prize = d; next(); }
   if (d?.bb === 'progress') { progress = d; next(); }
   if (d?.bb === 'fight') fight(d);
+  if (d?.bb === 'shop' && d.items) shop(d);
+  if (d?.bb === 'purse') {
+    purse(d.purse);
+    if (d.level) news = d;
+    if (d.coins === 0 && cfg.coins) news = { title: 'All coins found!', says: 'More will be here tomorrow.' };
+    if ('coins' in d && !(cfg.coins = d.coins)) for (const c of coins.splice(0)) { spinners.splice(spinners.indexOf(c), 1); scene.remove(c); }
+    next();
+  }
   if (d?.bb === 'bossQuestion') bossQuestion(d.q);
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { scene, chat, quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { scene, chat, quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

@@ -13,26 +13,69 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('shop outfit rewards have matching avatar outfit visuals', () {
-    final avatarOutfitIds =
-        CosmeticsLibrary.defaultOutfits.map((outfit) => outfit.id).toSet();
-    final shopOutfitIds = ShopDatabase.getByCategory(ShopCategory.outfits)
-        .map((item) => item.id)
-        .toSet();
-
-    expect(avatarOutfitIds.containsAll(shopOutfitIds), isTrue);
+  test('the catalogue makes sense', () {
+    final items = ShopDatabase.allItems;
+    expect({for (final i in items) i.id}, hasLength(items.length));
+    for (final i in items) {
+      // Sold, earned or free: never two of them.
+      expect(i.starCost > 0 && i.need != null, isFalse, reason: i.id);
+      if (i.category == ShopCategory.outfits ||
+          i.category == ShopCategory.fur) {
+        expect(i.color, matches(RegExp(r'^#[0-9A-F]{6}$')), reason: i.id);
+      }
+    }
+    for (final o in CosmeticsLibrary.defaultOutfits) {
+      expect(ShopDatabase.find(o.id)?.color, o.color);
+    }
   });
 
-  test('shop purchase spends stars and marks item as owned', () async {
+  test('money reads as Australian prices', () {
+    expect([0, 1, 13, 20, 45, 135].map(money),
+        [r'$0.00', '5c', '65c', r'$1.00', r'$2.25', r'$6.75']);
+  });
+
+  test('a hat, glasses and a scarf go on together, two hats do not', () {
+    ShopItem get(String id) => ShopDatabase.find(id)!;
+    var worn = '';
+    for (final id in [
+      'accessory_cap',
+      'accessory_sunnies',
+      'accessory_scarf',
+      'accessory_beanie',
+    ]) {
+      worn = ShopDatabase.dress(worn, get(id), on: true);
+    }
+    expect(worn, 'accessory_sunnies,accessory_scarf,accessory_beanie');
+    worn = ShopDatabase.dress(worn, get('accessory_scarf'), on: false);
+    expect(worn, 'accessory_sunnies,accessory_beanie');
+  });
+
+  test('earned items come with progress and cannot be bought', () async {
+    final cap = ShopDatabase.find('accessory_grad_cap')!;
+    expect(cap.ownedWith({Challenge.skills: 4}), isFalse);
+    expect(cap.ownedWith({Challenge.skills: 5}), isTrue);
+    expect(ShopDatabase.earned(Challenge.level, 1, 3).map((i) => i.id),
+        unorderedEquals(['acc_hat', 'outfit_forest']));
+    expect(ShopDatabase.nextAfterLevel(1)?.id, 'acc_hat');
+
     final shop = ShopService();
     await shop.initialize();
     await shop.reset();
-    await shop.addStars(50);
+    await shop.addCoins(500);
+    expect(await shop.purchaseItem(cap.id), isFalse);
+    expect(shop.coins, 500);
+  });
+
+  test('shop purchase spends money and marks item as owned', () async {
+    final shop = ShopService();
+    await shop.initialize();
+    await shop.reset();
+    await shop.addCoins(50);
 
     final purchased = await shop.purchaseItem('accessory_glasses');
 
     expect(purchased, isTrue);
-    expect(shop.starBalance, 0);
+    expect(shop.coins, 0);
     expect(shop.isPurchased('accessory_glasses'), isTrue);
   });
 
@@ -44,19 +87,18 @@ void main() {
     });
     final shop = ShopService();
     await shop.initialize();
-    expect(shop.starBalance, 110);
+    expect(shop.coins, 110);
     expect(shop.isPurchased('accessory_crown'), isTrue);
 
     await shop.initialize();
-    expect(shop.starBalance, 110);
+    expect(shop.coins, 110);
   });
 
   test('every wearable for sale has a model, and every sheet is bundled',
       () async {
     final ids = [
-      ...ShopDatabase.getByCategory(ShopCategory.avatarAccessories)
-          .map((i) => i.id),
-      ...CosmeticsLibrary.defaultAccessories.map((a) => a.id),
+      for (final i in ShopDatabase.allItems)
+        if (i.category.isWorn) i.id,
     ];
     for (final id in ids) {
       expect(HeroSprite.wearables, contains(id));

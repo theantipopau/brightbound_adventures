@@ -45,8 +45,6 @@ Future<void> pumpMap(
           create: (_) => SkillProvider(store),
         ),
         ChangeNotifierProvider<StreakService>(create: (_) => StreakService()),
-        ChangeNotifierProvider<CosmeticUnlockService>.value(
-            value: CosmeticUnlockService()),
         ChangeNotifierProvider<DailyChallengeService>(
             create: (_) => DailyChallengeService(store)),
         ChangeNotifierProvider<SpacedRepetitionService>(

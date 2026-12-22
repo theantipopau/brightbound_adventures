@@ -11,9 +11,24 @@ void main() {
     expect(await crystalShards(), hasLength(4));
   });
 
-  test('finds pay their own number of stars', () {
-    expect(starsForFind('chest-0'), 2);
-    expect(starsForFind('bridge-0'), 1);
-    expect(starsForFind('muddlet-0-1'), 0);
+  test('finds pay for their XP, and chests pay more', () {
+    expect(coinsForFind('chest-0'), 15);
+    expect(coinsForFind('bridge-0'), 5);
+    expect(coinsForFind('muddlet-0-1'), 5);
+  });
+
+  test('loose coins run out for the day and come back tomorrow', () async {
+    SharedPreferences.setMockInitialValues({});
+    for (var i = 0; i < dailyCoins; i++) {
+      expect(await takeCoin('2026-12-23'), isTrue);
+    }
+    expect(await takeCoin('2026-12-23'), isFalse);
+    expect(await coinsLeft('2026-12-24'), dailyCoins);
+    expect(await takeCoin('2026-12-24'), isTrue);
+    expect(await coinsLeft('2026-12-24'), dailyCoins - 1);
+  });
+
+  test('only whole crystals count towards rewards', () {
+    expect(wholeCrystals(['a', 'a', 'b', 'a', 'b']), 1);
   });
 }

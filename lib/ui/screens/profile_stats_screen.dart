@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
@@ -284,7 +285,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
           _buildLevelCard(avatar),
           const SizedBox(height: 16),
           _buildStatsGrid(
-            stars: shop.starBalance,
+            coins: shop.coins,
             questsCompleted: questHistory.sessions.length,
             currentStreak: streak.currentStreak,
             skillsMastered: progression.mastered,
@@ -349,7 +350,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
   }
 
   Widget _buildStatsGrid({
-    required int stars,
+    required int coins,
     required int questsCompleted,
     required int currentStreak,
     required int skillsMastered,
@@ -372,11 +373,11 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
             SizedBox(
               width: cardWidth,
               child: _buildStatCard(
-                icon: '⭐',
-                label: 'Stars',
-                value: stars.toString(),
+                icon: '🪙',
+                label: 'To spend',
+                value: money(coins),
                 color: Colors.amber,
-                semanticLabel: '$stars stars',
+                semanticLabel: money(coins),
               ),
             ),
             SizedBox(

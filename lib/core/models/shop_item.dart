@@ -1,14 +1,53 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 
-/// Shop item that can be purchased with stars
+/// The game's pretend money is counted in 5c coins, the smallest Australian
+/// coin. Saves from when the shop took stars keep their value: one star then
+/// is one 5c coin now, and prices did not change.
+String money(int coins) {
+  final cents = coins * 5;
+  return cents < 100 && cents > 0
+      ? '${cents}c'
+      : '\$${cents ~/ 100}.${'${cents % 100}'.padLeft(2, '0')}';
+}
+
+/// Things a child can do to earn an item instead of buying it.
+enum Challenge {
+  level,
+  bosses,
+  crystals,
+  skills;
+
+  String ask(int goal) => switch (this) {
+        level => 'Reach level $goal',
+        bosses =>
+          goal == 1 ? 'Make friends with a boss' : 'Befriend $goal bosses',
+        crystals => goal == 1
+            ? 'Finish 3 quests on one island to fill its crystal'
+            : 'Fill the crystals on $goal islands',
+        skills => 'Master $goal skills',
+      };
+}
+
+/// How far the child is with each [Challenge].
+typedef ChallengeProgress = Map<Challenge, int>;
+
+/// Something to wear, do or look at. It is bought, earned, or free.
 class ShopItem extends Equatable {
   final String id;
   final String name;
   final String description;
   final String emoji;
   final ShopCategory category;
+
+  /// Price in 5c coins. Zero for things that are free or earned.
   final int starCost;
+
+  /// Earned by doing this, never sold.
+  final (Challenge, int)? need;
+
+  /// For clothes and fur, the colour it gives.
+  final String? color;
   final bool isPurchased;
   final DateTime? purchasedAt;
   final String? previewImage; // Optional image path
@@ -19,7 +58,9 @@ class ShopItem extends Equatable {
     required this.description,
     required this.emoji,
     required this.category,
-    required this.starCost,
+    this.starCost = 0,
+    this.need,
+    this.color,
     this.isPurchased = false,
     this.purchasedAt,
     this.previewImage,
@@ -43,11 +84,18 @@ class ShopItem extends Equatable {
       emoji: emoji ?? this.emoji,
       category: category ?? this.category,
       starCost: starCost ?? this.starCost,
+      need: need,
+      color: color,
       isPurchased: isPurchased ?? this.isPurchased,
       purchasedAt: purchasedAt ?? this.purchasedAt,
       previewImage: previewImage ?? this.previewImage,
     );
   }
+
+  bool ownedWith(ChallengeProgress progress) => switch (need) {
+        (final what, final goal) => (progress[what] ?? 0) >= goal,
+        null => isPurchased || starCost == 0,
+      };
 
   @override
   List<Object?> get props => [
@@ -57,6 +105,8 @@ class ShopItem extends Equatable {
         emoji,
         category,
         starCost,
+        need,
+        color,
         isPurchased,
         purchasedAt,
         previewImage,
@@ -65,9 +115,16 @@ class ShopItem extends Equatable {
 
 enum ShopCategory {
   avatarAccessories,
-  backgrounds,
-  effects,
+  faces,
+  neck,
   outfits,
+  fur,
+  emotes,
+  effects,
+  backgrounds;
+
+  /// One of each of these can be worn at once.
+  bool get isWorn => this == avatarAccessories || this == faces || this == neck;
 }
 
 /// Shop item database with all available items
@@ -87,7 +144,7 @@ class ShopDatabase {
       name: 'Smart Glasses',
       description: 'Look smart and stylish!',
       emoji: '👓',
-      category: ShopCategory.avatarAccessories,
+      category: ShopCategory.faces,
       starCost: 50,
     ),
     ShopItem(
@@ -118,8 +175,8 @@ class ShopDatabase {
     // Backgrounds
     ShopItem(
       id: 'bg_space',
-      name: 'Space Background',
-      description: 'Explore the stars and galaxies!',
+      name: 'Space Sky',
+      description: 'Stars all around the islands.',
       emoji: '🌌',
       category: ShopCategory.backgrounds,
       starCost: 200,
@@ -127,31 +184,31 @@ class ShopDatabase {
     ShopItem(
       id: 'bg_rainbow',
       name: 'Rainbow Sky',
-      description: 'Bright and colourful rainbow background!',
+      description: 'A giant rainbow over the sea.',
       emoji: '🌈',
       category: ShopCategory.backgrounds,
       starCost: 150,
     ),
     ShopItem(
       id: 'bg_ocean',
-      name: 'Ocean Waves',
-      description: 'Relax with calming ocean waves!',
+      name: 'Ocean Sky',
+      description: 'Deep blue, fading to sea green.',
       emoji: '🌊',
       category: ShopCategory.backgrounds,
       starCost: 180,
     ),
     ShopItem(
       id: 'bg_forest',
-      name: 'Magic Forest',
-      description: 'Enchanted trees and glowing mushrooms!',
+      name: 'Forest Sky',
+      description: 'Soft green light, like under the trees.',
       emoji: '🌲',
       category: ShopCategory.backgrounds,
       starCost: 160,
     ),
     ShopItem(
       id: 'bg_castle',
-      name: 'Castle Hall',
-      description: 'Feel like learning in a grand castle!',
+      name: 'Sunset Sky',
+      description: 'Warm orange at the end of the day.',
       emoji: '🏰',
       category: ShopCategory.backgrounds,
       starCost: 220,
@@ -168,24 +225,24 @@ class ShopDatabase {
     ),
     ShopItem(
       id: 'effect_fireworks',
-      name: 'Fireworks',
-      description: 'Celebrate every correct answer with fireworks!',
+      name: 'Fireworks Trail',
+      description: 'Red, gold and blue sparks behind you.',
       emoji: '🎆',
       category: ShopCategory.effects,
       starCost: 150,
     ),
     ShopItem(
       id: 'effect_rainbow',
-      name: 'Rainbow Effect',
-      description: 'Add rainbow colours to everything!',
+      name: 'Rainbow Trail',
+      description: 'Every colour, one after another.',
       emoji: '🌈',
       category: ShopCategory.effects,
       starCost: 130,
     ),
     ShopItem(
       id: 'effect_stars',
-      name: 'Shooting Stars',
-      description: 'Stars fly across your screen!',
+      name: 'Golden Trail',
+      description: 'A golden streak wherever you run.',
       emoji: '⭐',
       category: ShopCategory.effects,
       starCost: 120,
@@ -194,35 +251,413 @@ class ShopDatabase {
     // Outfits
     ShopItem(
       id: 'outfit_superhero',
-      name: 'Superhero Cape',
-      description: 'Look like a learning superhero!',
+      name: 'Superhero Red',
+      description: 'Bold red, for bold heroes.',
+      color: '#E53935',
       emoji: '🦸',
       category: ShopCategory.outfits,
       starCost: 250,
     ),
     ShopItem(
       id: 'outfit_scientist',
-      name: 'Lab Coat',
-      description: 'Dress like a scientist!',
+      name: 'Science Teal',
+      description: 'For careful experiments.',
+      color: '#26A69A',
       emoji: '🥼',
       category: ShopCategory.outfits,
       starCost: 200,
     ),
     ShopItem(
       id: 'outfit_astronaut',
-      name: 'Space Suit',
-      description: 'Explore space in style!',
+      name: 'Space Blue',
+      description: 'The colour of the sky just before the stars.',
+      color: '#5C6BC0',
       emoji: '👨‍🚀',
       category: ShopCategory.outfits,
       starCost: 300,
     ),
     ShopItem(
       id: 'outfit_detective',
-      name: 'Detective Outfit',
-      description: 'Solve mysteries with this classic look!',
+      name: 'Detective Brown',
+      description: 'Nobody notices you. Perfect for clues.',
+      color: '#6D4C41',
       emoji: '🕵️',
       category: ShopCategory.outfits,
       starCost: 220,
+    ),
+
+    // Free, or earned by playing
+    ShopItem(
+      id: 'acc_bow',
+      name: 'Bow',
+      description: 'A soft red bow.',
+      emoji: '🎀',
+      category: ShopCategory.avatarAccessories,
+    ),
+    ShopItem(
+      id: 'acc_hat',
+      name: 'Explorer Hat',
+      description: 'Every adventure needs one.',
+      emoji: '🤠',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.level, 2),
+    ),
+    ShopItem(
+      id: 'acc_star',
+      name: 'Star Clip',
+      description: 'Because you are one.',
+      emoji: '⭐',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.level, 6),
+    ),
+    ShopItem(
+      id: 'accessory_flower_crown',
+      name: 'Flower Crown',
+      description: 'Picked from every island.',
+      emoji: '🌸',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.crystals, 1),
+    ),
+    ShopItem(
+      id: 'accessory_grad_cap',
+      name: 'Graduation Cap',
+      description: 'For someone who knows a lot.',
+      emoji: '🎓',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.skills, 5),
+    ),
+    ShopItem(
+      id: 'accessory_medal',
+      name: 'Star Medal',
+      description: 'For being brave and kind.',
+      emoji: '🏅',
+      category: ShopCategory.neck,
+      need: (Challenge.bosses, 1),
+    ),
+
+    // Hats, glasses and neckwear
+    ShopItem(
+      id: 'accessory_cap',
+      name: 'Star Cap',
+      description: 'A purple cap with a gold star.',
+      emoji: '🧢',
+      category: ShopCategory.avatarAccessories,
+      starCost: 75,
+    ),
+    ShopItem(
+      id: 'accessory_beanie',
+      name: 'Beanie',
+      description: 'Warm ears for cold mornings.',
+      emoji: '🧶',
+      category: ShopCategory.avatarAccessories,
+      starCost: 85,
+    ),
+    ShopItem(
+      id: 'accessory_party_hat',
+      name: 'Party Hat',
+      description: 'Every day can be a party.',
+      emoji: '🥳',
+      category: ShopCategory.avatarAccessories,
+      starCost: 55,
+    ),
+    ShopItem(
+      id: 'accessory_sun_hat',
+      name: 'Sun Hat',
+      description: 'Slip, slop, slap!',
+      emoji: '👒',
+      category: ShopCategory.avatarAccessories,
+      starCost: 95,
+    ),
+    ShopItem(
+      id: 'accessory_helmet',
+      name: 'Bike Helmet',
+      description: 'Safety first, then speed.',
+      emoji: '🚲',
+      category: ShopCategory.avatarAccessories,
+      starCost: 110,
+    ),
+    ShopItem(
+      id: 'accessory_bush_hat',
+      name: 'Bush Hat',
+      description: 'Ready for the outback.',
+      emoji: '🌾',
+      category: ShopCategory.avatarAccessories,
+      starCost: 130,
+    ),
+    ShopItem(
+      id: 'accessory_chef_hat',
+      name: 'Chef Hat',
+      description: 'What is cooking today?',
+      emoji: '🧑‍🍳',
+      category: ShopCategory.avatarAccessories,
+      starCost: 145,
+    ),
+    ShopItem(
+      id: 'accessory_sunnies',
+      name: 'Sunnies',
+      description: 'Too cool for the shade.',
+      emoji: '😎',
+      category: ShopCategory.faces,
+      starCost: 65,
+    ),
+    ShopItem(
+      id: 'accessory_star_glasses',
+      name: 'Star Glasses',
+      description: 'See everything as a star.',
+      emoji: '🤩',
+      category: ShopCategory.faces,
+      starCost: 115,
+    ),
+    ShopItem(
+      id: 'accessory_scarf',
+      name: 'Scarf',
+      description: 'Red, woolly and warm.',
+      emoji: '🧣',
+      category: ShopCategory.neck,
+      starCost: 70,
+    ),
+    ShopItem(
+      id: 'accessory_bow_tie',
+      name: 'Bow Tie',
+      description: 'Very smart indeed.',
+      emoji: '👔',
+      category: ShopCategory.neck,
+      starCost: 45,
+    ),
+
+    // Clothes colours
+    ShopItem(
+      id: 'outfit_adventure',
+      name: 'Adventure Pink',
+      description: 'Where every hero starts.',
+      emoji: '🎒',
+      category: ShopCategory.outfits,
+      color: '#FF6B9D',
+    ),
+    ShopItem(
+      id: 'outfit_sky_scout',
+      name: 'Sky Scout',
+      description: 'Bright blue and breezy.',
+      emoji: '🩵',
+      category: ShopCategory.outfits,
+      color: '#2979FF',
+    ),
+    ShopItem(
+      id: 'outfit_garden_hero',
+      name: 'Garden Hero',
+      description: 'Fresh leafy green.',
+      emoji: '🌱',
+      category: ShopCategory.outfits,
+      color: '#00A86B',
+    ),
+    ShopItem(
+      id: 'outfit_lemon',
+      name: 'Lemon',
+      description: 'As sunny as summer.',
+      emoji: '🍋',
+      category: ShopCategory.outfits,
+      starCost: 35,
+      color: '#F9C80E',
+    ),
+    ShopItem(
+      id: 'outfit_coral',
+      name: 'Coral',
+      description: 'The colour of a warm reef.',
+      emoji: '🪸',
+      category: ShopCategory.outfits,
+      starCost: 45,
+      color: '#FF7F6B',
+    ),
+    ShopItem(
+      id: 'outfit_lavender',
+      name: 'Lavender',
+      description: 'Soft purple, like the fields.',
+      emoji: '🪻',
+      category: ShopCategory.outfits,
+      starCost: 45,
+      color: '#B39DDB',
+    ),
+    ShopItem(
+      id: 'outfit_berry',
+      name: 'Berry',
+      description: 'Deep pink and a bit cheeky.',
+      emoji: '🫐',
+      category: ShopCategory.outfits,
+      starCost: 60,
+      color: '#AD1457',
+    ),
+    ShopItem(
+      id: 'outfit_midnight',
+      name: 'Midnight',
+      description: 'Almost black, with a hint of blue.',
+      emoji: '🌙',
+      category: ShopCategory.outfits,
+      starCost: 80,
+      color: '#1F2A5A',
+    ),
+    ShopItem(
+      id: 'outfit_forest',
+      name: 'Forest',
+      description: 'Green as the tallest gum.',
+      emoji: '🌳',
+      category: ShopCategory.outfits,
+      need: (Challenge.level, 3),
+      color: '#2D5016',
+    ),
+    ShopItem(
+      id: 'outfit_ocean',
+      name: 'Ocean',
+      description: 'Cool and calm.',
+      emoji: '🐬',
+      category: ShopCategory.outfits,
+      need: (Challenge.level, 5),
+      color: '#4ECDC4',
+    ),
+    ShopItem(
+      id: 'outfit_sunset',
+      name: 'Sunset',
+      description: 'Warm orange, end of day.',
+      emoji: '🌇',
+      category: ShopCategory.outfits,
+      need: (Challenge.level, 7),
+      color: '#FFA500',
+    ),
+    ShopItem(
+      id: 'outfit_royal',
+      name: 'Royal',
+      description: 'Purple fit for a palace.',
+      emoji: '🏰',
+      category: ShopCategory.outfits,
+      need: (Challenge.level, 10),
+      color: '#9B59B6',
+    ),
+
+    // Fur, scales and feathers
+    ShopItem(
+      id: 'fur_mint',
+      name: 'Mint',
+      description: 'Cool and fresh.',
+      emoji: '🌿',
+      category: ShopCategory.fur,
+      starCost: 60,
+      color: '#8EDBB9',
+    ),
+    ShopItem(
+      id: 'fur_rose',
+      name: 'Rose',
+      description: 'Pink from nose to tail.',
+      emoji: '🌷',
+      category: ShopCategory.fur,
+      starCost: 60,
+      color: '#F48FB1',
+    ),
+    ShopItem(
+      id: 'fur_sky',
+      name: 'Sky',
+      description: 'A piece of a clear day.',
+      emoji: '☁️',
+      category: ShopCategory.fur,
+      starCost: 60,
+      color: '#81C4F5',
+    ),
+    ShopItem(
+      id: 'fur_lilac',
+      name: 'Lilac',
+      description: 'A gentle purple.',
+      emoji: '💜',
+      category: ShopCategory.fur,
+      starCost: 75,
+      color: '#B79CED',
+    ),
+    ShopItem(
+      id: 'fur_midnight',
+      name: 'Midnight',
+      description: 'Hard to spot after dark.',
+      emoji: '🌌',
+      category: ShopCategory.fur,
+      starCost: 90,
+      color: '#3B4A7A',
+    ),
+    ShopItem(
+      id: 'fur_gold',
+      name: 'Gold',
+      description: 'Shines like treasure.',
+      emoji: '🏆',
+      category: ShopCategory.fur,
+      need: (Challenge.crystals, 3),
+      color: '#F2B632',
+    ),
+
+    // Moves
+    ShopItem(
+      id: 'emote_wave',
+      name: 'Wave',
+      description: 'Say hello.',
+      emoji: '👋',
+      category: ShopCategory.emotes,
+    ),
+    ShopItem(
+      id: 'emote_cheer',
+      name: 'Cheer',
+      description: 'Hooray!',
+      emoji: '🙌',
+      category: ShopCategory.emotes,
+    ),
+    ShopItem(
+      id: 'emote_bow',
+      name: 'Take a Bow',
+      description: 'Thank you, thank you.',
+      emoji: '🙇',
+      category: ShopCategory.emotes,
+      starCost: 40,
+    ),
+    ShopItem(
+      id: 'emote_spin',
+      name: 'Spin',
+      description: 'Round and round.',
+      emoji: '🌀',
+      category: ShopCategory.emotes,
+      starCost: 50,
+    ),
+    ShopItem(
+      id: 'emote_nap',
+      name: 'Nap',
+      description: 'A little rest.',
+      emoji: '😴',
+      category: ShopCategory.emotes,
+      starCost: 55,
+    ),
+    ShopItem(
+      id: 'emote_star_jump',
+      name: 'Star Jump',
+      description: 'Arms out, legs out!',
+      emoji: '🤸',
+      category: ShopCategory.emotes,
+      starCost: 65,
+    ),
+    ShopItem(
+      id: 'emote_dance',
+      name: 'Dance',
+      description: 'Side to side with style.',
+      emoji: '🕺',
+      category: ShopCategory.emotes,
+      starCost: 100,
+    ),
+    ShopItem(
+      id: 'emote_robot',
+      name: 'Robot',
+      description: 'Beep. Boop.',
+      emoji: '🤖',
+      category: ShopCategory.emotes,
+      need: (Challenge.bosses, 3),
+    ),
+    ShopItem(
+      id: 'emote_flip',
+      name: 'Flip',
+      description: 'Up and all the way over.',
+      emoji: '🎪',
+      category: ShopCategory.emotes,
+      need: (Challenge.level, 8),
     ),
   ];
 
@@ -230,6 +665,32 @@ class ShopDatabase {
   static List<ShopItem> getByCategory(ShopCategory category) {
     return allItems.where((item) => item.category == category).toList();
   }
+
+  static ShopItem? find(String id) =>
+      allItems.where((item) => item.id == id).firstOrNull;
+
+  /// Items earned by going from [before] to [after] in one challenge.
+  static List<ShopItem> earned(Challenge what, int before, int after) => [
+        for (final item in allItems)
+          if (item.need case (final c, final goal)
+              when c == what && goal > before && goal <= after)
+            item,
+      ];
+
+  /// The next thing a new level will bring, if any.
+  static ShopItem? nextAfterLevel(int level) =>
+      (earned(Challenge.level, level, 999)
+            ..sort((a, b) => a.need!.$2.compareTo(b.need!.$2)))
+          .firstOrNull;
+
+  /// [worn] is what the hero has on, as ids with commas between. Puts [item]
+  /// on in place of anything in the same spot, or takes it off.
+  static String dress(String worn, ShopItem item, {required bool on}) => [
+        for (final id in worn.split(','))
+          if (find(id) case final other? when other.category != item.category)
+            id,
+        if (on) item.id,
+      ].join(',');
 
   /// Get purchased items
   static List<ShopItem> getPurchased(List<ShopItem> items) {
@@ -244,42 +705,32 @@ class ShopDatabase {
 
 /// Helper functions for shop UI
 class ShopHelper {
-  static String getCategoryName(ShopCategory category) {
-    switch (category) {
-      case ShopCategory.avatarAccessories:
-        return 'Accessories';
-      case ShopCategory.backgrounds:
-        return 'Backgrounds';
-      case ShopCategory.effects:
-        return 'Effects';
-      case ShopCategory.outfits:
-        return 'Outfits';
-    }
-  }
+  static String getCategoryName(ShopCategory category) => switch (category) {
+        ShopCategory.avatarAccessories => 'Hats',
+        ShopCategory.faces => 'Glasses',
+        ShopCategory.neck => 'Neck',
+        ShopCategory.outfits => 'Clothes',
+        ShopCategory.fur => 'Fur',
+        ShopCategory.emotes => 'Moves',
+        ShopCategory.effects => 'Trails',
+        ShopCategory.backgrounds => 'Skies',
+      };
 
-  static IconData getCategoryIcon(ShopCategory category) {
-    switch (category) {
-      case ShopCategory.avatarAccessories:
-        return Icons.face;
-      case ShopCategory.backgrounds:
-        return Icons.wallpaper;
-      case ShopCategory.effects:
-        return Icons.auto_awesome;
-      case ShopCategory.outfits:
-        return Icons.checkroom;
-    }
-  }
+  static IconData getCategoryIcon(ShopCategory category) => switch (category) {
+        ShopCategory.avatarAccessories => Icons.face,
+        ShopCategory.faces => Icons.visibility,
+        ShopCategory.neck => Icons.military_tech,
+        ShopCategory.outfits => Icons.checkroom,
+        ShopCategory.fur => Icons.palette,
+        ShopCategory.emotes => Icons.directions_run,
+        ShopCategory.effects => Icons.auto_awesome,
+        ShopCategory.backgrounds => Icons.wallpaper,
+      };
 
-  static Color getCategoryColor(ShopCategory category) {
-    switch (category) {
-      case ShopCategory.avatarAccessories:
-        return Colors.purple;
-      case ShopCategory.backgrounds:
-        return Colors.blue;
-      case ShopCategory.effects:
-        return Colors.amber;
-      case ShopCategory.outfits:
-        return Colors.green;
-    }
-  }
+  static Color getCategoryColor(ShopCategory category) => switch (category) {
+        ShopCategory.outfits || ShopCategory.fur => Colors.green,
+        ShopCategory.emotes || ShopCategory.effects => Colors.amber,
+        ShopCategory.backgrounds => Colors.blue,
+        _ => Colors.purple,
+      };
 }

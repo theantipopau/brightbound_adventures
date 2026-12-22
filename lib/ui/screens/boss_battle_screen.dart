@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/boss/boss_fight.dart';
@@ -44,20 +45,27 @@ class BossBattleScreen extends StatefulWidget {
     await rewards.apply(
       QuestOutcome(
         outcomeId: id,
-        xpEarned: 50,
+        xpEarned: ZoneBoss.xp,
         correctAnswers: 0,
         totalQuestions: 0,
         accuracy: 0,
         zoneId: zoneId,
-        bonusStars: boss.stars,
+        bonusCoins: boss.bonus,
       ),
       avatarProvider: avatars,
     );
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_beatenKey, {...await beaten(), zoneId}.toList());
-    return again
-        ? 'You already won today\'s prize. Come back tomorrow for more!'
-        : '+${boss.stars} stars to spend and +50 XP';
+    final before = await beaten();
+    final after = {...before, zoneId}.toList();
+    await prefs.setStringList(_beatenKey, after);
+    final items =
+        ShopDatabase.earned(Challenge.bosses, before.length, after.length);
+    return [
+      again
+          ? 'You already won today\'s prize. Come back tomorrow for more!'
+          : '+${money(boss.prize)} to spend and +${ZoneBoss.xp} XP',
+      for (final item in items) 'New to wear or do: ${item.name}!',
+    ].join('\n');
   }
 
   @override

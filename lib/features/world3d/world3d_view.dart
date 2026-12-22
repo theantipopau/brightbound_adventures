@@ -4,7 +4,10 @@ import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
+import 'package:brightbound_adventures/core/naplan/question_bank.dart'
+    show yearOf;
 import 'package:brightbound_adventures/core/services/index.dart';
+import 'package:brightbound_adventures/features/shop/wardrobe.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
@@ -93,8 +96,14 @@ class _World3DViewState extends State<World3DView> {
         final done = await _solvedToday();
         final beaten = await BossBattleScreen.beaten();
         final shards = await crystalShards();
+        final left = await coinsLeft(_today);
+        final clothes = await _wardrobe();
         if (!mounted) return;
-        reply('init', _initData(done, beaten, shards));
+        reply('init', {
+          ..._initData(done, beaten, shards),
+          'shop': clothes,
+          'coins': left,
+        });
         if (_quest?.done ?? false) await _finishQuest(reply);
       case 'playing':
         _watchdog?.cancel();
@@ -104,7 +113,16 @@ class _World3DViewState extends State<World3DView> {
       case 'map':
         widget.onExit(chosen: true);
       case 'shop':
-        Navigator.pushNamed(context, '/shop');
+        reply('shop', {...await _wardrobe(), 'show': true});
+      case 'buy':
+        await _buy('${data['id']}', reply);
+      case 'wear':
+        await _wear('${data['id']}', data['on'] == true, reply);
+      case 'coin':
+        final shop = context.read<ShopService>();
+        final counted = await takeCoin(_today);
+        if (counted) await shop.addCoins(1);
+        reply('purse', {'purse': shop.coins, 'coins': await coinsLeft(_today)});
       case 'at':
         widget.onZoneReached('${data['zone']}');
       case 'enter':
@@ -229,10 +247,60 @@ class _World3DViewState extends State<World3DView> {
         final prefs = await SharedPreferences.getInstance();
         // Saved before paying, so a reload can never pay twice.
         await prefs.setStringList(_solvedKey, [_today, ...done, block]);
-        final stars = starsForFind(block);
-        if (stars > 0) await shop.addStars(stars);
-        await avatars.addExperience(5);
+        await shop.addCoins(coinsForFind(block));
+        final before = avatars.avatar?.level ?? 1;
+        await avatars.addExperience(findXp);
+        final now = avatars.avatar?.level ?? 1;
+        reply('purse', {
+          'purse': shop.coins,
+          'level': now > before ? now : null,
+          'unlocks': [
+            for (final item
+                in ShopDatabase.earned(Challenge.level, before, now))
+              item.name,
+          ],
+        });
+        if (now > before) await _sendWardrobe(reply);
     }
+  }
+
+  Future<Map<String, Object?>> _wardrobe() async {
+    final progress = await challengeProgress(context);
+    if (!mounted) return const {};
+    return wardrobeMessage(
+      context.read<AvatarProvider>().avatar!,
+      context.read<ShopService>(),
+      progress,
+      year:
+          yearOf(context.read<AdaptiveDifficultyService>().levelOf('numeracy')),
+    );
+  }
+
+  Future<void> _sendWardrobe(World3DSend reply) async {
+    final message = await _wardrobe();
+    if (mounted) reply('shop', message);
+  }
+
+  /// The child has already worked out the money. The price and the purse are
+  /// checked here all the same.
+  Future<void> _buy(String id, World3DSend reply) async {
+    final shop = context.read<ShopService>();
+    final avatars = context.read<AvatarProvider>();
+    final bought = await shop.purchaseItem(id);
+    if (bought) await wear(ShopDatabase.find(id)!, avatars, shop, on: true);
+    if (!mounted) return;
+    reply('shop', {...await _wardrobe(), 'bought': bought ? id : null});
+  }
+
+  Future<void> _wear(String id, bool on, World3DSend reply) async {
+    final shop = context.read<ShopService>();
+    final avatars = context.read<AvatarProvider>();
+    final progress = await challengeProgress(context);
+    final item = wardrobe(avatars.avatar!, shop)
+        .where((i) => i.id == id && i.ownedWith(progress))
+        .firstOrNull;
+    if (item != null) await wear(item, avatars, shop, on: on);
+    if (mounted) await _sendWardrobe(reply);
   }
 
   /// The fight after one step. A win is saved and paid before it is shown.
@@ -248,8 +316,9 @@ class _World3DViewState extends State<World3DView> {
       ...boss.toMessage(),
       ...step,
       'prize': prize,
-      'purse': context.read<ShopService>().starBalance,
+      'purse': context.read<ShopService>().coins,
     });
+    if (prize != null) await _sendWardrobe(reply);
   }
 
   /// Which quest letter a block id such as 'letter-2' means.
@@ -285,7 +354,10 @@ class _World3DViewState extends State<World3DView> {
             .getDifficultyForSkill(quest.skill.id)),
       );
       _quest = null;
+      final whole = wholeCrystals(await crystalShards());
       final crystal = await lightShard(quest.zone.id);
+      final crystalItems = ShopDatabase.earned(
+          Challenge.crystals, whole, wholeCrystals(await crystalShards()));
       if (!mounted) return;
       context
           .read<DailyChallengeService>()
@@ -301,13 +373,17 @@ class _World3DViewState extends State<World3DView> {
         'right': quest.correct,
         'total': quest.questions.length,
         'xp': reward.xpAwarded,
-        'stars': reward.starsAwarded,
+        'coins': reward.coinsAwarded,
         'level': reward.leveledUp ? reward.newLevel : null,
-        'unlocks': result.unlockNames,
-        'purse': result.starBalance,
+        'unlocks': [
+          ...result.unlockNames,
+          for (final item in crystalItems) item.name,
+        ],
+        'purse': result.coinBalance,
         'crystal': crystal,
       });
       reply('progress', _progress());
+      await _sendWardrobe(reply);
     } catch (e) {
       debugPrint('Quest reward failed: $e');
       reply('reward', {'zone': quest.zone.id, 'failed': true});
@@ -335,21 +411,12 @@ class _World3DViewState extends State<World3DView> {
       List<String> done, List<String> beaten, List<String> shards) {
     final avatar = context.read<AvatarProvider>().avatar!;
     final skills = context.read<SkillProvider>();
-    final shop = context.read<ShopService>();
-    final outfit = CosmeticsLibrary.defaultOutfits.firstWhere(
-      (o) => o.id == avatar.outfitId,
-      orElse: () => CosmeticsLibrary.defaultOutfits.first,
-    );
     final hero = avatar.baseCharacter.toLowerCase();
     return {
       'hero': CompanionCatalog.ids.contains(hero) ? hero : 'bear',
+      // For fur that is neither natural nor from the shop, in old saves.
       'skin': avatar.skinColor,
-      'outfit': outfit.color,
-      'accessory': HeroSprite.wearables[avatar.accessoryId],
-      'sky': shop.equippedIn(ShopCategory.backgrounds),
-      'trail': shop.equippedIn(ShopCategory.effects),
       'stars': widget.totalStars,
-      'purse': shop.starBalance,
       'at': widget.startZoneId,
       'done': done,
       'quest': _quest?.toMessage(),

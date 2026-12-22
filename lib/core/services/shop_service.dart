@@ -10,11 +10,13 @@ class ShopService extends ChangeNotifier {
   ShopService._internal();
 
   List<ShopItem> _items = [];
-  int _starBalance = 0;
+
+  /// Pretend money, counted in 5c coins. See [money].
+  int _coins = 0;
   final Map<ShopCategory, String> _equipped = {};
 
   /// Boosts that were sold but never did anything. They are gone from the
-  /// shop, and anyone who bought one gets the stars back.
+  /// shop, and anyone who bought one gets the money back.
   static const _refunds = {
     'special_hint_pack': 50,
     'special_xp_boost': 100,
@@ -33,7 +35,7 @@ class ShopService extends ChangeNotifier {
   }
 
   List<ShopItem> get items => _items;
-  int get starBalance => _starBalance;
+  int get coins => _coins;
 
   List<ShopItem> get purchasedItems =>
       _items.where((item) => item.isPurchased).toList();
@@ -48,8 +50,8 @@ class ShopService extends ChangeNotifier {
     // Start with all items from database
     _items = ShopDatabase.allItems.map((item) => item.copyWith()).toList();
 
-    // Load star balance
-    _starBalance = prefs.getInt('star_balance') ?? 0;
+    // Saves from when the shop took stars: one star is now one 5c coin.
+    _coins = prefs.getInt('star_balance') ?? 0;
 
     // Load purchased items
     final purchasedIds = prefs.getStringList('purchased_items') ?? [];
@@ -81,7 +83,7 @@ class ShopService extends ChangeNotifier {
 
     final refund = purchasedIds.fold(0, (sum, id) => sum + (_refunds[id] ?? 0));
     if (refund > 0) {
-      _starBalance += refund;
+      _coins += refund;
       await _save(); // drops the retired ids, so this happens once
     }
 
@@ -92,8 +94,8 @@ class ShopService extends ChangeNotifier {
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Save star balance
-    await prefs.setInt('star_balance', _starBalance);
+    // Save the purse
+    await prefs.setInt('star_balance', _coins);
 
     // Save purchased items
     final purchasedIds = _items
@@ -114,7 +116,7 @@ class ShopService extends ChangeNotifier {
 
   /// Check if player can afford an item
   bool canAfford(ShopItem item) {
-    return _starBalance >= item.starCost;
+    return _coins >= item.starCost;
   }
 
   /// Purchase an item
@@ -124,14 +126,14 @@ class ShopService extends ChangeNotifier {
 
     final item = _items[index];
 
-    // Check if already purchased
-    if (item.isPurchased) return false;
+    // Only things with a price are sold; the rest are free or earned.
+    if (item.isPurchased || item.starCost == 0) return false;
 
     // Check if player can afford it
     if (!canAfford(item)) return false;
 
-    // Deduct stars
-    _starBalance -= item.starCost;
+    // Pay
+    _coins -= item.starCost;
 
     // Mark as purchased
     _items[index] = item.copyWith(
@@ -145,22 +147,11 @@ class ShopService extends ChangeNotifier {
     return true;
   }
 
-  /// Add stars to balance (from earning in games)
-  Future<void> addStars(int amount) async {
-    _starBalance += amount;
+  /// Puts pretend money in the purse.
+  Future<void> addCoins(int amount) async {
+    _coins += amount;
     await _save();
     notifyListeners();
-  }
-
-  /// Spend stars (for consumable items)
-  Future<bool> spendStars(int amount) async {
-    if (_starBalance < amount) return false;
-
-    _starBalance -= amount;
-    await _save();
-    notifyListeners();
-
-    return true;
   }
 
   /// Get items by category
@@ -185,33 +176,8 @@ class ShopService extends ChangeNotifier {
   /// Reset shop (for testing)
   Future<void> reset() async {
     _items = ShopDatabase.allItems.map((item) => item.copyWith()).toList();
-    _starBalance = 0;
+    _coins = 0;
     await _save();
     notifyListeners();
-  }
-
-  /// Award stars for completing activities. Returns the number of stars
-  /// awarded so callers (e.g. `RewardTransactionService`) can report it.
-  Future<int> awardStarsForActivity({
-    required int score,
-    required int maxScore,
-    required double accuracy,
-  }) async {
-    // Calculate stars based on performance
-    int stars = 0;
-
-    if (accuracy >= 0.9) {
-      stars = 3; // Excellent
-    } else if (accuracy >= 0.7) {
-      stars = 2; // Good
-    } else if (accuracy >= 0.5) {
-      stars = 1; // Keep trying
-    }
-
-    if (stars > 0) {
-      await addStars(stars);
-    }
-
-    return stars;
   }
 }

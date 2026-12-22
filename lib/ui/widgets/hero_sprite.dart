@@ -27,6 +27,8 @@ class HeroSprite extends StatelessWidget {
   /// Null keeps the animal's natural colour.
   final Color? furColor;
   final Color? outfitColor;
+
+  /// Shop ids with commas between, or '' for nothing.
   final String accessoryId;
 
   static String assetFor(String character) {
@@ -47,11 +49,28 @@ class HeroSprite extends StatelessWidget {
     'accessory_hat_wizard': 'wizard_hat',
     'accessory_hat_pirate': 'pirate_hat',
     'accessory_headphones': 'headphones',
+    'accessory_cap': 'cap',
+    'accessory_beanie': 'beanie',
+    'accessory_bush_hat': 'bush_hat',
+    'accessory_sun_hat': 'sun_hat',
+    'accessory_chef_hat': 'chef_hat',
+    'accessory_party_hat': 'party_hat',
+    'accessory_flower_crown': 'flower_crown',
+    'accessory_helmet': 'helmet',
+    'accessory_grad_cap': 'grad_cap',
+    'accessory_sunnies': 'sunnies',
+    'accessory_star_glasses': 'star_glasses',
+    'accessory_scarf': 'scarf',
+    'accessory_bow_tie': 'bow_tie',
+    'accessory_medal': 'medal',
   };
 
   @override
   Widget build(BuildContext context) {
-    final wearable = wearables[accessoryId];
+    final worn = [
+      for (final id in accessoryId.split(','))
+        if (wearables[id] case final sheet?) sheet,
+    ];
     // Small heroes (the creator shows sixteen at once) decode at half size.
     final small = size * MediaQuery.devicePixelRatioOf(context) <= 160;
 
@@ -88,8 +107,8 @@ class HeroSprite extends StatelessWidget {
           layer(sheet, 0, 3),
           if (furColor != null) layer(sheet, 1, 3, _soften(furColor!)),
           if (outfitColor != null) layer(sheet, 2, 3, _soften(outfitColor!)),
-          if (wearable != null)
-            layer('assets/images/heroes/$wearable.webp', 0, 1),
+          for (final sheet in worn)
+            layer('assets/images/heroes/$sheet.webp', 0, 1),
         ],
       ),
     );

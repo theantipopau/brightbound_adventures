@@ -89,8 +89,6 @@ Future<void> _pumpMap(
             create: (_) => _MapTestAvatarProvider()),
         ChangeNotifierProvider<SkillProvider>.value(value: skillProvider),
         ChangeNotifierProvider<StreakService>(create: (_) => StreakService()),
-        ChangeNotifierProvider<CosmeticUnlockService>.value(
-            value: CosmeticUnlockService()),
         ChangeNotifierProvider<DailyChallengeService>(
             create: (_) => DailyChallengeService(storage)),
         ChangeNotifierProvider<SpacedRepetitionService>(

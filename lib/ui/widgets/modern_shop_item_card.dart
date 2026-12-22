@@ -1,13 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/models/avatar.dart';
-import 'package:brightbound_adventures/core/services/shop_service.dart';
 import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
+
+/// The child's own hero with [item] tried on.
+Widget heroWearing(ShopItem item, Avatar avatar, {required double size}) =>
+    AnimatedCharacter(
+      character: avatar.baseCharacter,
+      skinColor:
+          item.category == ShopCategory.fur ? item.color! : avatar.skinColor,
+      outfitId:
+          item.category == ShopCategory.outfits ? item.id : avatar.outfitId,
+      accessoryId: item.category.isWorn
+          ? ShopDatabase.dress(avatar.accessoryId, item, on: true)
+          : avatar.accessoryId,
+      size: size,
+    );
 
 /// Modern shop item card with animations and hover effects
 class ModernShopItemCard extends StatefulWidget {
   final ShopItem item;
-  final ShopService shopService;
+  final bool owned;
+  final bool canAfford;
   final VoidCallback? onTap;
 
   /// Models clothes and accessories; other items show their emoji.
@@ -16,7 +30,8 @@ class ModernShopItemCard extends StatefulWidget {
   const ModernShopItemCard({
     super.key,
     required this.item,
-    required this.shopService,
+    required this.owned,
+    required this.canAfford,
     this.onTap,
     this.avatar,
   });
@@ -38,7 +53,7 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
       duration: const Duration(milliseconds: 1500),
     );
     // Affordable-but-unowned items breathe gently so the child can see at
-    // a glance what their stars can actually buy. Started once here;
+    // a glance what their money can actually buy. Started once here;
     // the build gates the pulse amplitude on purchase state.
     _pulseController.repeat(reverse: true);
   }
@@ -49,56 +64,24 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
     super.dispose();
   }
 
-  Color _getCategoryColor() {
-    switch (widget.item.category) {
-      case ShopCategory.avatarAccessories:
-        return Colors.pink;
-      case ShopCategory.backgrounds:
-        return Colors.teal;
-      case ShopCategory.effects:
-        return Colors.orange;
-      case ShopCategory.outfits:
-        return Colors.purple;
-    }
-  }
-
-  IconData _getCategoryIcon() {
-    switch (widget.item.category) {
-      case ShopCategory.avatarAccessories:
-        return Icons.checkroom;
-      case ShopCategory.backgrounds:
-        return Icons.wallpaper;
-      case ShopCategory.effects:
-        return Icons.auto_awesome;
-      case ShopCategory.outfits:
-        return Icons.style;
-    }
-  }
-
   Widget _picture() {
     final item = widget.item;
     final avatar = widget.avatar;
-    final isOutfit = item.category == ShopCategory.outfits;
-    final isAccessory = item.category == ShopCategory.avatarAccessories;
-    if (avatar == null || !(isOutfit || isAccessory)) {
+    if (avatar == null || _colourless(item)) {
       return Text(item.emoji, style: const TextStyle(fontSize: 50));
     }
-    return FittedBox(
-      child: AnimatedCharacter(
-        character: avatar.baseCharacter,
-        skinColor: avatar.skinColor,
-        outfitId: isOutfit ? item.id : avatar.outfitId,
-        accessoryId: isAccessory ? item.id : avatar.accessoryId,
-        size: 120,
-      ),
-    );
+    return FittedBox(child: heroWearing(item, avatar, size: 120));
   }
+
+  static bool _colourless(ShopItem item) =>
+      !item.category.isWorn && item.color == null;
 
   @override
   Widget build(BuildContext context) {
-    final isPurchased = widget.item.isPurchased;
-    final canAfford = widget.shopService.canAfford(widget.item);
-    final categoryColor = _getCategoryColor();
+    final isPurchased = widget.owned;
+    final need = widget.item.need;
+    final canAfford = need == null && widget.canAfford;
+    final categoryColor = ShopHelper.getCategoryColor(widget.item.category);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -158,7 +141,8 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                         opacity: 0.1,
                         child: CustomPaint(
                           painter: _ShopCardPatternPainter(
-                            icon: _getCategoryIcon(),
+                            icon: ShopHelper.getCategoryIcon(
+                                widget.item.category),
                           ),
                         ),
                       ),
@@ -182,7 +166,8 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Icon(
-                                  _getCategoryIcon(),
+                                  ShopHelper.getCategoryIcon(
+                                      widget.item.category),
                                   color: Colors.white,
                                   size: 14,
                                 ),
@@ -254,50 +239,50 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                                     ),
                                   ],
                                 ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: isPurchased
-                                      ? [
-                                          Icon(
-                                            Icons.check_circle,
-                                            color: Colors.green.shade600,
-                                            size: 16,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'Owned',
-                                            style: TextStyle(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: isPurchased
+                                        ? [
+                                            Icon(
+                                              Icons.check_circle,
                                               color: Colors.green.shade600,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                        ]
-                                      : [
-                                          if (!canAfford) ...[
-                                            const Icon(
-                                              Icons.lock,
-                                              color: Colors.white,
-                                              size: 14,
+                                              size: 16,
                                             ),
                                             const SizedBox(width: 4),
-                                          ],
-                                          const Text(
-                                            '⭐',
-                                            style: TextStyle(fontSize: 14),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            '${widget.item.starCost}',
-                                            style: TextStyle(
-                                              color: canAfford
-                                                  ? Colors.brown.shade800
-                                                  : Colors.white,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
+                                            Text(
+                                              'Yours',
+                                              style: TextStyle(
+                                                color: Colors.green.shade600,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ]
+                                        : [
+                                            if (!canAfford) ...[
+                                              const Icon(
+                                                Icons.lock,
+                                                color: Colors.white,
+                                                size: 14,
+                                              ),
+                                              const SizedBox(width: 4),
+                                            ],
+                                            Text(
+                                              need == null
+                                                  ? money(widget.item.starCost)
+                                                  : 'Earn it',
+                                              style: TextStyle(
+                                                color: canAfford
+                                                    ? Colors.brown.shade800
+                                                    : Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ],
+                                  ),
                                 ),
                               ),
                             ],

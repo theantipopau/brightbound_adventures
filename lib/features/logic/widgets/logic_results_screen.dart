@@ -373,7 +373,7 @@ class _LogicResultsScreenState extends State<LogicResultsScreen>
                         RewardReveal(
                           result: completion.reward,
                           breakdown: completion.breakdown,
-                          starBalance: completion.starBalance,
+                          coinBalance: completion.coinBalance,
                           levelProgressBefore: completion.levelProgressBefore,
                           levelProgressAfter: completion.levelProgressAfter,
                           accent: _accent,

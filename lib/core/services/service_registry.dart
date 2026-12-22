@@ -13,7 +13,6 @@ class ServiceRegistry {
   late ShopService _shop;
   late AdaptiveDifficultyService _adaptiveDifficulty;
   late AudioManager _audioManager;
-  late CosmeticUnlockService _cosmeticUnlock;
   late StreakService _streak;
   late SoundEffectsService _soundEffects;
   late DailyChallengeService _dailyChallenge;
@@ -30,7 +29,6 @@ class ServiceRegistry {
   ShopService get shop => _shop;
   AdaptiveDifficultyService get adaptiveDifficulty => _adaptiveDifficulty;
   AudioManager get audioManager => _audioManager;
-  CosmeticUnlockService get cosmeticUnlock => _cosmeticUnlock;
   StreakService get streak => _streak;
   SoundEffectsService get soundEffects => _soundEffects;
   DailyChallengeService get dailyChallenge => _dailyChallenge;
@@ -57,8 +55,6 @@ class ServiceRegistry {
 
     _audioManager = AudioManager();
     await _audioManager.initialize();
-
-    _cosmeticUnlock = CosmeticUnlockService();
 
     _streak = StreakService();
     await _streak.initialize();
@@ -90,7 +86,6 @@ class ServiceRegistry {
       shop: _shop,
       achievements: _achievements,
       streak: _streak,
-      cosmeticUnlock: _cosmeticUnlock,
     );
   }
 }

@@ -7,7 +7,7 @@ class ZoneBoss {
     required this.accessoryId,
     required this.taunt,
     required this.farewell,
-    this.stars = 15,
+    this.bonus = 15,
   });
 
   final String name;
@@ -20,8 +20,14 @@ class ZoneBoss {
   final String taunt;
   final String farewell;
 
-  /// Prize for the first win each day.
-  final int stars;
+  /// XP for the first win each day.
+  static const xp = 50;
+
+  /// Extra 5c coins on top of what the XP pays.
+  final int bonus;
+
+  /// All the money for the first win each day, in 5c coins.
+  int get prize => xp + bonus;
 }
 
 const _bosses = {
@@ -81,7 +87,7 @@ const _bosses = {
     accessoryId: 'accessory_crown',
     taunt: 'Questions from every land, all at once. Are you ready, hero?',
     farewell: 'You are the true champion. The crown suits you better.',
-    stars: 75,
+    bonus: 75,
   ),
 };
 

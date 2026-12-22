@@ -18,9 +18,36 @@ Future<int> lightShard(String zoneId) async {
   return lit + 1;
 }
 
-/// Stars for something found in the world. Muddlets pay in XP only, so the
-/// shop is not emptied in a day.
-int starsForFind(String id) {
-  if (id.startsWith('muddlet-')) return 0;
-  return id.startsWith('chest-') ? 2 : 1;
+/// Islands whose crystal has all three shards.
+int wholeCrystals(List<String> shards) => {
+      for (final id in shards)
+        if (shards.where((s) => s == id).length >= 3) id,
+    }.length;
+
+/// XP for answering the question on a block, chest or muddlet.
+const findXp = 5;
+
+/// 5c coins for something found in the world: one for each point of XP, and
+/// more inside a chest.
+int coinsForFind(String id) => findXp + (id.startsWith('chest-') ? 10 : 0);
+
+/// Loose coins on the paths are worth 5c each. They come back whenever the
+/// world is opened, so only this many count each day.
+const dailyCoins = 40;
+const _coinsKey = 'world3d_coins_today';
+
+/// How many loose coins still count on [day].
+Future<int> coinsLeft(String day) async {
+  final saved =
+      (await SharedPreferences.getInstance()).getStringList(_coinsKey);
+  return saved?.first == day ? dailyCoins - int.parse(saved![1]) : dailyCoins;
+}
+
+/// Counts one loose coin. False when today's are all used up.
+Future<bool> takeCoin(String day) async {
+  final left = await coinsLeft(day);
+  if (left <= 0) return false;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setStringList(_coinsKey, [day, '${dailyCoins - left + 1}']);
+  return true;
 }

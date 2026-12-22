@@ -1,8 +1,8 @@
 // Ways to answer a question by doing something. Each one ends by calling
 // give(choice, words): choice is the option it matches, or -1 for none of them.
 
-const el = (tag, cls = '', text = '', more = {}) => Object.assign(document.createElement(tag), { className: cls, textContent: text, ...more });
-const button = (text, run, cls = '', label) => {
+export const el = (tag, cls = '', text = '', more = {}) => Object.assign(document.createElement(tag), { className: cls, textContent: text, ...more });
+export const button = (text, run, cls = '', label) => {
   const b = el('button', `card ${cls}`, text, { type: 'button', onclick: () => run(b) });
   if (label) b.setAttribute('aria-label', label);
   return b;

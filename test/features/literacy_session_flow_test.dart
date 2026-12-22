@@ -133,7 +133,6 @@ void main() {
                 shop: ShopService(),
                 achievements: AchievementService(),
                 streak: StreakService(),
-                cosmeticUnlock: CosmeticUnlockService(),
               ),
             ),
           ],
@@ -322,11 +321,6 @@ void main() {
       await achievements.initialize();
       final streak = StreakService();
       await streak.initialize();
-      CosmeticUnlockService().initialize(
-        level: 1,
-        unlockedOutfits: const [],
-        unlockedAccessories: const [],
-      );
 
       final storage = _SeededStorage();
       final avatar = AvatarProvider()..setStorageService(storage);
@@ -336,7 +330,6 @@ void main() {
         shop: shop,
         achievements: achievements,
         streak: streak,
-        cosmeticUnlock: CosmeticUnlockService(),
       );
       return (avatar: avatar, shop: shop, rewards: rewards);
     }
@@ -410,7 +403,7 @@ void main() {
       expect(setup.avatar.avatar!.level, 2, reason: '135 XP crosses level 2');
       expect(setup.avatar.avatar!.experiencePoints, 35,
           reason: '100 consumed by the level-up, 35 carried into level 2');
-      expect(setup.shop.starBalance, 3);
+      expect(setup.shop.coins, 135);
 
       // The reveal explains what was earned and why.
       expect(find.text('Level up!'), findsOneWidget);
@@ -420,7 +413,7 @@ void main() {
       expect(find.textContaining('+25 accuracy bonus'), findsOneWidget);
       expect(find.textContaining('+10 for working it out yourself'),
           findsOneWidget);
-      expect(find.textContaining('stars to spend'), findsOneWidget);
+      expect(find.textContaining('to spend'), findsOneWidget);
       expect(find.text('See it on the map'), findsOneWidget,
           reason: 'the reveal must point at what to do next');
     });
@@ -440,10 +433,10 @@ void main() {
       );
 
       final xpAfterFirst = setup.avatar.avatar!.experiencePoints;
-      final starsAfterFirst = setup.shop.starBalance;
+      final starsAfterFirst = setup.shop.coins;
       expect(xpAfterFirst, 35, reason: 'post-level-up remainder of 135 XP');
       expect(setup.avatar.avatar!.level, 2);
-      expect(starsAfterFirst, 3);
+      expect(starsAfterFirst, 135);
 
       // Leave the screen entirely, then come back to the *same* completion
       // (rebuild, resume, reopened results — all hit this path).
@@ -458,7 +451,7 @@ void main() {
 
       expect(setup.avatar.avatar!.experiencePoints, xpAfterFirst,
           reason: 're-opening a result must not re-earn XP');
-      expect(setup.shop.starBalance, starsAfterFirst,
+      expect(setup.shop.coins, starsAfterFirst,
           reason: 're-opening a result must not re-earn stars');
     });
   });

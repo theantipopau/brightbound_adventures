@@ -67,7 +67,7 @@ void main() {
     });
 
     test(
-        'unlockOutfit leaves the in-memory avatar unchanged if saveAvatar fails',
+        'changeSkinColor leaves the in-memory avatar unchanged if saveAvatar fails',
         () async {
       final storage = _FailingSaveStorageService(
         seed: Avatar(
@@ -86,11 +86,11 @@ void main() {
 
       storage.shouldFailNextSave = true;
       await expectLater(
-        () => provider.unlockOutfit('outfit_sky_scout'),
+        () => provider.changeSkinColor('#123456'),
         throwsA(isA<Exception>()),
       );
 
-      expect(provider.avatar!.unlockedOutfits, ['outfit_adventure']);
+      expect(provider.avatar!.skinColor, '#ABCDEF');
     });
   });
 }

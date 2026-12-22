@@ -303,8 +303,138 @@ def star_clip():
     part("head", star(mat((1, .62, .05), .3, .6), .25, at(.30, .34, HEAD + .56), (math.radians(65), .25, YAW + .3), .09))
 
 
+def cap():
+    m, w = mat((.36, .14, .70)), mat(WHITE)
+    orb("head", m, .60, 0, 0, HEAD + .36, (1.02, 1, .82))
+    orb("head", m, .46, .56, 0, HEAD + .42, (1.05, .95, .09), (-.16, 0, YAW))
+    part("head", star(mat(GOLD, .35), .20, at(.50, 0, HEAD + .66), (math.radians(52), 0, YAW), .06))
+    orb("head", w, .06, 0, 0, HEAD + .86)
+
+
+def beanie():
+    m = mat((.06, .45, .50), .9)
+    orb("head", m, .62, 0, 0, HEAD + .36, (1.04, 1, .92))
+    part("head", ring(mat((.95, .72, .20), .9), .60, .10, at(0, 0, HEAD + .38)))
+    part("head", blob(mat((.95, .72, .20), .9), .17, at(0, 0, HEAD + .98)))
+
+
+def bush_hat():
+    m = mat((.36, .20, .08), .7)
+    part("head", cone(m, .88, .84, .06, at(0, 0, HEAD + .40), bevel=.03))
+    for s in (-1, 1):  # the brim turns up at the sides
+        orb("head", m, .40, 0, s * .80, HEAD + .50, (.22, 1.5, .40), (0, s * .45, YAW))
+    rod("head", m, .54, .42, (0, 0, HEAD + .42), (0, 0, HEAD + .84), .10)
+    part("head", ring(mat((.10, .05, .02)), .525, .045, at(0, 0, HEAD + .48)))
+
+
+def sun_hat():
+    m = mat((.95, .74, .36), .8)
+    part("head", cone(m, .98, .92, .05, at(0, 0, HEAD + .40), bevel=.02))
+    orb("head", m, .54, 0, 0, HEAD + .46, (1, 1, .74))
+    part("head", ring(mat((.90, .22, .42)), .535, .055, at(0, 0, HEAD + .47)))
+    orb("head", mat(WHITE), .10, .52, .16, HEAD + .52, (1, .5, 1))
+
+
+def chef_hat():
+    w = mat(WHITE, .7)
+    part("head", cone(w, .46, .48, .36, at(0, 0, HEAD + .60), bevel=.03))
+    for i in range(7):
+        a = i * 2 * math.pi / 7
+        orb("head", w, .24, math.cos(a) * .34, math.sin(a) * .34, HEAD + .92)
+    orb("head", w, .38, 0, 0, HEAD + 1.0)
+
+
+def party_hat():
+    m = mat((.42, .16, .74))
+    rod("head", m, .40, .02, (0, 0, HEAD + .50), (0, .04, HEAD + 1.34), .01)
+    for i in range(9):
+        a, h = i * 2.4, i / 9
+        r = .39 * (1 - h) + .02
+        orb("head", mat(((1, .75, .1), (.95, .25, .45), (.15, .70, .85))[i % 3]), .06,
+            math.cos(a) * r, math.sin(a) * r + h * .04, HEAD + .56 + h * .74)
+    part("head", blob(mat((1, .75, .1)), .11, at(0, .04, HEAD + 1.36)))
+
+
+def flower_crown():
+    part("head", ring(mat((.12, .40, .12)), .58, .055, at(0, 0, HEAD + .42)))
+    for i in range(9):
+        a = i * 2 * math.pi / 9
+        f, s = math.cos(a), math.sin(a)
+        m = mat(((.95, .35, .50), (.98, .80, .25), (.60, .42, .90))[i % 3])
+        for k in range(5):
+            b = k * 2 * math.pi / 5
+            orb("head", m, .075, f * .62 - f * math.sin(b) * .03 , s * .62 + f * math.cos(b) * .09, HEAD + .46 + math.sin(b) * .09)
+        orb("head", mat((1, .85, .35)), .05, f * .69, s * .69, HEAD + .46)
+
+
+def helmet():
+    m, d = mat((.10, .62, .30), .3), mat(DARK)
+    orb("head", m, .64, -.06, 0, HEAD + .42, (1.02, 1.08, .78))
+    for s in (-.26, 0, .26):
+        orb("head", d, .28, .12, s, HEAD + .78, (.20, 1.15, .50), (-.35, 0, YAW))
+    part("head", ring(mat(WHITE), .655, .045, at(-.06, 0, HEAD + .42)))
+
+
+def grad_cap():
+    m = mat((.05, .06, .14))
+    part("head", cone(m, .52, .48, .28, at(0, 0, HEAD + .52), bevel=.03))
+    part("head", box(m, (1.12, 1.12, .06), at(0, 0, HEAD + .70), (0, 0, 0), .02))
+    g = mat(GOLD, .4)
+    orb("head", g, .06, 0, 0, HEAD + .75)
+    rod("head", g, .022, .022, (0, 0, HEAD + .75), (.36, .48, HEAD + .75), 0)
+    rod("head", g, .022, .022, (.36, .48, HEAD + .75), (.38, .52, HEAD + .44), 0)
+    rod("head", g, .03, .07, (.38, .52, HEAD + .46), (.38, .52, HEAD + .26), 0)
+
+
+def lenses(m, shape):
+    for s in (-1, 1):
+        shape(s)
+        rod("head", m, .024, .024, (.60, s * .40, HEAD + .08), (.10, s * .72, HEAD + .12), 0)
+    rod("head", m, .03, .03, (.68, -.10, HEAD + .09), (.68, .10, HEAD + .09), 0)
+
+
+def sunnies():
+    m, d = mat((.95, .45, .06), .3), mat((.02, .03, .07), .08)
+
+    def one(s):
+        orb("head", m, .20, .63, s * .235, HEAD + .05, (1.05, .30, .84), (0, 0, YAW + s * .25))
+        orb("head", d, .17, .665, s * .24, HEAD + .05, (1.02, .30, .80), (0, 0, YAW + s * .25))
+    lenses(m, one)
+
+
+def star_glasses():
+    m = mat((.95, .20, .55), .3)
+    lenses(m, lambda s: part("head", star(mat((1, .76, .10), .3), .24, at(.67, s * .25, HEAD + .06), (math.pi / 2, 0, YAW + s * .2), .06)))
+
+
+def scarf():
+    m, w = mat((.75, .10, .12), .9), mat(WHITE, .9)
+    part("body", ring(m, .33, .115, at(.02, 0, 1.10)))
+    rod("body", m, .10, .12, (.40, .16, 1.06), (.50, .22, .70), .03)
+    rod("body", w, .115, .122, (.465, .20, .82), (.485, .21, .75), 0)
+    orb("body", m, .11, .41, .15, 1.07)
+
+
+def bow_tie():
+    m = mat((.88, .12, .30))
+    for s in (-1, 1):
+        rod("body", m, .03, .16, (.46, s * .03, 1.03), (.46, s * .28, 1.03), .02)
+    orb("body", mat((.95, .75, .15)), .065, .47, 0, 1.03)
+
+
+def medal():
+    r, g = mat((.12, .28, .78)), mat(GOLD, .2, 0, 1, .5)
+    for s in (-1, 1):
+        rod("body", r, .045, .045, (.30, s * .20, 1.12), (.45, s * .02, .92), 0)
+    part("body", star(g, .19, at(.48, 0, .84), (math.pi / 2, 0, YAW), .07))
+
+
 WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_hat": pirate_hat,
-        "headphones": headphones, "bow": bow, "explorer_hat": explorer_hat, "star": star_clip}
+        "headphones": headphones, "bow": bow, "explorer_hat": explorer_hat, "star": star_clip,
+        "cap": cap, "beanie": beanie, "bush_hat": bush_hat, "sun_hat": sun_hat, "chef_hat": chef_hat,
+        "party_hat": party_hat, "flower_crown": flower_crown, "helmet": helmet, "grad_cap": grad_cap,
+        "sunnies": sunnies, "star_glasses": star_glasses, "scarf": scarf, "bow_tie": bow_tie, "medal": medal}
+NECK = ("scarf", "bow_tie", "medal")
 
 # pivot: (axis, degrees); "side" swings limbs forwards and back
 POSES = {
@@ -345,6 +475,9 @@ def sprites(out, name):
         pivots()
         body = orb("head", mat(WHITE), .64, 0, 0, HEAD, (1.10, .96, .96))
         body.is_holdout = True
+        if name in NECK:  # arms and tunic hide what is behind them
+            for o in (orb("body", mat(WHITE), .43, 0, 0, .80, (1, .88, 1.08)), orb("body", mat(WHITE), .27, 0, 0, 1.08)):
+                o.is_holdout = True
         WEAR[name]()
         layers = {"base": None}
     else:
