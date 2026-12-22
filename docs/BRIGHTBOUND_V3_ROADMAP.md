@@ -41,7 +41,7 @@ Today a child walks through a lovely 3D world, then steps into flat menus and qu
 | Area | Good | Holding it back |
 |---|---|---|
 | Start | Age picker, quick to load | Every start shows a splash that is not part of the world |
-| Hero | 16 heroes, 22 wearables worn three at a time, colours, nine moves | One body shape for all, and no choice of face yet |
+| Hero | 24 heroes, 22 wearables worn three at a time, colours, nine moves | One body shape for all, and no choice of face yet |
 | World | 8 islands, tap to walk, guardians, bosses, blocks | Quests leave the world. About 100 draw calls and 145,000 triangles a frame, not yet measured on a real tablet |
 | Questions | Very large bank, Years 3 to 9, per subject | Nearly all are four choices. No pictures, number lines or dragging, apart from Story Springs ordering |
 | Zone screen | A training place: every skill open, next step first | Star labels only; no sign yet of which skills a review is due for |
@@ -91,7 +91,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 
 - [ ] **Opening scene.** The start screen is the world: the hero wakes on the first island. One button, "Play". Returning players start where they stopped.
 - [ ] **Hero maker in 3D.** Turn the hero with a finger, try things on live, pick a face, a voice sound and a cheer. Age is asked here. *Trying on live, moves, and hats, glasses and neckwear together are done, in the 3D shop. Faces, voices, turning by finger and the first-time hero maker are not.*
-- [ ] **More heroes.** Eight more Australian animals (kangaroo, echidna, wombat, kookaburra, cockatoo, Tasmanian devil, frill-necked lizard, emu), all on one shared skeleton so every animation and outfit fits.
+- [x] **More heroes.** Eight more Australian animals (kangaroo, echidna, wombat, kookaburra, cockatoo, Tasmanian devil, frill-necked lizard, emu), all on one shared skeleton so every animation and outfit fits. *Files:* `tool/blender/heroes.py`, `lib/core/models/companion_catalog.dart`.
 - [ ] **Companions.** Befriended bosses and new creatures can follow the hero. Each grows by practising a subject and helps by giving a hint.
 - [ ] **Levels that mean something.** Each level gives a choice: more hearts, a new move, or a tool for finding secrets. No level is needed for school content.
 - [x] **Characters that talk.** Mouths, brows and hands move with the words, ears twitch, and everyone has things to do while waiting. *Files:* `tool/world3d/face.js`, `speech.js`.
@@ -160,4 +160,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** Release 3, with the new heroes. The speed budget needs a real tablet to finish.
+**Start here:** Release 3, with the hero maker in 3D and companions. The speed budget needs a real tablet to finish.

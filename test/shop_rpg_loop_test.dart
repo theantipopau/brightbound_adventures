@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 import 'package:flutter/services.dart';
@@ -92,6 +94,17 @@ void main() {
 
     await shop.initialize();
     expect(shop.coins, 110);
+  });
+
+  test('every hero has a model, a sheet and fur colours', () {
+    for (final id in CompanionCatalog.ids) {
+      expect(File('web/world3d/models/$id.glb').existsSync(), isTrue,
+          reason: id);
+      expect(File('assets/images/heroes/$id.webp').existsSync(), isTrue,
+          reason: id);
+      expect(CosmeticsLibrary.characterSkinColors[id], hasLength(6),
+          reason: id);
+    }
   });
 
   test('every wearable for sale has a model, and every sheet is bundled',

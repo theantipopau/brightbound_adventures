@@ -171,6 +171,74 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
           'A magical dragon who turns learning goals into epic quests!',
       'color': const Color(0xFF7E57C2),
     },
+    {
+      'id': 'kangaroo',
+      'emoji': '🦘',
+      'name': 'Kiki Kangaroo',
+      'trait': 'Bouncy & Bold',
+      'description':
+          'A leaping kangaroo with a joey who comes along for the ride!',
+      'color': const Color(0xFFB5713F),
+    },
+    {
+      'id': 'echidna',
+      'emoji': 'E',
+      'name': 'Eddie Echidna',
+      'trait': 'Careful & Clever',
+      'description': 'A prickly echidna who digs until the answer turns up!',
+      'color': const Color(0xFF6B4A35),
+    },
+    {
+      'id': 'wombat',
+      'emoji': 'W',
+      'name': 'Wanda Wombat',
+      'trait': 'Sturdy & Steady',
+      'description': 'A sturdy wombat who never gives up on a tricky problem!',
+      'color': const Color(0xFF8A756B),
+    },
+    {
+      'id': 'kookaburra',
+      'emoji': 'K',
+      'name': 'Koa Kookaburra',
+      'trait': 'Cheeky & Bright',
+      'description':
+          'A laughing kookaburra who finds the fun in every question!',
+      'color': const Color(0xFF7A5638),
+    },
+    {
+      'id': 'cockatoo',
+      'emoji': 'C',
+      'name': 'Coco Cockatoo',
+      'trait': 'Chatty & Proud',
+      'description': 'A chatty cockatoo who loves to share a good idea!',
+      'color': const Color(0xFFC9950C),
+    },
+    {
+      'id': 'devil',
+      'emoji': 'T',
+      'name': 'Tassie Devil',
+      'trait': 'Loud & Loyal',
+      'description':
+          'A small devil with a big voice who sticks by their friends!',
+      'color': const Color(0xFF3A3438),
+    },
+    {
+      'id': 'lizard',
+      'emoji': '🦎',
+      'name': 'Frankie Frill-neck',
+      'trait': 'Showy & Swift',
+      'description':
+          'A frill-necked lizard who makes a grand entrance everywhere!',
+      'color': const Color(0xFFB07A3A),
+    },
+    {
+      'id': 'emu',
+      'emoji': 'M',
+      'name': 'Emmy Emu',
+      'trait': 'Fast & Funny',
+      'description': 'A speedy emu who always runs towards a new idea!',
+      'color': const Color(0xFF6A5145),
+    },
   ];
 
   @override
@@ -582,6 +650,22 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
         return 'assets/images/greencrystal.webp';
       case 'dragon':
         return 'assets/images/chest_open.webp';
+      case 'kangaroo':
+        return 'assets/images/logpile.webp';
+      case 'echidna':
+        return 'assets/images/scroll.webp';
+      case 'wombat':
+        return 'assets/images/greencrystal.webp';
+      case 'kookaburra':
+        return 'assets/images/potion.webp';
+      case 'cockatoo':
+        return 'assets/images/pinkcrystal.webp';
+      case 'devil':
+        return 'assets/images/goldkey.webp';
+      case 'lizard':
+        return 'assets/images/goldpile.webp';
+      case 'emu':
+        return 'assets/images/questsandtasks.webp';
       default:
         return 'assets/images/chest_closed.webp';
     }
@@ -1255,7 +1339,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
 
                   return TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0.0, end: 1.0),
-                    duration: Duration(milliseconds: 300 + (index * 50)),
+                    duration: Duration(milliseconds: 300 + (index % 8 * 50)),
                     curve: Curves.elasticOut,
                     builder: (context, value, child) {
                       return Transform.scale(
@@ -1385,8 +1469,10 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                                               ),
                                             ],
                                           ),
-                                          child: const Icon(Icons.check,
-                                              color: Colors.white, size: 18),
+                                          child: Icon(Icons.check,
+                                              color: InkTokens.on(
+                                                  character['color'] as Color),
+                                              size: 18),
                                         ),
                                       ),
                                     Center(
@@ -1418,9 +1504,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                                               style: TextStyle(
                                                 fontSize: isNarrow ? 12 : 14,
                                                 fontWeight: FontWeight.bold,
-                                                color: isSelected
-                                                    ? character['color']
-                                                    : AppColors.textPrimary,
+                                                color: AppColors.textPrimary,
                                               ),
                                               textAlign: TextAlign.center,
                                               overflow: TextOverflow.ellipsis,

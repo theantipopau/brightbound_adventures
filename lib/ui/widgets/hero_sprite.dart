@@ -71,7 +71,7 @@ class HeroSprite extends StatelessWidget {
       for (final id in accessoryId.split(','))
         if (wearables[id] case final sheet?) sheet,
     ];
-    // Small heroes (the creator shows sixteen at once) decode at half size.
+    // Small heroes (the creator shows many at once) decode at half size.
     final small = size * MediaQuery.devicePixelRatioOf(context) <= 160;
 
     Widget layer(String asset, int row, int rows, [Color? tint]) => ClipRect(

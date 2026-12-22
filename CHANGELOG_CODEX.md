@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Eight Australian heroes
+
+**New heroes to play as:** a kangaroo with a joey in the pocket, an echidna, a wombat, a kookaburra, a cockatoo, a Tasmanian devil, a frill-necked lizard and an emu. That makes 24. Each has six fur or feather colours, its own voice and habit, and a mouth, beak or bill that moves with the words. The lizard's frill flares when its ears would twitch. Hats, glasses and outfits fit them all.
+
+**A proper cheer.** In the flat screens, raised arms were hidden behind the head. All 24 heroes now throw their arms out.
+
+**Size.** The eight models add about 445 KB to the site, loaded only when that hero is used, and their pictures add about 320 KB.
+
 ## 2026-12-23 - Sixty texts for every year, and twice the spelling
 
 **120 more reading texts, 600 more questions.** Every NAPLAN year now has 60 original texts, up from 30: stories, poems, science, letters, diaries, reviews, notices, speeches and opinion pieces. Years 7 and 9 have longer texts that ask about tone, irony, metaphor and how sure a writer can be.

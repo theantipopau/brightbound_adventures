@@ -20,7 +20,7 @@ class CompanionCatalog {
   const CompanionCatalog._();
 
   /// Companion IDs a player can actually select in the avatar creator,
-  /// in the order they're offered there.
+  /// in the order they're offered there. The last eight arrived together.
   static const List<String> ids = [
     'bear',
     'fox',
@@ -38,6 +38,14 @@ class CompanionCatalog {
     'platypus',
     'turtle',
     'dragon',
+    'kangaroo',
+    'echidna',
+    'wombat',
+    'kookaburra',
+    'cockatoo',
+    'devil',
+    'lizard',
+    'emu',
   ];
 
   static const Map<String, String> _emoji = {
@@ -53,12 +61,20 @@ class CompanionCatalog {
     'otter': '🦦',
     'wolf': '🐺',
     'tiger': '🐯',
-    // No widely-supported dedicated emoji exists for these two animals;
+    // No widely-supported dedicated emoji exists for some Australian animals;
     // an initial is a deliberate, documented fallback, not an oversight.
     'quokka': 'Q',
     'platypus': 'P',
     'turtle': '🐢',
     'dragon': '🐉',
+    'kangaroo': '🦘',
+    'echidna': 'E',
+    'wombat': 'W',
+    'kookaburra': 'K',
+    'cockatoo': 'C',
+    'devil': 'T',
+    'lizard': '🦎',
+    'emu': 'M',
   };
 
   /// Default shown for an unrecognised or legacy companion ID.

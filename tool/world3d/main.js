@@ -262,8 +262,8 @@ class Actor {
 }
 const wavy = (u) => Math.sin(u * Math.PI);
 /** Moves the player can do: how long each lasts, and what it does to the pose. */
-const VOICES = { bear: .75, wolf: .85, tiger: .85, dragon: .8, deer: 1.2, fox: 1.15, rabbit: 1.5, cat: 1.4, penguin: 1.3, koala: .95, panda: .9, owl: 1, otter: 1.35, quokka: 1.55, platypus: 1.1, turtle: .7 };
-const HABITS = { fox: 'spin', deer: 'dance', cat: 'nap', wolf: 'star_jump', dragon: 'flip', penguin: 'dance', otter: 'spin', panda: 'nap', rabbit: 'star_jump', tiger: 'stretch', quokka: 'dance', koala: 'nap', owl: 'bow', platypus: 'robot', turtle: 'yawn', bear: 'dance' };
+const VOICES = { bear: .75, wolf: .85, tiger: .85, dragon: .8, deer: 1.2, fox: 1.15, rabbit: 1.5, cat: 1.4, penguin: 1.3, koala: .95, panda: .9, owl: 1, otter: 1.35, quokka: 1.55, platypus: 1.1, turtle: .7, kangaroo: 1.05, echidna: 1.2, wombat: .8, kookaburra: 1.45, cockatoo: 1.6, devil: .9, lizard: 1.25, emu: .85 };
+const HABITS = { fox: 'spin', deer: 'dance', cat: 'nap', wolf: 'star_jump', dragon: 'flip', penguin: 'dance', otter: 'spin', panda: 'nap', rabbit: 'star_jump', tiger: 'stretch', quokka: 'dance', koala: 'nap', owl: 'bow', platypus: 'robot', turtle: 'yawn', bear: 'dance', kangaroo: 'hop', echidna: 'scratch', wombat: 'nap', kookaburra: 'dance', cockatoo: 'bow', devil: 'spin', lizard: 'star_jump', emu: 'look' };
 const babble = (pitch) => { if (cfg.sound) try { parent.BBSounds.voice(pitch); } catch (_) { /* no audio */ } };
 const swell = (u) => Math.min(1, u * 5, (1 - u) * 5);
 const WAITING = ['look', 'look', 'stretch', 'yawn', 'scratch', 'tap', 'sway', 'hop'];

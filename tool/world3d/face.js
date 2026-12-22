@@ -14,6 +14,8 @@ const FULL = { f: .655, y: -.262, w: .098 }, SMALL = { f: .6, y: -.25, w: .08 };
 const MOUTH = {
   rabbit: SMALL, cat: SMALL, turtle: SMALL, koala: { f: .555, y: -.27, w: .1 },
   penguin: { beak: true }, owl: { beak: true }, platypus: { bill: true },
+  kookaburra: { beak: true, tint: 0xead9b0, long: 2.1 }, cockatoo: { beak: true, tint: 0x33333d, long: .8 },
+  emu: { bill: true, tint: 0x33333d, size: .7 }, echidna: { f: .93, y: -.265, w: .05 }, lizard: { f: .69, y: -.27, w: .11 },
 };
 
 /** Adds a mouth and two brows to a head. Returns the nodes that move. */
@@ -26,11 +28,11 @@ export function addFace(head, name) {
   };
   const mouth = node('mouth', m.beak ? at(.6, 0, -.17) : m.bill ? at(.7, 0, -.2) : at(m.f, 0, m.y));
   if (m.beak) {
-    const jaw = new THREE.Mesh(new THREE.ConeGeometry(.095, .2, 12).rotateX(Math.PI / 2).translate(0, 0, .1), BEAK);
-    jaw.scale.y = .5;
+    const jaw = new THREE.Mesh(new THREE.ConeGeometry(.095, .2, 12).rotateX(Math.PI / 2).translate(0, 0, .1), m.tint ? mat(m.tint) : BEAK);
+    jaw.scale.set(1, .5, m.long ?? 1);
     mouth.add(jaw);
   } else if (m.bill) {
-    const jaw = oval(BILL, .3, .055, .27, 16);
+    const k = m.size ?? 1, jaw = oval(m.tint ? mat(m.tint) : BILL, .3 * k, .055, .27 * k, 16);
     jaw.position.set(0, -.045, .03);
     mouth.add(jaw);
   } else {

@@ -1,4 +1,4 @@
-"""Model the 16 playable companions and their wearables on one shared rig.
+"""Model the 24 playable companions and their wearables on one shared rig.
 
 blender -b --factory-startup --python tool/blender/heroes.py -- OUT_DIR sprites|glb [name ...]
 
@@ -40,6 +40,14 @@ HEROES = {
     "platypus": ((.26, .15, .10), None, "bill", "paddle", ()),
     "turtle": ((.16, .46, .14), None, "small", "stub", ("shell",)),
     "dragon": ((.34, .16, .66), "horns", "snout", "spiked", ("wings",)),
+    "kangaroo": ((.60, .30, .13), "tall", "snout", "strong", ("joey", "bigfeet")),
+    "echidna": ((.27, .16, .10), None, "tube", None, ("spikes",)),
+    "wombat": ((.33, .24, .20), "tiny", "wide", None, ("jowls",)),
+    "kookaburra": ((.30, .17, .09), None, "kingfisher", "barred", ("cap",)),
+    "cockatoo": ((.90, .88, .85), None, "hook", "fan", ("crest",)),
+    "devil": ((.055, .045, .055), "round", "snout", "thick", ("sclera", "fangs", "whiskers")),
+    "lizard": ((.50, .28, .10), "frill", "snub", "thick", ()),
+    "emu": ((.17, .10, .07), None, "broad", "mop", ("cheeks", "shag")),
 }
 
 HEAD = 1.55
@@ -47,6 +55,7 @@ HEAD = 1.55
 EARS = {
     "round": (0, .42, .36), "tiny": (0, .50, .32), "huge": (0, .50, .22), "pointy": (0, .38, .40),
     "long": (0, .20, .52), "leaf": (0, .52, .24), "tuft": (.08, .36, .44), "horns": (0, .50, .14),
+    "tall": (0, .28, .46), "frill": (-.10, .25, -.10),
 }
 PIVOTS = {
     "body": (0, 0, .5), "head": (0, 0, 1.12), "armL": (0, -.36, 1.0), "armR": (0, .36, 1.0),
@@ -106,13 +115,30 @@ def ear_pivots(kind):
         _piv[n] = e
 
 
+def spikes(on_head=False):
+    """An echidna's coat: long over the back, short on top so a hat can sit there."""
+    m = mat((.86, .64, .34))
+    c, n = ((-.02, 0, HEAD), 130) if on_head else ((-.02, 0, .84), 80)
+    for i in range(n):
+        z = 1 - 2 * (i + .5) / n
+        a, r = i * 2.39996, math.sqrt(1 - z * z)
+        f, s = r * math.cos(a), r * math.sin(a)
+        if f > (.12 + .25 * z if on_head else -.25) or z < -.75:
+            continue
+        r0, r1 = (.56, .74 if z > .6 else .92) if on_head else (.36, .72)
+        rod("head" if on_head else "body", m, .062, .008,
+            (c[0] + f * r0, s * r0 * 1.08, c[2] + z * r0), (c[0] + f * r1 - .03, s * r1 * 1.08, c[2] + z * r1), .004)
+
+
 def build(name):
     fur, ears, muzzle, tail, extras = HEROES[name]
     skin = named("skin", fur, rough=.6)
     cloth = named("outfit", OUTFIT, rough=.65)
     white, cream, dark = mat(WHITE), mat(CREAM), mat(DARK, .25)
     face = white if name in ("panda", "penguin") else cream
-    head_mat = white if name == "panda" else skin
+    if name == "devil":
+        face = mat((.50, .26, .26))
+    head_mat = white if name in ("panda", "kookaburra") else skin
     pivots()
     if ears:
         ear_pivots(ears)
@@ -127,6 +153,8 @@ def build(name):
         orb("body", mat((.30, .15, .05)), .66, -.26, 0, .88, (1, .55, 1.02))
         for s, z in ((0, .95), (-.22, .72), (.22, .72), (0, .60)):
             orb("body", mat((.48, .28, .09)), .17, -.58, s, z, (1, .45, 1))
+    elif "spikes" in extras:
+        spikes()
     elif "wings" not in extras:
         part("body", box(mat(LEATHER), (.46, .24, .46), at(-.46, 0, .86), bevel=.09))
         part("body", box(mat(GOLD, .3), (.11, .05, .10), at(-.59, 0, .86), bevel=.02))
@@ -136,14 +164,22 @@ def build(name):
                 rod("body", skin, .055, .02, (-.32, s * .16, 1.0), (-.5, s * l * 1.2, h))
             orb("body", mat((.95, .50, .20)), .48, -.42, s * .66, 1.12, (1, .08, .66), (0, -s * .55, YAW))
 
+    if "joey" in extras:  # a pocket with somebody in it
+        orb("body", skin, .125, .44, 0, .87, (1.1, .9, 1))
+        for s in (-1, 1):
+            orb("body", skin, .045, .43, s * .085, 1.0, (1, .5, 2))
+            orb("body", dark, .020, .555, s * .05, .89, (1, .5, 1.3))
+        orb("body", dark, .022, .565, 0, .85)
+        orb("body", cream, .26, .30, 0, .66, (1, .95, .72))
+
     # limbs
-    foot = mat(ORANGE) if name in ("penguin", "owl", "platypus") else mat(LEATHER)
+    foot = mat(ORANGE) if name in ("penguin", "owl", "platypus") else mat((.12, .13, .16)) if name in ("cockatoo", "emu") else mat(LEATHER)
     for side, s in (("L", -1), ("R", 1)):
         orb("arm" + side, cloth, .165, .02, s * .41, .96, (1, 1, 1))
         rod("arm" + side, skin, .115, .125, (.03, s * .43, .95), (.10, s * .56, .66), .04)
         orb("arm" + side, skin, .145, .11, s * .575, .62)
         rod("leg" + side, skin, .14, .13, (0, s * .18, .46), (0, s * .19, .16), .03)
-        orb("leg" + side, foot, .175, .08, s * .20, .13, (1, 1.45, .75))
+        orb("leg" + side, foot, .175, .08, s * .20, .13, (1, 1.95 if "bigfeet" in extras else 1.45, .75))
 
     # head
     orb("head", head_mat, .64, 0, 0, HEAD, (1.10, .96, .96))
@@ -155,11 +191,17 @@ def build(name):
         if "mask" in extras:
             orb("head", white, .33, .39, s * .20, HEAD - .02, (1, .75, 1.15))
         if "cheeks" in extras:
-            orb("head", white, .29, .33, s * .36, HEAD - .20, (1, .75, .78))
+            orb("head", mat((.24, .40, .52)) if name == "emu" else white, .29, .33, s * .36, HEAD - .20, (1, .75, .78))
+        if "jowls" in extras:
+            orb("head", skin, .30, .30, s * .40, HEAD - .22, (1, .8, .85))
+        if "cap" in extras:  # the dark stripe through a kookaburra's eye
+            orb("head", skin, .30, .35, s * .38, HEAD + .06, (1, .75, .40), (0, 0, YAW + s * .5))
         f = .555 if not {"discs", "mask"} & set(extras) else .625
-        if "patches" in extras:
+        if "cap" in extras:
+            f = .575
+        if {"patches", "sclera"} & set(extras):
             f = .59
-            orb("head", white, .115, f - .015, s * .235, HEAD + .06, (1, .5, 1.2))
+            orb("head", white, .115 if "patches" in extras else .14, f - .015, s * .235, HEAD + .06, (1, .5 if "patches" in extras else .30, 1.2))
         eye = orb("head", dark, .092, f, s * .235, HEAD + .05, (1, .5, 1.35))
         eye.name = "eye"
         glint = orb("head", mat((1, 1, 1), .3, 1.2), .030, f + .045, s * .235 - .028, HEAD + .105, (1, .5, 1))
@@ -168,6 +210,20 @@ def build(name):
         if "whiskers" in extras:
             for dz in (-.04, .04):
                 rod("head", white, .010, .006, (.52, s * .26, HEAD - .17 + dz * .3), (.50, s * .66, HEAD - .17 + dz), 0)
+
+    if "cap" in extras:
+        orb("head", skin, .61, -.07, 0, HEAD + .24, (1.05, .94, .72))
+    if "crest" in extras:
+        for i, lean in enumerate((0, -.24, .24, -.46, .46)):
+            rod("head", mat((1, .70, .05)), .10, .035, (.14 - i * .05, lean * .35, HEAD + .50),
+                (-.02 - i * .07, lean, HEAD + 1.12 - abs(lean) * .5), .03)
+    if "shag" in extras:
+        for i in range(11):
+            a = i * 2.4
+            f, s = math.cos(a) * .05 * i ** .6 * 1.6, math.sin(a) * .05 * i ** .6 * 1.6
+            rod("head", dark, .06, .012, (f, s, HEAD + .54), (f * 2.4 - .08, s * 2.6, HEAD + .92 - i * .012), .01)
+    if "spikes" in extras:
+        spikes(True)
 
     if muzzle in ("snout", "small", "button"):
         k = 1 if muzzle == "snout" else .72
@@ -180,10 +236,35 @@ def build(name):
         for s in (-1, 1):  # smile
             wide = .075 if "smile" in extras else .05
             rod("head", dark, .013, .013, (.53 + .175 * k, 0, HEAD - .235), (.50 + .175 * k, s * wide * 1.4, HEAD - .215), 0)
+        if "fangs" in extras:
+            for s in (-1, 1):
+                rod("head", white, .030, .004, (.665, s * .115, HEAD - .25), (.675, s * .115, HEAD - .35), .004)
         if "teeth" in extras:
             part("head", box(white, (.085, .03, .09), at(.645, 0, HEAD - .285), bevel=.012))
     elif muzzle == "beak":
         rod("head", mat(ORANGE), .13, .02, (.56, 0, HEAD - .09), (.86, 0, HEAD - .15), .02)
+    elif muzzle == "tube":
+        rod("head", mat((.20, .12, .09)), .19, .065, (.46, 0, HEAD - .12), (1.0, 0, HEAD - .19), .05)
+        orb("head", dark, .072, 1.0, 0, HEAD - .185, (1, .8, .9))
+    elif muzzle == "wide":
+        orb("head", face, .27, .50, 0, HEAD - .19, (1.25, .75, .85))
+        orb("head", dark, .135, .67, 0, HEAD - .10, (1.35, .7, .85))
+    elif muzzle == "snub":
+        orb("head", skin, .29, .48, 0, HEAD - .15, (1.25, .85, .75))
+        orb("head", cream, .26, .47, 0, HEAD - .24, (1.2, .8, .6))
+        for s in (-1, 1):
+            orb("head", dark, .026, .71, s * .08, HEAD - .08)
+    elif muzzle == "kingfisher":
+        rod("head", mat((.06, .05, .06), .35), .17, .035, (.50, 0, HEAD - .09), (1.06, 0, HEAD - .13), .03)
+        rod("head", cream, .13, .02, (.52, 0, HEAD - .15), (1.0, 0, HEAD - .155), .02)
+    elif muzzle == "hook":
+        horn = mat((.07, .07, .09), .35)
+        orb("head", horn, .17, .60, 0, HEAD - .10, (.85, .9, 1))
+        rod("head", horn, .125, .015, (.67, 0, HEAD - .11), (.73, 0, HEAD - .33), .01)
+    elif muzzle == "broad":
+        orb("head", mat((.07, .07, .09), .35), .23, .66, 0, HEAD - .12, (.95, 1.15, .36))
+        for s in (-1, 1):
+            orb("head", cream, .020, .82, s * .06, HEAD - .055)
     elif muzzle == "bill":
         orb("head", mat((.13, .22, .32), .4), .34, .68, 0, HEAD - .15, (1.15, .95, .34))
         for s in (-1, 1):
@@ -203,6 +284,16 @@ def build(name):
         elif ears == "long":
             orb(ear, skin, .17, 0, s * .25, HEAD + .92, (1, .55, 2.7), (0, s * .20, YAW))
             orb(ear, mat(PINK), .10, .075, s * .25, HEAD + .92, (1, .45, 3.3), (0, s * .20, YAW))
+        elif ears == "tall":
+            orb(ear, skin, .165, 0, s * .37, HEAD + .80, (1, .5, 2.2), (0, s * .24, YAW))
+            orb(ear, mat(PINK), .10, .065, s * .37, HEAD + .80, (1, .4, 2.7), (0, s * .24, YAW))
+        elif ears == "frill":  # half a frill each side, so it flares when the ears move
+            orb(ear, mat((.90, .32, .06)), .58, -.16, s * .48, HEAD - .14, (1.05, .07, 1.32))
+            orb(ear, mat((.98, .62, .16)), .50, -.125, s * .46, HEAD - .14, (1.02, .07, 1.30))
+            for k in range(5):
+                a = math.radians(-62 + k * 31)
+                rod(ear, mat((.74, .16, .04)), .035, .012, (-.08, s * .40 * math.cos(a), HEAD - .14 + .40 * math.sin(a)),
+                    (-.10, s * (.40 + .55 * math.cos(a)), HEAD - .14 + .74 * math.sin(a)), .004)
         elif ears == "leaf":
             orb(ear, skin, .15, 0, s * .72, HEAD + .30, (1.8, .55, .85), (0, -s * .45, YAW))
             orb(ear, mat(PINK), .09, .06, s * .74, HEAD + .30, (1.8, .4, .8), (0, -s * .45, YAW))
@@ -241,6 +332,18 @@ def build(name):
         orb("tail", dark if name == "tiger" else skin, .065, -.60, .62, .98)
     elif tail == "thick":
         rod("tail", skin, .15, .05, (-.36, 0, .46), (-.72, .58, .30))
+    elif tail == "strong":
+        rod("tail", skin, .19, .12, (-.32, 0, .48), (-.78, .30, .20))
+        rod("tail", skin, .12, .05, (-.76, .29, .205), (-.92, .86, .12))
+    elif tail == "barred":
+        for k, m in enumerate((skin, cream, skin, white)):
+            orb("tail", m, .20 + k * .012, -.40 - k * .07, .03 * k, .46 - k * .07, (1, .5, .75), (-.7, 0, YAW))
+        for s in (-1, 1):  # the blue flash on each wing
+            orb("arm" + ("L" if s < 0 else "R"), mat((.10, .50, .85)), .10, .02, s * .585, .82, (.45, .9, 1.3))
+    elif tail == "mop":
+        for k in range(9):
+            a = k * 2 * math.pi / 9
+            rod("tail", skin, .11, .02, (-.36, math.sin(a) * .16, .56 + math.cos(a) * .10), (-.62, math.sin(a) * .44, .34 + math.cos(a) * .22), .02)
     elif tail == "fan":
         orb("tail", skin, .24, -.46, 0, .44, (1, .3, 1))
     elif tail == "paddle":
@@ -460,7 +563,7 @@ POSES = {
     "blink": {},
     "walk1": {"legL": ("side", -34), "legR": ("side", 34), "armL": ("side", 34), "armR": ("side", -34), "head": ("front", 3)},
     "walk2": {"legL": ("side", 34), "legR": ("side", -34), "armL": ("side", -34), "armR": ("side", 34), "head": ("front", -3)},
-    "cheer": {"armL": ("front", 145), "armR": ("front", -145), "head": ("side", 8), "legL": ("front", 10), "legR": ("front", -10)},
+    "cheer": {"armL": ("front", -80), "armR": ("front", 80), "head": ("side", 8), "legL": ("front", 10), "legR": ("front", -10)},
 }
 
 

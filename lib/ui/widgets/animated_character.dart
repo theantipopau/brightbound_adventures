@@ -395,6 +395,22 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
         return const Color(0xFF2E7D32);
       case 'dragon':
         return const Color(0xFF7E57C2);
+      case 'kangaroo':
+        return const Color(0xFFB5713F);
+      case 'echidna':
+        return const Color(0xFF6B4A35);
+      case 'wombat':
+        return const Color(0xFF8A756B);
+      case 'kookaburra':
+        return const Color(0xFF7A5638);
+      case 'cockatoo':
+        return const Color(0xFFC9950C);
+      case 'devil':
+        return const Color(0xFF3A3438);
+      case 'lizard':
+        return const Color(0xFFB07A3A);
+      case 'emu':
+        return const Color(0xFF6A5145);
       default:
         return const Color(0xFF8B4513);
     }

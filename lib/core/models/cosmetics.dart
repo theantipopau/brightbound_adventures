@@ -124,6 +124,56 @@ class CosmeticsLibrary {
       '#AB47BC',
       '#FFD54F'
     ],
+    'kangaroo': [
+      '#B5713F',
+      '#C98A5A',
+      '#8C5A3C',
+      '#D7A06F',
+      '#8A9AA5',
+      '#E6BA86'
+    ],
+    'echidna': [
+      '#6B4A35',
+      '#8D6E63',
+      '#4E342E',
+      '#A0826D',
+      '#B08D57',
+      '#3E2F2A'
+    ],
+    'wombat': [
+      '#8A756B',
+      '#A1887F',
+      '#6D5C54',
+      '#BCAAA4',
+      '#5D4037',
+      '#C7A27C'
+    ],
+    'kookaburra': [
+      '#7A5638',
+      '#5D4037',
+      '#A0826D',
+      '#4A90E2',
+      '#8D6E63',
+      '#37474F'
+    ],
+    'cockatoo': [
+      '#F2F0EC',
+      '#F4A6B7',
+      '#B0BEC5',
+      '#333333',
+      '#FFE9A8',
+      '#E6F3FF'
+    ],
+    'devil': ['#3A3438', '#1F1B1E', '#5D4037', '#6D5C54', '#78909C', '#7B4B4B'],
+    'lizard': [
+      '#B07A3A',
+      '#8D6E63',
+      '#7CB342',
+      '#26A69A',
+      '#D9553E',
+      '#C7A27C'
+    ],
+    'emu': ['#6A5145', '#4E342E', '#8D6E63', '#A0826D', '#607D8B', '#333333'],
   };
 
   static List<String> getSkinColorsForCharacter(String character) {
