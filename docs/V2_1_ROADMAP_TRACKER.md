@@ -2,7 +2,7 @@
 
 **Created:** 20 July 2026
 **This is the working document.** Tick boxes as tasks land; every task lists the exact files to create/modify/delete.
-**Detail specs:** [Execution Plan](V2_1_RELEASE_EXECUTION_PLAN.md) (task definitions, owners) · [3D & Visual Spec](V2_1_3D_VISUAL_DIRECTION.md) (art + rendering detail) · [Premium Audit](V2_1_PREMIUM_AUDIT_AND_ROADMAP.md) (rationale, acceptance criteria).
+**Detail specs:** Execution Plan (task definitions, owners) · [3D & Visual Spec](V2_1_3D_VISUAL_DIRECTION.md) (art + rendering detail) · Premium Audit (rationale, acceptance criteria).
 
 ---
 
@@ -125,7 +125,7 @@ DELETED by end of release:
 
 *Everything else builds on these five. MO-1/VS-1/WM-1/RE-1/CO-4 are independent — parallelisable across sessions. A3D-7 is a free visual win.*
 
-- [x] **CO-4 · CI pipeline** — [plan §4F](V2_1_RELEASE_EXECUTION_PLAN.md) — done 2026-07-20
+- [x] **CO-4 · CI pipeline** — plan §4F — done 2026-07-20
   - MODIFIED the existing `.github/workflows/build-deploy.yml` rather than creating a separate `ci.yml` (it already had analyze/build-web/deploy jobs): added a `test` job (`flutter test`) gating `build-web`, widened the format check to cover `test/` as well as `lib/`, and widened the PR trigger from `[main, develop]` to `['**']` so feature branches get CI too.
   - Done-when not literally re-verified (would need a real PR to observe CI fail on a format error), but the format/analyze/test steps are the exact commands run locally throughout this session and all pass.
 - [x] **MO-1 · Motion tokens** — [plan §4A] — done 2026-07-20
@@ -291,7 +291,7 @@ DELETED by end of release:
 - [ ] **CO-8 · Playtest #2 (Matt)** — blockers fixed; nice-to-haves → v2.2 backlog.
 - [ ] **SHIP** — version bump to `2.1.0` in `pubspec.yaml` · CHANGELOG entry · `flutter build web --release` → `wrangler pages deploy` · production smoke per runbook · tag `v2.1.0`.
 
-**Release gate:** all Definition-of-Done items in [Execution Plan §6](V2_1_RELEASE_EXECUTION_PLAN.md) checked.
+**Release gate:** all Definition-of-Done items in Execution Plan §6 checked.
 
 ---
 

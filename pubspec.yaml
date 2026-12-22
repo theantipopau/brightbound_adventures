@@ -10,23 +10,16 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^1.0.2
   provider: ^6.0.0
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   uuid: ^4.0.0
   equatable: ^2.0.5
-  intl: ^0.20.2
-  path_provider: ^2.1.0
   shared_preferences: ^2.2.0
-  confetti: ^0.8.0
   flutter_tts: ^4.2.3
   audioplayers: ^6.5.1
   lottie: ^3.6.0 # A6: level-up and badge-unlock Lottie overlays
-  device_info_plus: ^12.3.0
   url_launcher: ^6.3.2
-  package_info_plus: ^9.0.0
-  http: ^1.1.0
   web: ^1.1.1
 
 dev_dependencies:
@@ -34,8 +27,6 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   nested: ^1.0.0 # test-only: typed provider rigs (screen_coverage_overflow_test)
-  build_runner: ^2.4.0
-  hive_generator: ^2.0.0
 
 flutter:
   uses-material-design: true
@@ -63,7 +54,6 @@ flutter:
     - assets/sounds/music/
     - assets/sounds/music/zones/
     - assets/fonts/
-    - lib/core/data/
 
   fonts:
     - family: Fredoka

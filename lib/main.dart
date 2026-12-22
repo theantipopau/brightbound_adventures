@@ -45,8 +45,6 @@ void main() async {
         Provider<HapticService>(create: (_) => registry.haptic),
         ChangeNotifierProvider<SpacedRepetitionService>.value(
             value: registry.srs),
-        ChangeNotifierProvider<AiQuestionService>.value(
-            value: registry.aiQuestions),
         ChangeNotifierProvider<QuestSessionHistoryService>.value(
             value: registry.questSessionHistory),
         ChangeNotifierProvider<ThemeModeService>.value(

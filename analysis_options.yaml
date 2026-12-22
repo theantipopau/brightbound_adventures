@@ -2,8 +2,6 @@ analyzer:
   exclude:
     - build/**
     - web/**
-    # Shows how to use question banks that no longer exist.
-    - examples/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

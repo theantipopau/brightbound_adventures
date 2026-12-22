@@ -26,7 +26,6 @@ import 'package:brightbound_adventures/features/storytelling/widgets/story_resul
 import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
 import 'package:brightbound_adventures/ui/screens/mini_games_screen.dart';
 import 'package:brightbound_adventures/ui/screens/shop_screen.dart';
-import 'package:brightbound_adventures/ui/widgets/index.dart';
 import 'package:brightbound_adventures/ui/widgets/zone_mastered_celebration.dart';
 
 class _SeededStorage extends LocalStorageService {
@@ -397,72 +396,6 @@ void main() {
       await _probe(
         tester,
         const MemoryMatchGame(),
-        size: size,
-        scale: scale,
-      );
-    });
-
-    testWidgets('level-up dialog has no overflow — $label', (tester) async {
-      await _probe(
-        tester,
-        LevelUpDialog(
-          result: LevelUpResult(
-            leveledUp: true,
-            oldLevel: 4,
-            newLevel: 6,
-            xpGained: 480,
-            totalXp: 3120,
-          ),
-        ),
-        size: size,
-        scale: scale,
-      );
-    });
-
-    testWidgets('streak milestone modal has no overflow — $label',
-        (tester) async {
-      await _probe(
-        tester,
-        StreakMilestoneModal(
-          streakDays: 30,
-          bonusStars: 50,
-          onDismiss: () {},
-        ),
-        size: size,
-        scale: scale,
-      );
-    });
-
-    testWidgets('quiz results celebration has no overflow — $label',
-        (tester) async {
-      await _probe(
-        tester,
-        QuizResultsCelebration(
-          correctAnswers: 10,
-          totalQuestions: 10,
-          starsEarned: 3,
-          xpEarned: 250,
-          isNewBest: true,
-          onContinue: () {},
-        ),
-        size: size,
-        scale: scale,
-      );
-    });
-
-    testWidgets('mastery certificate dialog has no overflow — $label',
-        (tester) async {
-      await _probe(
-        tester,
-        CertificateDialog(
-          certificate: MasteryCertificate(
-            studentName: 'Rexandra the Wonderfully Long Name',
-            achievementType: 'zone',
-            achievementName: 'Word Woods Zone Mastery',
-            date: '10 October 2026',
-            starsEarned: 24,
-          ),
-        ),
         size: size,
         scale: scale,
       );

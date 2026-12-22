@@ -115,3 +115,6 @@ app.*.map.json
 brightbound-api/node_modules/
 brightbound-api/src/index.js
 tool/world3d/node_modules/
+
+# Local Cloudflare cache
+.wrangler/

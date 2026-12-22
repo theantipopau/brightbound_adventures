@@ -2,7 +2,7 @@
 
 **Created:** 20 July 2026
 **Audience:** an implementing agent (Claude Code / Codex session) with no prior context. Read this top to bottom before touching code.
-**Parent plan:** [V2_1_RELEASE_EXECUTION_PLAN.md](V2_1_RELEASE_EXECUTION_PLAN.md) — this spec details tasks **WM-7 / WM-8** (art) and adds a new **A3D** task series (3D rendering upgrades).
+**Parent plan:** V2_1_RELEASE_EXECUTION_PLAN.md — this spec details tasks **WM-7 / WM-8** (art) and adds a new **A3D** task series (3D rendering upgrades).
 **Goal:** make BrightBound *look and feel* like a 3D children's game — a tactile, storybook board-game diorama — without adopting a runtime 3D engine.
 
 ---

@@ -175,44 +175,6 @@ class AchievementCard extends StatelessWidget {
   }
 }
 
-/// Grid/List view of achievements
-class AchievementsList extends StatelessWidget {
-  final List<Achievement> achievements;
-  final Function(Achievement)? onAchievementTap;
-
-  const AchievementsList({
-    super.key,
-    required this.achievements,
-    this.onAchievementTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Sort: unlocked first, then by tier
-    final sorted = List<Achievement>.from(achievements)
-      ..sort((a, b) {
-        if (a.isUnlocked != b.isUnlocked) {
-          return a.isUnlocked ? -1 : 1;
-        }
-        return b.tier.index.compareTo(a.tier.index);
-      });
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: sorted.length,
-      itemBuilder: (context, index) {
-        final achievement = sorted[index];
-        return AchievementCard(
-          achievement: achievement,
-          onTap: onAchievementTap != null
-              ? () => onAchievementTap!(achievement)
-              : null,
-        );
-      },
-    );
-  }
-}
-
 /// Achievement showcase for displaying recently earned achievements
 class AchievementShowcase extends StatelessWidget {
   final Achievement achievement;

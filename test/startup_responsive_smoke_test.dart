@@ -2,7 +2,6 @@ import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
 import 'package:brightbound_adventures/main.dart';
 import 'package:brightbound_adventures/ui/screens/avatar_creator_screen.dart';
-import 'package:brightbound_adventures/ui/screens/onboarding_screen.dart';
 import 'package:brightbound_adventures/ui/screens/world_entry_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,32 +79,6 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(milliseconds: 1100));
       await tester.pumpWidget(const SizedBox.shrink());
-    });
-
-    testWidgets('onboarding renders at ${size.width}x${size.height}',
-        (tester) async {
-      await pumpResponsiveShell(
-        tester,
-        OnboardingScreen(onComplete: () {}),
-        size: size,
-      );
-
-      expect(find.textContaining('Welcome to BrightBound'), findsOneWidget);
-      expect(find.text('Skip'), findsOneWidget);
-    });
-
-    testWidgets(
-        'onboarding renders without overflow at ${size.width}x${size.height} @200% text',
-        (tester) async {
-      await pumpResponsiveShell(
-        tester,
-        OnboardingScreen(onComplete: () {}),
-        size: size,
-        textScaler: const TextScaler.linear(2.0),
-      );
-
-      expect(find.textContaining('Welcome to BrightBound'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     });
 
     testWidgets('avatar creator renders at ${size.width}x${size.height}',

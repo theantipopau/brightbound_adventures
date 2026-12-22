@@ -86,4 +86,4 @@ flutter doctor
 
 **Phase 1** ✅ Scaffolding complete. Ready for Phase 2.
 
-See [README.md](README.md) for detailed project overview and phase roadmap.
+See README.md for detailed project overview and phase roadmap.

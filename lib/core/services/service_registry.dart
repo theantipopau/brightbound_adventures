@@ -19,7 +19,6 @@ class ServiceRegistry {
   late DailyChallengeService _dailyChallenge;
   late HapticService _haptic;
   late SpacedRepetitionService _srs;
-  late AiQuestionService _aiQuestions;
   late QuestionFreshnessService _questionFreshness;
   late QuestSessionHistoryService _questSessionHistory;
   late ThemeModeService _themeMode;
@@ -37,7 +36,6 @@ class ServiceRegistry {
   DailyChallengeService get dailyChallenge => _dailyChallenge;
   HapticService get haptic => _haptic;
   SpacedRepetitionService get srs => _srs;
-  AiQuestionService get aiQuestions => _aiQuestions;
   QuestionFreshnessService get questionFreshness => _questionFreshness;
   QuestSessionHistoryService get questSessionHistory => _questSessionHistory;
   ThemeModeService get themeMode => _themeMode;
@@ -75,9 +73,6 @@ class ServiceRegistry {
 
     _srs = SpacedRepetitionService();
     await _srs.initialize();
-
-    _aiQuestions = AiQuestionService();
-    await _aiQuestions.initialize();
 
     _questionFreshness = QuestionFreshnessService();
     await _questionFreshness.initialize();

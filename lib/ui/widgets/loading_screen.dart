@@ -343,29 +343,3 @@ class SkyPainter extends CustomPainter {
     return oldDelegate.animationValue != animationValue;
   }
 }
-
-/// Simple circular progress indicator widget
-class CircularLoadingWidget extends StatelessWidget {
-  final Color? color;
-  final double size;
-
-  const CircularLoadingWidget({
-    super.key,
-    this.color,
-    this.size = 40,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CircularProgressIndicator(
-        strokeWidth: 3,
-        valueColor: AlwaysStoppedAnimation(
-          color ?? Theme.of(context).primaryColor,
-        ),
-      ),
-    );
-  }
-}

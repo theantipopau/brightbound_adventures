@@ -99,13 +99,13 @@ Accessibility and theme parity are v2.1 release gates, including contrast, focus
 
 ```text
 lib/core       services, learning logic, models, data, utilities
-lib/features   literacy, numeracy, science, logic, storytelling, motor, teacher
+lib/features   literacy, numeracy, science, logic, storytelling, motor, bosses, 3D world
 lib/ui         screens, widgets, themes, painters, effects
 web/world3d    the 3D world (three.js), built from tool/world3d
 tool/blender   scripts that model and render the islands and heroes
 test           unit and responsive/widget smoke tests
 website        public marketing site
-brightbound-api Cloudflare Worker API and D1 configuration
+brightbound-api Cloudflare Worker API and D1 configuration (the game does not call it today)
 ```
 
 State uses `provider`; persistence uses Hive and shared preferences. Optional online capabilities live behind the Worker project.
@@ -136,19 +136,8 @@ npm.cmd run deploy
 
 ## Project status
 
-Current version: `2.0.0+2`. Proposed milestone: **v2.1 Living World**.
+The current work is v3: moving the learning into the 3D world. Quests, bosses, crystals, muddlets and treasure chests all happen there now. `dart format`, `flutter analyze`, the full test suite and the release web build all pass; numbers for each batch are in the changelog.
 
-Latest verified local baseline: `dart format`, `flutter analyze`, the full Flutter test suite (**311 tests**), colour inventory, and `flutter build web --release` all pass. The release build retains a known third-party `flutter_tts_web` Wasm dry-run warning; the normal web bundle succeeds.
-
-The current v2.1 slice delivers one complete, tested core loop on the Word Woods route: a quest introduction (objective, why-now reason, reward preview), a learner-paced encounter that shows the authored explanation after every answer, a single idempotent reward transaction, a choreographed reward reveal that explains what was earned and why, a persisted world change on return (quest flag + Quest Lens acknowledgement), and an evidence-based "up next" recommendation. The Story Springs drag-to-order prototype, semantic world-map zone states, responsive Quest Lens and compact adventure bar remain in place. Reachable placeholder paths outside literacy, audio assets, the full map shell split, and broader non-MCQ interaction coverage remain open roadmap work — see [Current state audit](docs/CURRENT_STATE_AUDIT.md) and [Content quality report](docs/CONTENT_QUALITY_REPORT.md).
-
-- [Whole-game roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) - what comes next.
-- [Premium Audit & Roadmap](docs/V2_1_PREMIUM_AUDIT_AND_ROADMAP.md) - source of truth.
-- [Current next steps](docs/NEXT_STEPS.md) | [Changelog](CHANGELOG_CODEX.md)
+- [Whole-game roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) - what is done and what comes next.
+- [Changelog](CHANGELOG_CODEX.md)
 - [Architecture](docs/ARCHITECTURE.md) | [Developer setup](docs/DEV_SETUP.md) | [Contributing](docs/CONTRIBUTING.md)
-
-Older phase/session/completion documents are historical snapshots; validate their claims against the app, tests, and current roadmap.
-
----
-
-<div align="center"><strong>Built to make practice feel like a place children want to return to.</strong></div>

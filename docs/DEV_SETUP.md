@@ -250,7 +250,7 @@ wrangler pages deploy build/web --project-name=playbrightbound
 
 ### Mobile (App Stores)
 
-See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for instructions.
+See [DEPLOYMENT_GUIDE.md](CLOUDFLARE_DEPLOYMENT.md) for instructions.
 
 ## Troubleshooting
 

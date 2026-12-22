@@ -9,6 +9,5 @@ export 'parent_dashboard_screen.dart';
 export 'shop_screen.dart';
 export 'settings_screen.dart';
 export 'profile_stats_screen.dart';
-export 'onboarding_screen.dart';
 export 'boss_battle_screen.dart';
 export 'mastery_certificate_screen.dart';

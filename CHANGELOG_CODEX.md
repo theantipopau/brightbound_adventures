@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Spring clean
+
+Everything the game no longer uses is gone, about 47,000 lines. It can all be read in the git history.
+
+- **Code** - screens, widgets and services nothing opens (the old onboarding, streak and level-up pop-ups, certificates, teacher sign-in, the AI question client), and 36 lists of old fixed questions that the NAPLAN banks replaced.
+- **Packages** - nine unused dependencies removed.
+- **Documents** - about 100 old session reports, phase summaries and build logs. The roadmap, trackers, setup guides, and the money and teacher plans stay.
+- **Website and examples** - `website/worker.js` and an example file that no longer compiled.
+- Cloudflare's local cache files are no longer tracked.
+
+**Tests:** 300 pass. The 15 fewer tested only the deleted screens. Format and analysis are clean, the release web build succeeds, and the built game was started and played in a browser.
+
 ## 2026-12-23 - Characters that move like characters
 
 **What landed:**
