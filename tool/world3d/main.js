@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { answers } from './answers.js';
 import { Battle } from './battle.js';
 import { FRIENDS } from './friends.js';
 import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
@@ -636,7 +637,7 @@ const halt = () => { path = []; arrive = null; };
 let yaw = 0, pitch = .36, zoom = 1; // the player's own view
 const MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
 addEventListener('keydown', (e) => {
-  if (panelOpen()) { if (e.code === 'Escape' && closable) close(); return; }
+  if (panelOpen()) { if (e.code === 'Escape' && closable) close(); else if (!e.repeat) typing?.(e); return; }
   if (MOVE[e.code]) { keys.add(e.code); halt(); e.preventDefault(); }
   if (e.code === 'Space') { if (!e.repeat) wantJump = .12; e.preventDefault(); }
   if ((e.code === 'Enter' || e.code === 'KeyE') && !e.repeat && document.activeElement?.tagName !== 'BUTTON') action?.run();
@@ -787,12 +788,30 @@ function speak(text) {
   speechSynthesis.speak(say);
 }
 const panelOpen = () => $('panel').classList.contains('on');
+let typing = null;
+/** A question's own controls when it has some, otherwise its choices as buttons. */
+function pose(title, q, give) {
+  const way = answers(q, (i, text) => give(i, text, way?.clear));
+  open(title, q.way?.kind === 'tap' ? q.question.split('\n').slice(0, -1).join('\n') : q.question,
+    way ? [] : q.options.map((o, i) => [o, (b) => { if (!b.disabled) { b.disabled = true; b.classList.add('no'); give(i, o); } }]), false);
+  $('say').hidden = !window.speechSynthesis;
+  // A word to build is heard in its sentence, which the screen leaves out.
+  $('say').onclick = () => speak(q.way?.say ?? q.question);
+  if (!way) return;
+  $('popts').className = 'does';
+  $('popts').replaceChildren(el('p', way.how), ...way.nodes);
+  typing = way.key;
+  way.first?.focus({ preventScroll: true });
+}
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
 function open(title, text, options, canClose = true) {
   paused = true; closable = canClose;
   keys.clear();
   hush();
   $('say').hidden = $('tip').hidden = true;
   $('phint').textContent = '';
+  $('popts').className = 'opts';
+  typing = null;
   $('ptitle').textContent = title;
   words(text);
   $('popts').replaceChildren(...options.map(([name, run, cls]) => {
@@ -926,12 +945,13 @@ function fight(d) {
 }
 function bossQuestion(q) {
   if (!battle || !q) return;
-  open(`${cfg.zones[battle.index].boss.name} asks`, q.question, q.options.map((o, i) => [o, () => {
+  let sent = false;
+  pose(`${cfg.zones[battle.index].boss.name} asks`, q, (i) => {
+    if (sent) return;
+    sent = true;
     $('popts').querySelectorAll('button').forEach((b) => { b.disabled = true; });
     send('bossAnswer', { choice: i });
-  }]), false);
-  $('say').hidden = !window.speechSynthesis;
-  $('say').onclick = () => speak(q.question);
+  });
 }
 /** The shadow lifts, and a troublemaker turns into a friend. */
 async function victory(d, i) {
@@ -971,33 +991,36 @@ function question(q) {
   let tries = 0, helped = false;
   const hint = () => { $('phint').textContent = `Hint: ${q.hint}`; $('tip').hidden = true; };
   const last = b.letter && quest.letters.length === 1;
-  open(b.letter ? `Letter ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Question block', q.question, q.options.map((o, i) => [o, (el) => {
-    if (el.disabled) return;
-    if (!tries) send('answered', { block: b.id, right: i === q.correct, hint: helped });
-    if (i !== q.correct) {
-      tries++;
-      el.disabled = true; el.classList.add('no');
-      sfx('wrong');
-      $('ptitle').textContent = tries === 1 ? 'Not that one. Try again!' : 'Keep going, you can do it!';
-      if (q.hint) hint();
-      return;
-    }
+  const finish = (title) => {
     asking = null;
-    hero.cheer = 1.6;
-    if (pal) pal.a.cheer = 1.6;
-    sfx('correct');
     const at = b.m.position;
     burst(at.x, b.letter ? 1.8 : b.win ? 1.2 : 4.6, at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 40, 9);
     if (b.letter) quest.take(b);
     else if (b.win) { b.done = true; b.win(); $('purse').textContent = cfg.purse += b.pays ?? 0; }
     else { spend(b); $('purse').textContent = ++cfg.purse; }
     send('solved', { block: b.id });
-    open(b.letter ? `You found the ${b.letter}!` : b.won ?? 'You got it! +1 star to spend', q.explanation || `The answer is ${o}.`, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
-  }]), false);
+    const right = q.options[q.correct], why = q.explanation || '';
+    open(title ?? (b.letter ? `You found the ${b.letter}!` : b.won ?? 'You got it! +1 star to spend'),
+      title && !why.includes(right) ? `The answer is ${right}. ${why}`.trim() : why || `The answer is ${right}.`, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
+  };
+  pose(b.letter ? `Letter ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Question block', q, (i, text, clear) => {
+    if (asking !== b) return;
+    // Only the first try counts. After the second the worked answer is shown.
+    if (!tries) send('answered', { block: b.id, right: i === q.correct, hint: helped });
+    if (i === q.correct) {
+      hero.cheer = 1.6;
+      if (pal) pal.a.cheer = 1.6;
+      sfx('correct');
+      return finish();
+    }
+    sfx('wrong');
+    if (++tries > 1) return finish('Here is how it works');
+    $('ptitle').textContent = `Not ${text}. Try again!`;
+    clear?.();
+    if (q.hint) hint();
+  });
   $('tip').hidden = !q.hint;
   $('tip').onclick = () => { if (!tries) helped = true; hint(); };
-  $('say').hidden = !window.speechSynthesis;
-  $('say').onclick = () => speak(q.question);
 }
 
 // ---- loop -----------------------------------------------------------------
@@ -1280,4 +1303,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { scene, chat, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { scene, chat, quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

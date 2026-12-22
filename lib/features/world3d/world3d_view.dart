@@ -9,6 +9,7 @@ import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
+import 'package:brightbound_adventures/features/world3d/answer_way.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
 import 'package:brightbound_adventures/ui/components/session_completion.dart';
 import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
@@ -126,7 +127,11 @@ class _World3DViewState extends State<World3DView> {
         final q = _boss?.ask(context.read<AdaptiveDifficultyService>());
         if (q == null) return;
         reply('bossQuestion', {
-          'q': {'question': q.question, 'options': q.options},
+          'q': {
+            'question': q.question,
+            'options': q.options,
+            'way': answerWay(q),
+          },
         });
       case 'bossAnswer':
         final q = _boss?.question;
@@ -187,6 +192,7 @@ class _World3DViewState extends State<World3DView> {
           'q': {
             'question': q.question,
             'options': q.options,
+            'way': answerWay(q),
             'correct': q.correct,
             'hint': q.hint,
             'explanation': q.explanation,

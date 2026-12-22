@@ -2,6 +2,25 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Answers you do, not just choose
+
+Questions in the 3D world now ask a child to do something where they can:
+
+- **Type it** on big number keys or a keyboard.
+- **Build the word** from letter tiles, with a few letters that do not belong. Read aloud says the word.
+- **Tap the word** in its own sentence.
+- **Set the clock** by dragging the hands or moving two sliders.
+- **Count out the money** with Australian coins and notes.
+- **Put numbers in order**, a new kind of question.
+
+The way to answer is worked out from each question's choices, so the whole bank gains it and the practice screens still show A to D. Questions such as "Which number is even?" keep their choices, because more than one typed answer would be right. All of it works by touch, mouse and keyboard, with names for screen readers.
+
+A first miss shows the hint. A second shows the answer and why. Only the first try changes the level.
+
+Fixed: a spelling question could offer "twoyear" for "two-year".
+
+72% of maths questions are now answered this way, 19% of spelling and grammar, and 1% of reading.
+
 ## 2026-12-23 - A lighter world
 
 - Characters, islands, trees, clouds and flowers use fewer triangles, with no change you would notice in play. The busiest view, Word Woods, went from 259,000 triangles a frame to 174,000.

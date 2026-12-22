@@ -53,6 +53,21 @@ String _frac(int top, int bottom) {
 Item _biggest(Random r, List<int> n, String Function(int) show, String why) {
   final big = r.nextBool();
   final sorted = [...n]..sort();
+  if (r.nextBool()) {
+    String list(Iterable<int> order) => order.map(show).join(', ');
+    final [a, b, c, d] = big ? sorted.reversed.toList() : sorted;
+    return _q(
+      'Put these numbers in order, ${big ? 'largest' : 'smallest'} first.\n'
+      '${list(n)}',
+      list([a, b, c, d]),
+      [
+        list([a, c, b, d]),
+        list([d, c, b, a]),
+        list([b, a, c, d]),
+      ],
+      why,
+    );
+  }
   final right = big ? sorted.last : sorted.first;
   return _q(
     'Which number is the ${big ? 'largest' : 'smallest'}?',

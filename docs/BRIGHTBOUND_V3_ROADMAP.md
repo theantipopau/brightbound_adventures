@@ -71,20 +71,20 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 
 - [ ] **New ways to answer,** each with keyboard and screen reader control:
   - [ ] Drag to a number line (whole numbers, fractions, decimals)
-  - [ ] Build an amount (coins, blocks, arrays, scales)
-  - [ ] Tap the word (find the error, the verb, the evidence in a passage)
-  - [ ] Put in order (sentences, events, numbers)
-  - [ ] Set the clock, read the graph, turn the shape
-  - [ ] Type the answer (spelling and number)
+  - [ ] Build an amount. *Australian coins and notes are done. Blocks, arrays and scales are not.*
+  - [ ] Tap the word. *Finding the error and the verb are done. Evidence in a passage is not.*
+  - [ ] Put in order. *Numbers are done. Sentences and events are not.*
+  - [ ] Set the clock, read the graph, turn the shape. *The clock is done.*
+  - [x] Type the answer (spelling and number)
 - [ ] **World verbs.** Each island gets one action that is its skill. Number Nebula: fuel the rocket to an exact amount. Word Woods: fix the broken signposts. Story Springs: put the story stones in order. Puzzle Peaks: turn tiles to complete the path. Science Explorers: test and record. Maths Facts: charge the lights quickly. Creative Corner: paint with the right word.
 - [ ] **Pictures in questions.** Drawn from the question's own numbers so they are always right, with a text description.
-- [ ] **Second try.** Hint after the first miss, worked reason after the second. Only the first try changes the level.
+- [x] **Second try.** Hint after the first miss, worked reason after the second. Only the first try changes the level. *In the 3D world; a boss still takes one answer.*
 - [ ] **Returning skills.** Mix two earlier skills into each quest, using the spaced repetition service already in the code.
 - [ ] **Placement adventure.** The first ten minutes quietly find the right level for each subject. Always optional.
 - [ ] **More reading and spelling.** At least 60 passages for each year band. They have the least variety today.
 - [ ] **Teacher review.** A qualified teacher checks a sample from every topic and level.
 
-**Done when** at least half the questions in a session are answered by doing something other than choosing A to D.
+**Done when** at least half the questions in a session are answered by doing something other than choosing A to D. *Now: maths 72%, spelling and grammar 19%, reading 1%.*
 
 ## Release 3: A hero worth growing
 
@@ -158,4 +158,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** Release 2. The speed budget needs a real tablet to finish.
+**Start here:** Release 2, with more to do in reading and grammar. The speed budget needs a real tablet to finish.

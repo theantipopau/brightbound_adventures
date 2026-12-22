@@ -66,6 +66,36 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .opts button.go { background: #ffd23f; }
 .opts button.yes { background: #a5e8a0; }
 .opts button.no { background: #ffd0c9; }
+#popts button:disabled { opacity: .55; cursor: default; }
+.does { display: grid; gap: 12px; user-select: none; }
+#sheet .does > p { margin: 0; font-size: 17px; }
+.does > button, .pair button { min-height: 56px; font-size: 20px; background: #eaf4ff; }
+.does button.go { background: #ffd23f; }
+.pair { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.typed { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 26px; }
+.typed input { width: min(240px, 60vw); min-height: 60px; padding: 4px 14px; font: inherit; font-size: 30px; color: inherit; text-align: center; box-shadow: none; }
+.typed input:focus-visible, .does input[type=range]:focus-visible { outline: 4px solid #4dabff; outline-offset: 2px; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(340px, 100%); margin: 0 auto 4px; }
+.keys button { min-height: 52px; font-size: 24px; background: #eaf4ff; border-radius: 16px; }
+.slots { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; min-height: 62px; }
+.slots:not(.bank) { padding: 6px; border: 3px dashed #2b1c5066; border-radius: 18px; }
+.slots b { padding: 8px 12px; font-size: 24px; font-weight: 600; background: #ffd23f; border: 3px solid #2b1c50; border-radius: 12px; }
+.bank button { min-width: 52px; min-height: 52px; padding: 6px 14px; font-size: 24px; background: #eaf4ff; border-radius: 16px; }
+.sentence { font-size: 24px; line-height: 2.5; text-align: center; }
+.sentence .word { min-height: 48px; margin: 0 2px; padding: 2px 12px; line-height: 1.3; background: #eaf4ff; border-radius: 14px; box-shadow: 0 4px 0 #2b1c50; }
+.sentence .no { background: #ffd0c9; }
+.clock { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; }
+.face { width: min(230px, 46vw, 32vh); } .face svg { display: block; touch-action: none; cursor: pointer; }
+.side { flex: 1 1 220px; max-width: 320px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; }
+.side label { flex: 1 0 100%; display: grid; grid-template-columns: 84px 1fr; align-items: center; min-height: 44px; }
+.side input { width: 100%; height: 44px; margin: 0; accent-color: #6b3fd4; }
+.side button { min-height: 48px; padding: 4px 14px; font-size: 17px; background: #eaf4ff; border-radius: 16px; }
+.time { font-size: 32px; text-align: center; }
+.counted { display: grid; gap: 6px; }
+#popts .money { width: 56px; height: 56px; min-width: 0; min-height: 0; padding: 0; font-size: 17px; border-radius: 50%; border-width: 3px; background: radial-gradient(circle at 35% 30%, #fff, #c9ced8 70%); box-shadow: 0 3px 0 #2b1c50; }
+#popts .money.gold { background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 70%); }
+#popts .money.note { width: 78px; height: 48px; border-radius: 10px; font-size: 20px; }
+#popts .c500 { background: #f0a9c8; } #popts .c1000 { background: #9cc4f0; } #popts .c2000 { background: #f5a07a; }
 #load { position: fixed; inset: 0; background: linear-gradient(#54b4f2, #c9ecff 70%, #8fd46a 70%, #5cb04a); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity .4s; text-align: center; padding: 16px; }
 #load.off { opacity: 0; pointer-events: none; }
 #walk { width: 200px; height: 200px; background-size: 500% 300%; animation: step .36s steps(1) infinite; }

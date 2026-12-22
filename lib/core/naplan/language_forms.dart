@@ -66,7 +66,7 @@ Item _spelling(int level, Random r) {
       final words = {
         for (final w in sentence.split(' '))
           if (!w.contains('___'))
-            w.replaceAll(RegExp(r'[^A-Za-z]'), '').toLowerCase(),
+            w.replaceAll(RegExp(r'[^A-Za-z-]'), '').toLowerCase(),
       }..removeWhere((w) => w.length < 2);
       if (words.length < 3) return _spelling(level, r);
       return (
