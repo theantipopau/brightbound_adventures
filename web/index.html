@@ -43,6 +43,39 @@
       @keyframes boot-walk { 0% { background-position: 50% 0; } 50% { background-position: 75% 0; } }
       @media (prefers-reduced-motion: reduce) { #boot i { animation: none; } }
     </style>
+    <!-- A phone can take the graphics context away, and Flutter then stays
+         blank for good. Progress is saved, so start again instead. -->
+    <script>
+      (function () {
+        var latest;
+        [self.HTMLCanvasElement, self.OffscreenCanvas].forEach(function (Canvas) {
+          if (!Canvas) return;
+          var original = Canvas.prototype.getContext;
+          Canvas.prototype.getContext = function (type) {
+            var context = original.apply(this, arguments);
+            if (context && context !== latest && /webgl/.test(type)) {
+              latest = context;
+              this.addEventListener('webglcontextlost', check);
+            }
+            return context;
+          };
+        });
+        function check() {
+          setTimeout(function () {
+            if (!latest.isContextLost()) return;
+            if (document.hidden) {
+              document.addEventListener('visibilitychange', check, { once: true });
+              return;
+            }
+            // Never loop on a device that cannot keep a context at all.
+            var last = +sessionStorage.getItem('bb-restart') || 0;
+            if (Date.now() - last < 30000) return;
+            sessionStorage.setItem('bb-restart', Date.now());
+            location.reload();
+          }, 1500);
+        }
+      })();
+    </script>
     <script src="flutter_bootstrap.js" async></script>
     <!-- BrightBound Web Audio synthesiser (loads before Flutter boots) -->
     <script src="sounds.js"></script>

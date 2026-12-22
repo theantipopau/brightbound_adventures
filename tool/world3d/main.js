@@ -23,9 +23,15 @@ const TRAILS = {
 };
 
 let cfg = { sound: false, zones: [] };
-let paused = true, started = false;
+let paused = true, started = false, awake = true;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  send('failed', { why: String(err) }); // straight to the illustrated map
+  throw err;
+}
 document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.NeutralToneMapping; // keeps toy colours bright
@@ -528,6 +534,7 @@ function question(q) {
   let tries = 0;
   open('Question block', q.question, q.options.map((o, i) => [o, (el) => {
     if (el.disabled) return;
+    if (!tries) send('answered', { right: i === q.correct });
     if (i !== q.correct) {
       tries++;
       el.disabled = true; el.classList.add('no');
@@ -719,6 +726,9 @@ function resize() {
 }
 addEventListener('resize', resize);
 
+/** Draws only while the world can be seen, to save battery and graphics memory. */
+const draw = () => renderer.setAnimationLoop(awake ? frame : null);
+
 async function start(data) {
   if (started) return;
   started = true;
@@ -745,7 +755,7 @@ async function start(data) {
   resize();
   follow(1);
   await renderer.compileAsync(scene, camera);
-  renderer.setAnimationLoop(frame);
+  draw();
   $('load').classList.add('off');
   paused = false;
   focus();
@@ -758,6 +768,7 @@ addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.source !== parent) return;
   const d = e.data;
   if (d?.bb === 'init') start(d).catch((err) => send('failed', { why: String(err) }));
+  if (d?.bb === 'awake') { awake = d.on; if (hero) draw(); }
   if (d?.bb === 'question') question(d.q);
   if (d?.bb === 'back') {
     $('purse').textContent = cfg.purse = d.purse;
@@ -776,4 +787,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

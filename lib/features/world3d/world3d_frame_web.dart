@@ -36,6 +36,13 @@ class _World3DFrameState extends State<World3DFrame> {
     super.dispose();
   }
 
+  /// Tickers stop while another screen covers this one, so the world does too.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _send('awake', {'on': TickerMode.valuesOf(context).enabled});
+  }
+
   void _onMessage(web.MessageEvent event) {
     if (event.origin != web.window.location.origin ||
         event.source != _frame?.contentWindow) {
