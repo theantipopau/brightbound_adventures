@@ -42,7 +42,7 @@ Today a child walks through a lovely 3D world, then steps into flat menus and qu
 |---|---|---|
 | Start | Age picker, quick to load | Every start shows a splash that is not part of the world |
 | Hero | 16 heroes, 8 wearables, colours | Three poses, no faces, same body shape for all |
-| World | 8 islands, tap to walk, guardians, bosses, blocks | Quests leave the world. About 240 draw calls and 278,000 triangles a frame, not yet measured on a real tablet |
+| World | 8 islands, tap to walk, guardians, bosses, blocks | Quests leave the world. About 100 draw calls and 145,000 triangles a frame, not yet measured on a real tablet |
 | Questions | Very large bank, Years 3 to 9, per subject | Nearly all are four choices. No pictures, number lines or dragging, apart from Story Springs ordering |
 | Zone screen | A training place: every skill open, next step first | Star labels only; no sign yet of which skills a review is due for |
 | Quiz screen | Teaches after an answer | Shows the question number twice and four labels before the question. The hint button covers the corner of an answer on a phone |
@@ -62,7 +62,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **No page of locks.** The zone list becomes a training place where any skill can be practised. Quests choose the next skill for the child.
 - [x] **Quiet question card.** One header line, the question, the answers. Hint sits in the header, never over an answer.
 - [x] **Hero that moves well.** Real walk, run, jump, land, think, cheer and wave animations, blended. Camera that eases, frames conversations, and never passes through scenery.
-- [ ] **Speed budget.** *Characters are now one draw call each: Word Woods went from 415 calls and 490,000 triangles to 114 and 212,000 with the same cast. With the bigger islands, each island's plain parts are one draw call too: 86 to 125 calls, 208,000 to 272,000 triangles. Triangles are still over.* At most 120 draw calls and 150,000 triangles in view. Aim for a steady 30 frames a second on a school tablet and 60 on a laptop. Merge or instance repeated scenery, drop far detail, reuse objects between frames.
+- [ ] **Speed budget.** *Characters are now one draw call each: Word Woods went from 415 calls and 490,000 triangles to 114 and 212,000 with the same cast. Each island's plain parts are one draw call too, and the models are simpler: now 86 to 116 calls and 117,000 to 174,000 triangles. Word Woods and Number Nebula are still over. Frame rate is not measured on a real tablet yet.* At most 120 draw calls and 150,000 triangles in view. Aim for a steady 30 frames a second on a school tablet and 60 on a laptop. Merge or instance repeated scenery, drop far detail, reuse objects between frames.
 - [ ] **Real device check.** One phone, one school tablet, one touchscreen laptop, including pinch to zoom.
 
 **Done when** a new player can go from start to a beaten first boss without seeing a flat menu, and all saved progress from today still loads.
@@ -158,4 +158,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** the speed budget, then Release 2.
+**Start here:** Release 2. The speed budget needs a real tablet to finish.

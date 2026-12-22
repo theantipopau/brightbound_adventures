@@ -82,8 +82,8 @@ export function plants(zones) {
   tuft.setAttribute('normal', new THREE.Float32BufferAttribute(blade.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   // Five petals seen from above, lifted on their stem height.
   const shape = new THREE.Shape();
-  for (let k = 0; k <= 40; k++) {
-    const a = k / 40 * Math.PI * 2, r = .17 + Math.abs(Math.cos(a * 2.5)) * .17;
+  for (let k = 0; k <= 20; k++) {
+    const a = k / 20 * Math.PI * 2, r = .17 + Math.abs(Math.cos(a * 2.5)) * .17;
     shape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
   }
   const flower = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2 + .45).translate(0, .34, 0);

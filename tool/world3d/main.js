@@ -63,7 +63,7 @@ const model = (name) => {
 const sun = new THREE.DirectionalLight(0xfff0d0, 2.9);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, near: 1, far: 90 });
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 20, bottom: -20, near: 1, far: 90 });
 sun.shadow.normalBias = .04;
 scene.add(sun, sun.target, new THREE.HemisphereLight(0xdff1ff, 0xb59a86, 1.25));
 
@@ -282,7 +282,7 @@ function sky(id) {
   const night = id === 'bg_space';
   const n = night ? 150 : 70;
   const puff = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(1, night ? 0 : 2),
+    new THREE.IcosahedronGeometry(1, night ? 0 : 1),
     night ? new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }) : clay(0xffffff, { roughness: 1, emissive: 0x9fb8cc, emissiveIntensity: .35 }), n);
   const m = new THREE.Matrix4();
   for (let i = 0; i < n; i++) {

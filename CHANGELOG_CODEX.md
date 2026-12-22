@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - A lighter world
+
+- Characters, islands, trees, clouds and flowers use fewer triangles, with no change you would notice in play. The busiest view, Word Woods, went from 259,000 triangles a frame to 174,000.
+- Shadows are only worked out for the island the hero is on.
+- The world's models download smaller as well.
+
+At a laptop size the eight islands now take 86 to 116 draw calls (target 120) and 117,000 to 174,000 triangles (target 150,000; six of eight are under). Not yet tested on a real phone or tablet.
+
 ## 2026-12-23 - A training place with no locks
 
 - **Every skill is open.** The old zone page showed a new child one open skill and up to thirteen locked ones. It is now a training place: the guardian says hello, the next step and the boss come first, then every skill as a big button with up to three stars.

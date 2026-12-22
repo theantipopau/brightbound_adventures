@@ -14,7 +14,7 @@ function part(geo, hex, x = 0, y = 0, z = 0, [sx, sy, sz] = [1, 1, 1], tilt = 0)
   g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => colour.toArray()[i % 3]), 3));
   return g;
 }
-const ball = (r) => new THREE.IcosahedronGeometry(r, r < .3 ? 1 : 3);
+const ball = (r) => new THREE.IcosahedronGeometry(r, r < .3 ? 1 : 2);
 const tube = (top, bottom, h, sides = 12) => new THREE.CylinderGeometry(top, bottom, h, sides);
 const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 });
 
