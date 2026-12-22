@@ -156,7 +156,8 @@ void main() {
 
       expect(find.text('Start quest'), findsOneWidget);
       expect(find.textContaining('Word Woods'), findsWidgets);
-      expect(find.textContaining('Practise'), findsOneWidget,
+      expect(find.textContaining(_homophonesSkill(skills).description),
+          findsOneWidget,
           reason: 'the intro must state the learning objective');
       expect(find.text('Quest rewards'), findsOneWidget);
       expect(find.textContaining('Up to'), findsOneWidget);

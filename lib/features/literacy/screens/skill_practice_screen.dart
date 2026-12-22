@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
-import 'package:brightbound_adventures/core/utils/word_woods_generator.dart';
-import 'package:brightbound_adventures/core/utils/creative_corner_generator.dart';
 import 'package:brightbound_adventures/core/services/daily_challenge_service.dart';
 import 'package:brightbound_adventures/core/services/skill_provider.dart';
 import 'package:brightbound_adventures/core/services/spaced_repetition_service.dart';
@@ -12,7 +11,6 @@ import 'package:brightbound_adventures/features/world_map/services/recommendatio
 import 'package:brightbound_adventures/features/literacy/models/question.dart';
 import 'package:brightbound_adventures/features/literacy/widgets/multiple_choice_game.dart';
 import 'package:brightbound_adventures/features/literacy/widgets/quiz_results_screen.dart';
-import 'package:brightbound_adventures/core/services/ai_question_service.dart';
 import 'package:brightbound_adventures/ui/components/quest_intro.dart';
 
 /// The three beats of one quest session: intro → activity → results.
@@ -52,7 +50,7 @@ class _SkillPracticeScreenState extends State<SkillPracticeScreen> {
   String? _guardianMessage;
   String? _guardianEmoji;
 
-  late final List<LiteracyQuestion> _questions;
+  late List<LiteracyQuestion> _questions;
 
   /// Stable identity for the current completion. Generated once per session
   /// so the reward transaction can be replayed without re-awarding, and
@@ -66,57 +64,28 @@ class _SkillPracticeScreenState extends State<SkillPracticeScreen> {
     // Questions are generated once per session: generating them during build
     // produced a fresh random set on every rebuild, which could swap the
     // questions under a child mid-quest (and made the session untestable).
-    _questions = _getQuestionsForSkill();
-    AiQuestionService.instance.prefetch(
-      zone: SkillProvider.normalizeZoneId(widget.zoneId ?? 'word_woods'),
-      skill: widget.skill.id,
-      difficulty: widget.skill.difficulty,
-      fetchCount: 10,
-      ageGroup: '6-12',
-    );
+    _questions = _dealQuestions();
   }
 
   void _startSessionIdentity() {
     _sessionId = '${widget.skill.id}_${DateTime.now().microsecondsSinceEpoch}';
   }
 
-  List<LiteracyQuestion> _getQuestionsForSkill() {
-    switch (widget.skill.id) {
-      case 'skill_homophones':
-        return HomophoneQuestions.getByDifficulty(widget.skill.difficulty);
-      case 'skill_apostrophes':
-        return ApostropheQuestions.getByDifficulty(widget.skill.difficulty);
-      case 'skill_comma_usage':
-        return PunctuationQuestions.getByDifficulty(widget.skill.difficulty);
-      // Creative Corner skills
-      case 'skill_visual_arts':
-      case 'skill_music':
-      case 'skill_art_elements':
-      case 'skill_creative_expression':
-      case 'skill_famous_artists':
-        return CreativeCornerQuestions.getBySkillId(
-          widget.skill.id,
-          difficulty: widget.skill.difficulty,
-        );
-      default:
-        return _getGeneratedQuestions();
-    }
-  }
-
-  /// Procedural questions for skills without a hand-authored bank. The
-  /// generator has bounded inputs and deterministic-per-seed output; the
-  /// empty state below is the honest fallback if it ever returns nothing.
-  List<LiteracyQuestion> _getGeneratedQuestions() {
-    try {
-      return WordWoodsQuestionGenerator.generate(
-        skill: widget.skill.name,
-        difficulty: widget.skill.difficulty,
-        count: 10,
-      );
-    } catch (_) {
-      return const <LiteracyQuestion>[];
-    }
-  }
+  List<LiteracyQuestion> _dealQuestions() => [
+        for (final q in context
+            .read<AdaptiveDifficultyService>()
+            .questionsFor(widget.skill.id))
+          LiteracyQuestion(
+            id: q.id,
+            skillId: widget.skill.id,
+            question: q.question,
+            options: q.options,
+            correctIndex: q.correct,
+            hint: q.hint,
+            explanation: q.explanation,
+            difficulty: q.level,
+          ),
+      ];
 
   ZoneData get _zone {
     final normalized = (widget.zoneId ?? 'word_woods').replaceAll('_', '-');
@@ -150,8 +119,7 @@ class _SkillPracticeScreenState extends State<SkillPracticeScreen> {
     );
   }
 
-  String get _questObjective =>
-      'Practise ${widget.skill.name}: ${widget.skill.description}.';
+  String get _questObjective => '${widget.skill.description}.';
 
   String get _questReason {
     final recommendation = _recommendation;
@@ -198,6 +166,7 @@ class _SkillPracticeScreenState extends State<SkillPracticeScreen> {
 
   void _playAgain() {
     _startSessionIdentity();
+    _questions = _dealQuestions();
     setState(() {
       _phase = QuestPhase.intro;
       _correctAnswers = 0;
@@ -215,6 +184,7 @@ class _SkillPracticeScreenState extends State<SkillPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final levels = context.read<AdaptiveDifficultyService>();
     if (_phase == QuestPhase.results) {
       return QuizResultsScreen(
         skillName: widget.skill.name,
@@ -249,8 +219,8 @@ class _SkillPracticeScreenState extends State<SkillPracticeScreen> {
           accent: widget.themeColor,
           companionEmoji: guardian?.emoji,
           companionLine: guardian?.questHook,
-          difficulty: widget.skill.difficulty,
-          naplanLabel: widget.skill.naplanAreaLabel,
+          difficulty: levels.challengeFor(widget.skill.id),
+          naplanLabel: levels.naplanLabelFor(widget.skill.id),
           onBack: _exitToZone,
           onStart: () => setState(() => _phase = QuestPhase.playing),
         ),
@@ -305,7 +275,7 @@ class _SkillPracticeScreenState extends State<SkillPracticeScreen> {
       questions: _questions,
       skillName: widget.skill.name,
       themeColor: widget.themeColor,
-      naplanLabel: widget.skill.naplanAreaLabel,
+      naplanLabel: levels.naplanLabelFor(widget.skill.id),
       onComplete: _onGameComplete,
       onCancel: _exitToZone,
     );

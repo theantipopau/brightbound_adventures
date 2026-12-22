@@ -192,8 +192,7 @@ class _QuestIntroState extends State<QuestIntro>
                                     Icon(
                                       Icons.school_rounded,
                                       size: 15,
-                                      color:
-                                          semantic?.reward ?? scheme.tertiary,
+                                      color: scheme.onSurface,
                                     ),
                                     const SizedBox(width: 5),
                                     Flexible(
@@ -206,8 +205,9 @@ class _QuestIntroState extends State<QuestIntro>
                                             .labelMedium
                                             ?.copyWith(
                                               fontWeight: FontWeight.w800,
-                                              color: semantic?.reward ??
-                                                  scheme.tertiary,
+                                              // Gold on pale gold was
+                                              // unreadable.
+                                              color: scheme.onSurface,
                                             ),
                                       ),
                                     ),

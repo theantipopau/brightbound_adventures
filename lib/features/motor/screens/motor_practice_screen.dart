@@ -62,7 +62,7 @@ class _MotorPracticeScreenState extends State<MotorPracticeScreen> {
     final adaptiveDifficulty = context.read<AdaptiveDifficultyService>();
     _config = AdventureArenaGenerator.generate(
       skill: widget.skillId,
-      difficulty: adaptiveDifficulty.getDifficultyForSkill(widget.skillId),
+      difficulty: adaptiveDifficulty.movementLevel,
     );
   }
 
@@ -85,10 +85,7 @@ class _MotorPracticeScreenState extends State<MotorPracticeScreen> {
       correctAnswers: result.targetsHit,
       score: result.score,
       hintsUsed: 0,
-      difficulty:
-          context.read<AdaptiveDifficultyService>().getDifficultyForSkill(
-                widget.skillId,
-              ),
+      difficulty: context.read<AdaptiveDifficultyService>().movementLevel,
       forced: false,
       questionIds: const [],
     );
@@ -144,7 +141,7 @@ class _MotorPracticeScreenState extends State<MotorPracticeScreen> {
           title: widget.skillName,
           objective: skill == null
               ? 'Practise ${widget.skillName}.'
-              : 'Practise ${widget.skillName}: ${skill.description}.',
+              : '${skill.description}.',
           questionCount: _config.rounds,
           accent: WorldTokens.fromZoneId(
             widget.zoneId ?? 'adventure_arena',

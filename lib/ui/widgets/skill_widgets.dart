@@ -311,20 +311,6 @@ class _SkillCardState extends State<SkillCard>
               Colors.blue,
               isLocked,
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(5, (i) {
-                return Icon(
-                  i < widget.skill.difficulty ? Icons.star : Icons.star_border,
-                  size: 14,
-                  color: isLocked
-                      ? Colors.grey.shade400
-                      : (i < widget.skill.difficulty
-                          ? Colors.amber
-                          : Colors.grey.shade300),
-                );
-              }),
-            ),
           ],
         ),
       ],

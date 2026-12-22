@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,13 +7,11 @@ import 'package:brightbound_adventures/features/literacy/models/question.dart';
 import 'package:brightbound_adventures/core/services/ai_learning_assistant_service.dart';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
 import 'package:brightbound_adventures/core/services/haptic_service.dart';
-import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:brightbound_adventures/core/services/tts_service.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/core/services/quest_session_history_service.dart';
 import 'package:brightbound_adventures/core/services/quiz_preferences_service.dart';
 import 'package:brightbound_adventures/core/controllers/game_session_controller.dart';
-import 'package:brightbound_adventures/core/utils/question_variation_helper.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/responsive_quiz_layout.dart';
 import 'package:brightbound_adventures/ui/widgets/difficulty_indicator.dart';
@@ -56,7 +53,7 @@ class MultipleChoiceGame extends StatefulWidget {
 class _MultipleChoiceGameState extends State<MultipleChoiceGame>
     with TickerProviderStateMixin {
   late GameSessionController _gameController;
-  late List<LiteracyQuestion> _shuffledQuestions;
+  late List<LiteracyQuestion> _questions;
   late FocusNode _focusNode;
   late DateTime _sessionStartedAt;
 
@@ -71,8 +68,6 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
   String? _activeHintText;
   String? _aiExplanationText;
   int _hintsUsedInSession = 0;
-  int _freshQuestionCount = 0;
-  int _repeatedQuestionCount = 0;
   bool _sessionRecorded = false;
 
   final AudioManager _audioManager = AudioManager();
@@ -91,26 +86,13 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
   void initState() {
     super.initState();
     _focusNode = FocusNode();
-    final questionSet = QuestionVariationHelper
-        .buildSessionQuestionSetWithStats<LiteracyQuestion>(
-      sessionKey:
-          'literacy_${widget.skillName.toLowerCase().replaceAll(' ', '_')}',
-      source: widget.questions,
-      idOf: (q) => q.id,
-      promptOf: (q) => q.question,
-      groupKeyOf: (q) => q.skillId,
-      desiredCount: widget.questions.length.clamp(1, 12),
-      random: Random(),
-    );
-    _shuffledQuestions = questionSet.questions;
-    _freshQuestionCount = questionSet.freshQuestionCount;
-    _repeatedQuestionCount = questionSet.repeatedQuestionCount;
+    // Already picked, ordered and checked for repeats by the bank.
+    _questions = widget.questions;
     _sessionStartedAt = DateTime.now();
 
     _gameController = GameSessionController(
       maxLives: 3,
-      totalQuestions: _shuffledQuestions.length,
-      maxTimePerQuestion: 60,
+      totalQuestions: _questions.length,
       onLifeLost: () {
         _audioManager.playIncorrectAnswer();
         _shakeController.shake();
@@ -123,7 +105,7 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
       },
     );
     _gameController.startGame();
-    _gameController.startQuestionTimer();
+    _gameController.startQuestionTimer(question: _currentQuestion.question);
     _loadAutoReadPreference();
 
     _feedbackController = AnimationController(
@@ -152,7 +134,7 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
     super.dispose();
   }
 
-  LiteracyQuestion get _currentQuestion => _shuffledQuestions[_currentIndex];
+  LiteracyQuestion get _currentQuestion => _questions[_currentIndex];
 
   Future<void> _loadAutoReadPreference() async {
     final preferences = await QuizPreferencesService.load();
@@ -239,7 +221,7 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
   }
 
   void _nextQuestion() {
-    if (_currentIndex < _shuffledQuestions.length - 1) {
+    if (_currentIndex < _questions.length - 1) {
       setState(() {
         _currentIndex++;
         _selectedIndex = null;
@@ -249,7 +231,7 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
         _activeHintText = null;
         _aiExplanationText = null;
       });
-      _gameController.startQuestionTimer();
+      _gameController.startQuestionTimer(question: _currentQuestion.question);
       _readCurrentQuestionAloud();
     } else {
       _finishSession();
@@ -292,40 +274,40 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
   void _finishSession({bool forced = false}) {
     if (_finished) return;
     _finished = true;
-    final accuracy = _gameController.correctAnswers / _shuffledQuestions.length;
+    final accuracy = _gameController.correctAnswers / _questions.length;
     if (accuracy == 1.0) {
       _audioManager.playPerfectScore();
     }
     _recordSessionSummary(forced: forced);
-    widget.onComplete?.call(
-        accuracy, _gameController.correctAnswers, _shuffledQuestions.length);
+    widget.onComplete
+        ?.call(accuracy, _gameController.correctAnswers, _questions.length);
   }
 
   void _recordSessionSummary({required bool forced}) {
-    if (_sessionRecorded || _shuffledQuestions.isEmpty) return;
+    if (_sessionRecorded || _questions.isEmpty) return;
     _sessionRecorded = true;
 
     try {
       final history = context.read<QuestSessionHistoryService>();
-      final skillId = _shuffledQuestions.first.skillId;
-      final difficulty = _shuffledQuestions
+      final skillId = _questions.first.skillId;
+      final difficulty = _questions
               .map((question) => question.difficulty)
               .fold<int>(0, (sum, value) => sum + value) ~/
-          _shuffledQuestions.length;
+          _questions.length;
 
       unawaited(history.recordQuizSession(
         zoneId: 'word-woods',
         skillId: skillId,
         skillName: widget.skillName,
         startedAt: _sessionStartedAt,
-        totalQuestions: _shuffledQuestions.length,
+        totalQuestions: _questions.length,
         correctAnswers: _gameController.correctAnswers,
         score: _gameController.score,
         hintsUsed: _hintsUsedInSession,
         difficulty: difficulty,
-        questionIds: _shuffledQuestions.map((question) => question.id).toList(),
-        freshQuestionCount: _freshQuestionCount,
-        repeatedQuestionCount: _repeatedQuestionCount,
+        questionIds: _questions.map((question) => question.id).toList(),
+        freshQuestionCount: _questions.length,
+        repeatedQuestionCount: 0,
         forced: forced,
       ));
     } on ProviderNotFoundException {
@@ -782,7 +764,7 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
                   ),
                   _buildQuizChip(
                     icon: Icons.question_mark_rounded,
-                    label: 'Q${_currentIndex + 1}/${_shuffledQuestions.length}',
+                    label: 'Q${_currentIndex + 1}/${_questions.length}',
                     color: Colors.deepPurple,
                   ),
                   if (_autoReadQuestions)
@@ -804,7 +786,7 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
                 question: _currentQuestion.question,
                 accentColor: widget.themeColor,
                 questionNumber: _currentIndex + 1,
-                totalQuestions: _shuffledQuestions.length,
+                totalQuestions: _questions.length,
               ),
             ],
           ),
@@ -960,39 +942,10 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
                       fontWeight: FontWeight.bold,
                       fontSize: isCompact ? 14 : 18,
                     )),
-                // Difficulty Indicator
-                Consumer<AdaptiveDifficultyService>(
-                  builder: (context, difficultySvc, _) {
-                    final difficulty = _shuffledQuestions.isNotEmpty
-                        ? difficultySvc.getDifficultyForSkill(
-                            _shuffledQuestions[0].skillId)
-                        : 1;
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Answer carefully and keep your streak going',
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.black.withValues(alpha: 0.52),
-                              fontSize: isCompact ? 10 : 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          DifficultyIndicator(
-                            difficulty: difficulty,
-                            color: widget.themeColor,
-                            compact: true,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                const SizedBox(height: 2),
+                DifficultyIndicator(
+                  level: _currentQuestion.difficulty,
+                  color: widget.themeColor,
                 ),
               ],
             ),
@@ -1254,7 +1207,7 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
     );
   }
 
-  bool get _isLastQuestion => _currentIndex >= _shuffledQuestions.length - 1;
+  bool get _isLastQuestion => _currentIndex >= _questions.length - 1;
 
   /// The authored explanation for the current question, falling back to the
   /// AI explanation when no authored one exists. Null hides the panel.
@@ -1286,14 +1239,16 @@ class _MultipleChoiceGameState extends State<MultipleChoiceGame>
         children: [
           Icon(icon, size: 13, color: color),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              // Accent text on a 10% tint failed WCAG for bright hues
-              // (teal ≈ 2.7:1); ink derives from the tint instead.
-              color: InkTokens.onTint(color),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                // Accent text on a 10% tint failed WCAG for bright hues
+                // (teal ≈ 2.7:1); ink derives from the tint instead.
+                color: InkTokens.onTint(color),
+              ),
             ),
           ),
         ],

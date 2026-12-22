@@ -2402,7 +2402,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              'Keep practicing in unlocked zones!',
+              'Keep practising in unlocked zones!',
               style: TextStyle(
                 color: Colors.grey[500],
                 fontSize: 14,

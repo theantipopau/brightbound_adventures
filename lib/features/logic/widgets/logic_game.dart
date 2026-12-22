@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/ui/widgets/question_text.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/utils/game_keyboard_handler.dart';
 import 'dart:math' as math;
@@ -500,7 +501,7 @@ class _LogicGameState extends State<LogicGame>
                   ),
                   child: Column(
                     children: [
-                      Text(
+                      QuestionText(
                         _currentQuestion.question,
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -511,8 +512,6 @@ class _LogicGameState extends State<LogicGame>
                           height: 1.42,
                           fontFamily: AppTheme.fontPrimary,
                         ),
-                        maxLines: 10,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 12),
                       // Question counter

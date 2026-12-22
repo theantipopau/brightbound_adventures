@@ -226,7 +226,7 @@ const Map<String, ZoneGuardian> zoneGuardians = {
     zoneId: 'math_facts',
     name: 'Digit',
     emoji: '🧮',
-    title: 'Speedster of Math Facts',
+    title: 'Speedster of Maths Facts',
     questHook: 'Ready, set, count! My abacus beads have lost their beat. '
         'Race through some quick maths with me and get them clicking again!',
     encouragements: [

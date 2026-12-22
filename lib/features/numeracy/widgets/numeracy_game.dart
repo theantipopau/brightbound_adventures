@@ -1,20 +1,18 @@
 import 'dart:async';
-import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/ui/widgets/question_text.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/features/numeracy/models/question.dart';
 import 'package:brightbound_adventures/core/services/ai_learning_assistant_service.dart';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
 import 'package:brightbound_adventures/core/services/haptic_service.dart';
-import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/core/services/quest_session_history_service.dart';
 import 'package:brightbound_adventures/core/services/quiz_preferences_service.dart';
 import 'package:brightbound_adventures/core/services/tts_service.dart';
 import 'package:brightbound_adventures/core/controllers/game_session_controller.dart';
-import 'package:brightbound_adventures/core/utils/question_variation_helper.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/responsive_quiz_layout.dart';
 import 'package:brightbound_adventures/ui/widgets/difficulty_indicator.dart';
@@ -55,7 +53,7 @@ class NumeracyGame extends StatefulWidget {
 class _NumeracyGameState extends State<NumeracyGame>
     with TickerProviderStateMixin {
   late GameSessionController _gameController;
-  late List<NumeracyQuestion> _shuffledQuestions;
+  late List<NumeracyQuestion> _questions;
   late FocusNode _focusNode;
   late DateTime _sessionStartedAt;
 
@@ -91,8 +89,6 @@ class _NumeracyGameState extends State<NumeracyGame>
   String? _activeHintText;
   String? _aiExplanationText;
   int _hintsUsedInSession = 0;
-  int _freshQuestionCount = 0;
-  int _repeatedQuestionCount = 0;
   bool _sessionRecorded = false;
 
   final AudioManager _audioManager = AudioManager();
@@ -110,26 +106,13 @@ class _NumeracyGameState extends State<NumeracyGame>
   @override
   void initState() {
     super.initState();
-    final questionSet = QuestionVariationHelper
-        .buildSessionQuestionSetWithStats<NumeracyQuestion>(
-      sessionKey:
-          'numeracy_${widget.skillName.toLowerCase().replaceAll(' ', '_')}',
-      source: widget.questions,
-      idOf: (q) => q.id,
-      promptOf: (q) => q.question,
-      groupKeyOf: (q) => q.type.name,
-      desiredCount: widget.questions.length.clamp(1, 12),
-      random: Random(),
-    );
-    _shuffledQuestions = questionSet.questions;
-    _freshQuestionCount = questionSet.freshQuestionCount;
-    _repeatedQuestionCount = questionSet.repeatedQuestionCount;
+    // Already picked, ordered and checked for repeats by the bank.
+    _questions = widget.questions;
     _sessionStartedAt = DateTime.now();
 
     _gameController = GameSessionController(
       maxLives: 3,
-      totalQuestions: _shuffledQuestions.length,
-      maxTimePerQuestion: 60,
+      totalQuestions: _questions.length,
       onLifeLost: () {
         _audioManager.playIncorrectAnswer();
         _shakeController.shake();
@@ -142,7 +125,7 @@ class _NumeracyGameState extends State<NumeracyGame>
       },
     );
     _gameController.startGame();
-    _gameController.startQuestionTimer();
+    _gameController.startQuestionTimer(question: _currentQuestion.question);
     _loadAutoReadPreference();
 
     _feedbackController = AnimationController(
@@ -181,7 +164,7 @@ class _NumeracyGameState extends State<NumeracyGame>
     super.dispose();
   }
 
-  NumeracyQuestion get _currentQuestion => _shuffledQuestions[_currentIndex];
+  NumeracyQuestion get _currentQuestion => _questions[_currentIndex];
 
   Future<void> _loadAutoReadPreference() async {
     final preferences = await QuizPreferencesService.load();
@@ -284,7 +267,7 @@ class _NumeracyGameState extends State<NumeracyGame>
   void _nextQuestion() {
     if (_gameController.state == GameState.finished) return;
 
-    if (_currentIndex < _shuffledQuestions.length - 1) {
+    if (_currentIndex < _questions.length - 1) {
       setState(() {
         _currentIndex++;
         _selectedIndex = null;
@@ -294,7 +277,7 @@ class _NumeracyGameState extends State<NumeracyGame>
         _activeHintText = null;
         _aiExplanationText = null;
       });
-      _gameController.startQuestionTimer();
+      _gameController.startQuestionTimer(question: _currentQuestion.question);
       _readCurrentQuestionAloud();
     } else {
       _completeGame();
@@ -338,7 +321,7 @@ class _NumeracyGameState extends State<NumeracyGame>
   void _finishSession({required bool forced}) {
     if (_finished) return;
     _finished = true;
-    final accuracy = _gameController.correctAnswers / _shuffledQuestions.length;
+    final accuracy = _gameController.correctAnswers / _questions.length;
     if (accuracy == 1.0) {
       _audioManager.playPerfectScore();
     }
@@ -346,36 +329,36 @@ class _NumeracyGameState extends State<NumeracyGame>
     widget.onComplete?.call(
       accuracy,
       _gameController.correctAnswers,
-      _shuffledQuestions.length,
+      _questions.length,
       _hintsUsedInSession,
     );
   }
 
   void _recordSessionSummary({required bool forced}) {
-    if (_sessionRecorded || _shuffledQuestions.isEmpty) return;
+    if (_sessionRecorded || _questions.isEmpty) return;
     _sessionRecorded = true;
 
     try {
       final history = context.read<QuestSessionHistoryService>();
-      final skillId = _shuffledQuestions.first.skillId;
-      final difficulty = _shuffledQuestions
+      final skillId = _questions.first.skillId;
+      final difficulty = _questions
               .map((question) => question.difficulty)
               .fold<int>(0, (sum, value) => sum + value) ~/
-          _shuffledQuestions.length;
+          _questions.length;
 
       unawaited(history.recordQuizSession(
         zoneId: 'number-nebula',
         skillId: skillId,
         skillName: widget.skillName,
         startedAt: _sessionStartedAt,
-        totalQuestions: _shuffledQuestions.length,
+        totalQuestions: _questions.length,
         correctAnswers: _gameController.correctAnswers,
         score: _gameController.score,
         hintsUsed: _hintsUsedInSession,
         difficulty: difficulty,
-        questionIds: _shuffledQuestions.map((question) => question.id).toList(),
-        freshQuestionCount: _freshQuestionCount,
-        repeatedQuestionCount: _repeatedQuestionCount,
+        questionIds: _questions.map((question) => question.id).toList(),
+        freshQuestionCount: _questions.length,
+        repeatedQuestionCount: 0,
         forced: forced,
       ));
     } on ProviderNotFoundException {
@@ -783,7 +766,7 @@ class _NumeracyGameState extends State<NumeracyGame>
                 ),
                 _buildQuizChip(
                   icon: Icons.calculate_rounded,
-                  label: 'Q${_currentIndex + 1}/${_shuffledQuestions.length}',
+                  label: 'Q${_currentIndex + 1}/${_questions.length}',
                   color: Colors.deepPurple,
                 ),
                 if (_autoReadQuestions)
@@ -806,7 +789,7 @@ class _NumeracyGameState extends State<NumeracyGame>
                   borderRadius: BorderRadius.circular(AppBorders.pill),
                 ),
                 child: Text(
-                  'Q${_currentIndex + 1} of ${_shuffledQuestions.length}',
+                  'Q${_currentIndex + 1} of ${_questions.length}',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -819,7 +802,7 @@ class _NumeracyGameState extends State<NumeracyGame>
             SizedBox(height: isCompact ? 16 : 24),
             _buildIllustration(),
             SizedBox(height: isCompact ? 16 : 24),
-            Text(
+            QuestionText(
               _currentQuestion.question,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -986,22 +969,9 @@ class _NumeracyGameState extends State<NumeracyGame>
                     ],
                   ),
                 ),
-                // Difficulty Indicator
-                Consumer<AdaptiveDifficultyService>(
-                  builder: (context, difficultySvc, _) {
-                    final difficulty = _shuffledQuestions.isNotEmpty
-                        ? difficultySvc.getDifficultyForSkill(
-                            _shuffledQuestions[0].skillId)
-                        : 1;
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: DifficultyIndicator(
-                        difficulty: difficulty,
-                        color: Colors.white,
-                        compact: true,
-                      ),
-                    );
-                  },
+                DifficultyIndicator(
+                  level: _currentQuestion.difficulty,
+                  color: Colors.white,
                 ),
               ],
             ),
@@ -1243,7 +1213,7 @@ class _NumeracyGameState extends State<NumeracyGame>
     );
   }
 
-  bool get _isLastQuestion => _currentIndex >= _shuffledQuestions.length - 1;
+  bool get _isLastQuestion => _currentIndex >= _questions.length - 1;
 
   Widget _buildQuizChip({
     required IconData icon,
@@ -1299,32 +1269,6 @@ class _NumeracyGameState extends State<NumeracyGame>
             ],
           );
         }
-      }
-
-      // 2. Check for Geometry: "Hexagon"
-      if (qStr.toLowerCase().contains('sides')) {
-        if (qStr.contains('Triangle')) {
-          return const Icon(Icons.change_history,
-              size: 100, color: Colors.orange);
-        }
-        if (qStr.contains('Square')) {
-          return const Icon(Icons.crop_square, size: 100, color: Colors.blue);
-        }
-        if (qStr.contains('Circle')) {
-          return const Icon(Icons.circle_outlined,
-              size: 100, color: Colors.red);
-        }
-        if (qStr.contains('Rectangle')) {
-          return const Icon(Icons.rectangle_outlined,
-              size: 100, color: Colors.green);
-        }
-        return const Icon(Icons.category, size: 100, color: Colors.teal);
-      }
-
-      // 3. Time
-      if (qStr.contains('time') || qStr.contains('clock')) {
-        return const Icon(Icons.access_time_filled,
-            size: 100, color: Colors.blueGrey);
       }
     } catch (_) {}
 

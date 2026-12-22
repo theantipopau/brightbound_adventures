@@ -175,7 +175,7 @@ class _NumeracyResultsScreenState extends State<NumeracyResultsScreen>
   }
 
   String _getPerformanceSubtext() {
-    if (widget.accuracy >= 0.9) return 'You\'re a math wizard! ✨';
+    if (widget.accuracy >= 0.9) return 'You\'re a maths whiz! ✨';
     if (widget.accuracy >= 0.7) return 'You\'re doing amazing! Keep it up!';
     if (widget.accuracy >= 0.5) return 'Practice makes perfect!';
     return 'Every star was once in the dark. Keep trying!';

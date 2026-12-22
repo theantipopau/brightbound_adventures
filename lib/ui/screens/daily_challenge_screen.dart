@@ -469,8 +469,8 @@ class DailyChallengeGenerator {
       ),
       DailyChallenge(
         id: 'daily_3_${date.toString().split(' ')[0]}',
-        title: 'Math Master',
-        description: 'Solve 10 math problems correctly',
+        title: 'Maths Master',
+        description: 'Solve 10 maths problems correctly',
         zoneId: 'math_facts',
         skillId: 'multiplication',
         emoji: '🔢',

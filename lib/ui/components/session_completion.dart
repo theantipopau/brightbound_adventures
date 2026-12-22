@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:provider/provider.dart';
 
 import 'package:brightbound_adventures/core/models/index.dart';
@@ -95,6 +96,13 @@ Future<SessionCompletion> completeSession(
     // Embedded demos/tests may not provide it — history is optional.
   }
 
+  AdaptiveDifficultyService? levels;
+  try {
+    levels = context.read<AdaptiveDifficultyService>();
+  } catch (_) {
+    // Embedded demos/tests may not provide it.
+  }
+
   // --- Evidence. Not rewards, so they run outside the transaction and are
   // safe to repeat on an error retry.
   final accuracyBefore = skillProvider.getSkill(skillId)?.accuracy;
@@ -117,6 +125,20 @@ Future<SessionCompletion> completeSession(
     zoneName: zoneName,
     themeColor: accent,
   );
+
+  // Moves the subject's question level. Keyed on the session id, so a retry
+  // does not count twice.
+  final moved = await levels?.recordSession(
+    sessionId: sessionId,
+    skillId: skillId,
+    correct: correctAnswers,
+    total: totalQuestions,
+  );
+
+  final subject = subjectOfSkill(skillId);
+  final level = levels?.levelOf(subject) ?? 1;
+  final harderQuestions = 'Year ${yearOf(level)} ${subjectName(subject)}'
+      '${level.isEven ? ' challenge' : ''} questions';
 
   if (history != null && historyService != null) {
     // Recorded keyed on the session id, so a retry replaces rather than
@@ -159,7 +181,10 @@ Future<SessionCompletion> completeSession(
     skillAccuracyBefore: accuracyBefore,
     skillAccuracyAfter: accuracyAfter,
     recommendation: recommendation,
-    unlockNames: _unlockNames(reward),
+    unlockNames: [
+      if (moved == 1) harderQuestions,
+      ..._unlockNames(reward),
+    ],
   );
 }
 

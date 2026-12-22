@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/core/naplan/question_bank.dart';
+import 'package:brightbound_adventures/ui/themes/semantic_colors.dart';
+import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:brightbound_adventures/core/models/skill.dart';
@@ -650,6 +653,12 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                         _buildWeeklyActivity(streakService),
                         const SizedBox(height: 20),
 
+                        // ── Question levels ──────────────────────────────
+                        _buildSectionHeader('📚 Question Levels'),
+                        const SizedBox(height: 10),
+                        _buildQuestionLevels(),
+                        const SizedBox(height: 20),
+
                         // ── Skills overview donut ────────────────────────
                         _buildSectionHeader('🎯 Skills Overview'),
                         const SizedBox(height: 10),
@@ -978,6 +987,55 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
       TextStyle(fontSize: 11, color: Colors.grey.shade500);
 
   // ── Skills overview donut ────────────────────────────────────────────────
+
+  Widget _buildQuestionLevels() {
+    final levels = context.watch<AdaptiveDifficultyService>();
+    final age = levels.age;
+    final semantic = context.semanticColors;
+    return Material(
+      color: semantic.surfaceSubtle,
+      borderRadius: BorderRadius.circular(16),
+      child: ListTileTheme(
+        textColor: semantic.textPrimary,
+        child: Column(
+          children: [
+            ListTile(
+              title: Text(age == null
+                  ? 'No age set, so questions start at Year 3.'
+                  : 'Questions start at Year ${yearOf(startLevelFor(age))} for '
+                      'age ${age == AgePicker.oldest ? '$age or over' : age}.'),
+              subtitle: const Text(
+                'Levels follow the NAPLAN years 3, 5, 7 and 9. They are a guide '
+                'for choosing questions, not a test result.',
+              ),
+            ),
+            for (final subject in subjects)
+              ListTile(
+                title: Text(switch (subject) {
+                  'numeracy' => 'Numeracy',
+                  'language' => 'Spelling, grammar and punctuation',
+                  _ => 'Reading',
+                }),
+                subtitle: levels.isAheadOfAge(subject)
+                    ? const Text('Working ahead of their age group')
+                    : null,
+                trailing: Text(
+                  'Year ${yearOf(levels.levelOf(subject))}'
+                  '${levels.levelOf(subject).isEven ? ' ★' : ''}',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Text('★ marks the harder half of a year.',
+                  style: TextStyle(color: semantic.textPrimary)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildSkillsBreakdownCard(dynamic stats) {
     final total = stats.mastered +

@@ -141,7 +141,7 @@ class _QuizResultsCelebrationState extends State<QuizResultsCelebration>
     if (percentage >= 80) return 'GREAT JOB! 👏';
     if (percentage >= 70) return 'WELL DONE! 😊';
     if (percentage >= 50) return 'GOOD TRY! 💪';
-    return 'KEEP PRACTICING! 📚';
+    return 'KEEP PRACTISING! 📚';
   }
 
   Color _getResultColor() {

@@ -77,10 +77,10 @@ class MiniGames {
     ),
     MiniGame(
       id: 'math_race',
-      name: 'Math Race',
+      name: 'Maths Race',
       emoji: '🏎️',
       type: MiniGameType.mathRace,
-      description: 'Solve math problems to win the race!',
+      description: 'Solve maths problems to win the race!',
       minLevel: 1,
     ),
   ];

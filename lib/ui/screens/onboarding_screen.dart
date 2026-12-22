@@ -450,7 +450,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           Text(
                             _challengeTapped
                                 ? 'Challenge Complete!'
-                                : 'Math Master',
+                                : 'Maths Master',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,

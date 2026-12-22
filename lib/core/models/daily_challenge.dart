@@ -190,13 +190,13 @@ class DailyChallengeGenerator {
     {
       'zone': 'number_nebula',
       'titles': [
-        'Math Master',
+        'Maths Master',
         'Number Ninja',
         'Calculation Champion',
         'Fraction Friend',
       ],
       'descriptions': [
-        'Solve {count} math problems!',
+        'Solve {count} maths problems!',
         'Complete {count} number challenges!',
         'Master {count} calculations!',
       ],

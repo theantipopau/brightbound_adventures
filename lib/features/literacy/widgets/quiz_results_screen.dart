@@ -151,7 +151,7 @@ class _QuizResultsScreenState extends State<QuizResultsScreen>
   String get _performanceMessage {
     if (widget.accuracy >= 0.95) return 'Perfect! You\'re a star! ⭐';
     if (widget.accuracy >= 0.85) return 'Excellent work! 🎉';
-    if (widget.accuracy >= 0.70) return 'Good job! Keep practicing! 💪';
+    if (widget.accuracy >= 0.70) return 'Good job! Keep practising! 💪';
     if (widget.accuracy >= 0.50) return 'Nice try! You\'re improving! 📈';
     return 'Keep learning! You\'ll get there! 🌱';
   }

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/ui/widgets/question_text.dart';
 import 'package:flutter/services.dart';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
@@ -727,7 +728,7 @@ class _QuestionCardState extends State<QuestionCard>
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text(
+                  QuestionText(
                     widget.question,
                     style: TextStyle(
                       fontSize: isCompact ? 18 : 20,

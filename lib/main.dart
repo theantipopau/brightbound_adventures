@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
@@ -135,12 +136,12 @@ class BrightBoundApp extends StatelessWidget {
                     zoneId: 'number_nebula',
                     zoneName: '🌌 Number Nebula',
                     zoneDescription:
-                        'Master numeracy, math, and problem solving',
+                        'Master numeracy, maths, and problem solving',
                     zoneColor: AppColors.numberNebulaColor,
                   ),
               '/math-facts': (_) => const ZoneDetailScreen(
                     zoneId: 'math_facts',
-                    zoneName: '⚡ Math Facts',
+                    zoneName: '⚡ Maths Facts',
                     zoneDescription: 'Speed rounds, combos, and fact mastery',
                     zoneColor: AppColors.numberNebulaColor,
                   ),
@@ -360,6 +361,8 @@ class _SplashScreenState extends State<SplashScreen>
       // Existing user - go to world map
       if (mounted) {
         await _stopSplashAudio();
+        if (!mounted) return;
+        await askAgeIfUnknown(context);
         if (!mounted) return;
         Navigator.of(context).pushReplacementNamed('/world-map');
       }

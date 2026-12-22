@@ -3,9 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
-import 'package:brightbound_adventures/core/services/question_loader_service.dart';
-import 'package:brightbound_adventures/core/utils/naplan_curated_bank.dart';
-import 'package:brightbound_adventures/core/utils/number_nebula_generator.dart';
 import 'package:brightbound_adventures/features/numeracy/models/question.dart';
 import 'package:brightbound_adventures/features/numeracy/widgets/numeracy_game.dart';
 import 'package:brightbound_adventures/features/numeracy/widgets/numeracy_results_screen.dart';
@@ -54,102 +51,28 @@ class _NumeracyPracticeScreenState extends State<NumeracyPracticeScreen> {
   void initState() {
     super.initState();
     _startSessionIdentity();
-    _questions = _getQuestionsForSkill();
-    // Cross-reference the curated NAPLAN JSON bank
-    // (`lib/core/data/naplan_year3_numeracy.json`): merge up to 3 vetted
-    // questions into the generic generator set. Async and intro-gated so
-    // the set never swaps under a child mid-quest (see CONTENT_QUALITY §4).
-    _mergeCuratedNaplan();
-  }
-
-  Future<void> _mergeCuratedNaplan() async {
-    // Capture the session so a late load never bleeds into the next quest.
-    final sessionId = _sessionId;
-    late final int difficulty;
-    try {
-      difficulty = context
-          .read<AdaptiveDifficultyService>()
-          .getDifficultyForSkill(widget.skill.id);
-    } catch (_) {
-      return;
-    }
-    late final List<NumeracyQuestion> curated;
-    try {
-      final loaded = await QuestionLoaderService()
-          .loadQuestions('naplan_year3_numeracy.json');
-      curated = NaplanCuratedBank.pickForSkill(
-        loaded.questions,
-        skillId: widget.skill.id,
-        skillName: widget.skill.name,
-        targetDifficulty: difficulty,
-        count: 3,
-      );
-    } catch (_) {
-      // Offline bundle / test harness without the asset: keep the
-      // synchronous generator set rather than failing the quest.
-      return;
-    }
-    if (curated.isEmpty || !mounted) return;
-    if (sessionId != _sessionId || !_intro || _showResults) return;
-    setState(() {
-      final ids = curated.map((q) => q.id).toSet();
-      final base = _questions.where((q) => !ids.contains(q.id)).toList();
-      // Keep the session length stable: curated questions replace tail
-      // slots instead of growing the quest.
-      final keep = (_questions.length - curated.length).clamp(0, base.length);
-      _questions =
-          [...base.take(keep), ...curated].take(_questions.length).toList();
-    });
+    _questions = _dealQuestions();
   }
 
   void _startSessionIdentity() {
     _sessionId = '${widget.skill.id}_${DateTime.now().microsecondsSinceEpoch}';
   }
 
-  List<NumeracyQuestion> _getQuestionsForSkill() {
-    // Get adaptive difficulty level
-    final adaptiveDifficulty = context.read<AdaptiveDifficultyService>();
-    final difficulty =
-        adaptiveDifficulty.getDifficultyForSkill(widget.skill.id);
-
-    switch (widget.skill.id) {
-      case 'skill_counting':
-      case 'skill_number_recognition':
-        return CountingQuestions.getByDifficulty(difficulty);
-      case 'skill_addition':
-        return AdditionQuestions.getByDifficulty(difficulty);
-      case 'skill_subtraction':
-        return SubtractionQuestions.getByDifficulty(difficulty);
-      case 'skill_multiplication':
-        return MultiplicationQuestions.getByDifficulty(difficulty);
-      case 'skill_patterns':
-        return PatternQuestions.getByDifficulty(difficulty);
-      case 'skill_place_value':
-        return PlaceValueQuestions.getByDifficulty(difficulty);
-      default:
-        // Return generic questions for skills without specific question banks
-        return _getGenericQuestions();
-    }
-  }
-
-  List<NumeracyQuestion> _getGenericQuestions() {
-    // Use question generator for skills without specific banks
-    final adaptiveDifficulty = context.read<AdaptiveDifficultyService>();
-    final difficulty =
-        adaptiveDifficulty.getDifficultyForSkill(widget.skill.id);
-
-    try {
-      return NumberNebulaQuestionGenerator.generate(
-        skill: widget.skill.name,
-        difficulty: difficulty,
-        count: 10,
-      );
-    } catch (e) {
-      // Generator failure is an empty state, not a fake quest: the honest
-      // "no questions ready" screen below replaces it (no bait questions).
-      return const <NumeracyQuestion>[];
-    }
-  }
+  List<NumeracyQuestion> _dealQuestions() => [
+        for (final q in context
+            .read<AdaptiveDifficultyService>()
+            .questionsFor(widget.skill.id))
+          NumeracyQuestion(
+            id: q.id,
+            skillId: widget.skill.id,
+            question: q.question,
+            options: q.options,
+            correctIndex: q.correct,
+            hint: q.hint,
+            explanation: q.explanation,
+            difficulty: q.level,
+          ),
+      ];
 
   void _onGameComplete(double accuracy, int correct, int total, int hintsUsed) {
     // Daily-challenge tracking lives here because it is goal bookkeeping
@@ -190,9 +113,8 @@ class _NumeracyPracticeScreenState extends State<NumeracyPracticeScreen> {
       _totalQuestions = 0;
       _accuracy = 0;
       _hintsUsed = 0;
-      _questions = _getQuestionsForSkill();
+      _questions = _dealQuestions();
     });
-    _mergeCuratedNaplan();
   }
 
   void _exitToZone() {
@@ -201,6 +123,7 @@ class _NumeracyPracticeScreenState extends State<NumeracyPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final levels = context.read<AdaptiveDifficultyService>();
     if (_showResults) {
       return NumeracyResultsScreen(
         skillName: widget.skill.name,
@@ -275,12 +198,11 @@ class _NumeracyPracticeScreenState extends State<NumeracyPracticeScreen> {
           zoneId: widget.zoneId,
           zoneName: widget.zoneName,
           title: widget.skill.name,
-          objective:
-              'Practise ${widget.skill.name}: ${widget.skill.description}.',
+          objective: '${widget.skill.description}.',
           questionCount: questions.length,
           accent: widget.themeColor,
-          difficulty: widget.skill.difficulty,
-          naplanLabel: widget.skill.naplanAreaLabel,
+          difficulty: levels.challengeFor(widget.skill.id),
+          naplanLabel: levels.naplanLabelFor(widget.skill.id),
           onBack: _exitToZone,
           onStart: () => setState(() => _intro = false),
         ),

@@ -109,7 +109,7 @@ class ShopDatabase {
     ShopItem(
       id: 'accessory_headphones',
       name: 'Cool Headphones',
-      description: 'Listen to your favorite learning tunes!',
+      description: 'Listen to your favourite learning tunes!',
       emoji: '🎧',
       category: ShopCategory.avatarAccessories,
       starCost: 80,
@@ -127,7 +127,7 @@ class ShopDatabase {
     ShopItem(
       id: 'bg_rainbow',
       name: 'Rainbow Sky',
-      description: 'Bright and colorful rainbow background!',
+      description: 'Bright and colourful rainbow background!',
       emoji: '🌈',
       category: ShopCategory.backgrounds,
       starCost: 150,
@@ -177,7 +177,7 @@ class ShopDatabase {
     ShopItem(
       id: 'effect_rainbow',
       name: 'Rainbow Effect',
-      description: 'Add rainbow colors to everything!',
+      description: 'Add rainbow colours to everything!',
       emoji: '🌈',
       category: ShopCategory.effects,
       starCost: 130,

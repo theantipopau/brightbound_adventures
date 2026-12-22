@@ -38,13 +38,13 @@ class _LoadingScreenState extends State<LoadingScreen>
 
   static const List<String> _defaultTips = [
     '💡 Did you know? Your brain is like a muscle - the more you use it, the stronger it gets!',
-    '🌟 Keep practicing! Every mistake helps you learn something new.',
+    '🌟 Keep practising! Every mistake helps you learn something new.',
     '🚀 Learning is an adventure! Have fun exploring new things.',
     '📚 Reading every day makes you smarter and more creative!',
     '🎯 Set small goals and celebrate when you reach them!',
     '🌈 Everyone learns differently - find what works best for you!',
     '⭐ Practice makes progress! You don\'t have to be perfect.',
-    '🎨 Use colors and drawings to help you remember things!',
+    '🎨 Use colours and drawings to help you remember things!',
     '🧠 Your brain loves new challenges - don\'t be afraid to try!',
     '💪 Believe in yourself! You can do amazing things!',
     '🪐 The Number Nebula is infinite!',

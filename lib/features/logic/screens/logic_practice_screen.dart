@@ -6,8 +6,6 @@ import 'package:brightbound_adventures/core/services/adaptive_difficulty_service
 import '../models/question.dart';
 import '../widgets/logic_game.dart';
 import '../widgets/logic_results_screen.dart';
-import 'package:brightbound_adventures/core/utils/puzzle_peaks_generator.dart';
-import 'package:brightbound_adventures/core/services/ai_question_service.dart';
 import 'package:brightbound_adventures/ui/widgets/branded_back_button.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/components/zone_quest_intro.dart';
@@ -59,54 +57,29 @@ class _LogicPracticeScreenState extends State<LogicPracticeScreen> {
   void initState() {
     super.initState();
     _startSessionIdentity();
-    // Pre-populate AI cache for next session — fire and forget.
-    AiQuestionService.instance.prefetch(
-      zone: 'puzzle_peaks',
-      skill: widget.skillId,
-      difficulty: 3,
-      fetchCount: 10,
-      ageGroup: '6-12',
-    );
   }
 
   void _startSessionIdentity() {
     _sessionId = '${widget.skillId}_${DateTime.now().microsecondsSinceEpoch}';
     _sessionStartedAt = DateTime.now();
-    _questions = _getQuestionsForSkill();
+    _questions = _dealQuestions();
   }
 
-  List<LogicQuestion> _getQuestionsForSkill() {
-    // Get adaptive difficulty level
-    final adaptiveDifficulty = context.read<AdaptiveDifficultyService>();
-    final difficulty = adaptiveDifficulty.getDifficultyForSkill(widget.skillId);
-
-    try {
-      // Use generator for varied questions based on skill
-      return PuzzlePeaksQuestionGenerator.generate(
-        skill: widget.skillId,
-        difficulty: difficulty,
-        count: 10,
-      );
-    } catch (e) {
-      // Fallback to hardcoded questions if generator fails
-      switch (widget.skillId) {
-        case 'skill_pattern_recognition':
-          return PatternRecognitionQuestions.getByDifficulty(difficulty);
-        case 'skill_shape_matching':
-          return ShapeMatchingQuestions.getByDifficulty(difficulty);
-        case 'skill_spatial_reasoning':
-          return SpatialReasoningQuestions.getByDifficulty(difficulty);
-        case 'skill_logic_puzzles':
-          return LogicPuzzleQuestions.getByDifficulty(difficulty);
-        case 'skill_problem_solving':
-          return ProblemSolvingQuestions.getByDifficulty(difficulty);
-        case 'skill_sequence_logic':
-          return SequenceLogicQuestions.getByDifficulty(difficulty);
-        default:
-          return PatternRecognitionQuestions.getByDifficulty(difficulty);
-      }
-    }
-  }
+  List<LogicQuestion> _dealQuestions() => [
+        for (final q in context
+            .read<AdaptiveDifficultyService>()
+            .questionsFor(widget.skillId))
+          LogicQuestion(
+            id: q.id,
+            skillId: widget.skillId,
+            question: q.question,
+            options: q.options,
+            correctIndex: q.correct,
+            hint: q.hint,
+            explanation: q.explanation,
+            difficulty: q.level,
+          ),
+      ];
 
   String _getSkillDescription() {
     switch (widget.skillId) {
@@ -115,7 +88,7 @@ class _LogicPracticeScreenState extends State<LogicPracticeScreen> {
       case 'skill_shape_matching':
         return 'Match shapes and learn geometry!';
       case 'skill_spatial_reasoning':
-        return 'Visualize rotations and perspectives!';
+        return 'Picture rotations and perspectives!';
       case 'skill_logic_puzzles':
         return 'Solve puzzles with logical thinking!';
       case 'skill_problem_solving':
@@ -200,6 +173,7 @@ class _LogicPracticeScreenState extends State<LogicPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final levels = context.read<AdaptiveDifficultyService>();
     if (_showResults) {
       return LogicResultsScreen(
         correctAnswers: _correctAnswers,
@@ -228,13 +202,12 @@ class _LogicPracticeScreenState extends State<LogicPracticeScreen> {
           zoneId: widget.zoneId,
           zoneName: widget.zoneName,
           title: widget.skillName,
-          objective: 'Practise ${widget.skillName}: '
-              '${skill?.description ?? _getSkillDescription()}',
+          objective: skill?.description ?? _getSkillDescription(),
           questionCount: _questions.length,
           accent: WorldTokens.fromZoneId(widget.zoneId ?? 'puzzle_peaks')
               .primaryColor,
-          difficulty: skill?.difficulty,
-          naplanLabel: skill?.naplanAreaLabel,
+          difficulty: levels.challengeFor(widget.skillId),
+          naplanLabel: levels.naplanLabelFor(widget.skillId),
           onBack: _onContinue,
           onStart: () => setState(() => _intro = false),
         ),

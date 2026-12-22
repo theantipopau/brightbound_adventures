@@ -6,8 +6,6 @@ import 'package:brightbound_adventures/core/services/adaptive_difficulty_service
 import '../models/question.dart';
 import '../widgets/story_game.dart';
 import '../widgets/story_results_screen.dart';
-import 'package:brightbound_adventures/core/utils/story_springs_generator.dart';
-import 'package:brightbound_adventures/core/services/ai_question_service.dart';
 import 'package:brightbound_adventures/ui/widgets/branded_back_button.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/components/zone_quest_intro.dart';
@@ -59,53 +57,29 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
   void initState() {
     super.initState();
     _startSessionIdentity();
-    AiQuestionService.instance.prefetch(
-      zone: 'story_springs',
-      skill: widget.skillId,
-      difficulty: 3,
-      fetchCount: 10,
-      ageGroup: '6-12',
-    );
   }
 
   void _startSessionIdentity() {
     _sessionId = '${widget.skillId}_${DateTime.now().microsecondsSinceEpoch}';
     _sessionStartedAt = DateTime.now();
-    _questions = _getQuestionsForSkill();
+    _questions = _dealQuestions();
   }
 
-  List<StoryQuestion> _getQuestionsForSkill() {
-    // Get adaptive difficulty level
-    final adaptiveDifficulty = context.read<AdaptiveDifficultyService>();
-    final difficulty = adaptiveDifficulty.getDifficultyForSkill(widget.skillId);
-
-    try {
-      // Use generator for varied questions based on skill
-      return StorySpringsQuestionGenerator.generate(
-        skill: widget.skillId,
-        difficulty: difficulty,
-        count: 10,
-      );
-    } catch (e) {
-      // Fallback to hardcoded questions if generator fails
-      switch (widget.skillId) {
-        case 'skill_story_sequencing':
-          return StorySequencingQuestions.getByDifficulty(difficulty);
-        case 'skill_emotion_recognition':
-          return EmotionRecognitionQuestions.getByDifficulty(difficulty);
-        case 'skill_descriptive_language':
-          return DescriptiveLanguageQuestions.getByDifficulty(difficulty);
-        case 'skill_dialogue_creation':
-          return DialogueCreationQuestions.getByDifficulty(difficulty);
-        case 'skill_plot_structure':
-          return PlotStructureQuestions.getByDifficulty(difficulty);
-        case 'skill_character_development':
-          return CharacterDevelopmentQuestions.getByDifficulty(difficulty);
-        default:
-          return StorySequencingQuestions.getByDifficulty(difficulty);
-      }
-    }
-  }
+  List<StoryQuestion> _dealQuestions() => [
+        for (final q in context
+            .read<AdaptiveDifficultyService>()
+            .questionsFor(widget.skillId))
+          StoryQuestion(
+            id: q.id,
+            skillId: widget.skillId,
+            question: q.question,
+            options: q.options,
+            correctIndex: q.correct,
+            hint: q.hint,
+            explanation: q.explanation,
+            difficulty: q.level,
+          ),
+      ];
 
   String _getSkillDescription() {
     switch (widget.skillId) {
@@ -126,7 +100,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
       case 'skill_voice_recording':
         return 'Tell stories with your voice!';
       default:
-        return 'Practice your storytelling skills!';
+        return 'Practise your storytelling skills!';
     }
   }
 
@@ -203,6 +177,7 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final levels = context.read<AdaptiveDifficultyService>();
     if (_showResults) {
       return StoryResultsScreen(
         correctAnswers: _correctAnswers,
@@ -231,13 +206,12 @@ class _StoryPracticeScreenState extends State<StoryPracticeScreen> {
           zoneId: widget.zoneId,
           zoneName: widget.zoneName,
           title: widget.skillName,
-          objective: 'Practise ${widget.skillName}: '
-              '${skill?.description ?? _getSkillDescription()}',
+          objective: skill?.description ?? _getSkillDescription(),
           questionCount: _questions.length,
           accent: WorldTokens.fromZoneId(widget.zoneId ?? 'story_springs')
               .primaryColor,
-          difficulty: skill?.difficulty,
-          naplanLabel: skill?.naplanAreaLabel,
+          difficulty: levels.challengeFor(widget.skillId),
+          naplanLabel: levels.naplanLabelFor(widget.skillId),
           onBack: _onContinue,
           onStart: () => setState(() => _intro = false),
         ),

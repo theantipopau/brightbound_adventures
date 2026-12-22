@@ -53,6 +53,7 @@ class World3DView extends StatefulWidget {
 class _World3DViewState extends State<World3DView> {
   static const _solvedKey = 'world3d_solved_blocks';
   Timer? _watchdog;
+  String? _askedSubject;
 
   /// "?" blocks refill each day, so the stored list starts with its date.
   static String get _today => DateTime.now().toIso8601String().split('T').first;
@@ -122,25 +123,28 @@ class _World3DViewState extends State<World3DView> {
           });
         }
       case 'ask':
-        final adaptive = context.read<AdaptiveDifficultyService>();
-        WorldQuestion? q;
-        for (var i = 0; q == null && i < 5; i++) {
-          q = pickWorldQuestion(
-            '${data['zone']}',
-            difficultyFor: adaptive.getDifficultyForSkill,
-          );
-        }
+        final q = pickWorldQuestion(
+            '${data['zone']}', context.read<AdaptiveDifficultyService>());
+        _askedSubject = q.subject;
         reply('question', {
-          'q': q == null
-              ? null
-              : {
-                  'question': q.question,
-                  'options': q.options,
-                  'correct': q.correct,
-                  'hint': q.hint,
-                  'explanation': q.explanation,
-                },
+          'q': {
+            'question': q.question,
+            'options': q.options,
+            'correct': q.correct,
+            'hint': q.hint,
+            'explanation': q.explanation,
+          },
         });
+      case 'answered':
+        // Only the first try says whether the child knew it.
+        final subject = _askedSubject;
+        _askedSubject = null;
+        if (subject == null) return;
+        await context.read<AdaptiveDifficultyService>().recordAnswer(
+              skillId: '',
+              subject: subject,
+              wasCorrect: data['right'] == true,
+            );
       case 'solved':
         final shop = context.read<ShopService>();
         final avatars = context.read<AvatarProvider>();

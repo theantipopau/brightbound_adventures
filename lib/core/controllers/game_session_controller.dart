@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:brightbound_adventures/core/utils/learning_feedback_helper.dart';
 
@@ -13,7 +15,6 @@ class GameSessionController extends ChangeNotifier {
   // Config
   final int maxLives;
   final int totalQuestions;
-  final int maxTimePerQuestion;
 
   // State
   GameState _state = GameState.ready;
@@ -29,6 +30,7 @@ class GameSessionController extends ChangeNotifier {
   // Timer
   Timer? _timer;
   int _secondsRemaining = 0;
+  int _timeLimit;
 
   // Multiplier logic
   double get multiplier {
@@ -49,6 +51,9 @@ class GameSessionController extends ChangeNotifier {
   int get lastTimeBonus => _lastTimeBonus;
   bool? get lastAnswerCorrect => _lastAnswerCorrect;
   int get remainingTime => _secondsRemaining;
+
+  /// Seconds allowed for the current question.
+  int get maxTimePerQuestion => _timeLimit;
   double get progress =>
       _questionsAnswered / (totalQuestions > 0 ? totalQuestions : 1);
   double get accuracy =>
@@ -90,13 +95,13 @@ class GameSessionController extends ChangeNotifier {
   GameSessionController({
     this.maxLives = 3,
     this.totalQuestions = 10,
-    this.maxTimePerQuestion = 30,
+    int maxTimePerQuestion = 30,
     this.onScoreChanged,
     this.onGameOver,
     this.onLevelComplete,
     this.onStreakMilestone,
     this.onLifeLost,
-  }) {
+  }) : _timeLimit = maxTimePerQuestion {
     _currentLives = maxLives;
   }
 
@@ -113,7 +118,13 @@ class GameSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void startQuestionTimer({bool reset = true}) {
+  /// Time to read [text] and think. A child reads about 80 words a minute,
+  /// so a page-long passage needs far more than a sum does.
+  static int secondsFor(String text) =>
+      90 + (text.split(RegExp(r'\s+')).length * 0.75).round();
+
+  void startQuestionTimer({bool reset = true, String? question}) {
+    if (question != null) _timeLimit = secondsFor(question);
     _timer?.cancel();
     if (reset) {
       _secondsRemaining = maxTimePerQuestion;
@@ -152,8 +163,8 @@ class GameSessionController extends ChangeNotifier {
     // E.g. answered in 5 seconds of a 30s timer -> 25s remaining
     int timeBonus = 0;
     if (isCorrect) {
-      // 10 points per remaining second, capped
-      timeBonus = _secondsRemaining * 10;
+      // 10 points per remaining second, capped so long limits do not pay more
+      timeBonus = min(_secondsRemaining, 60) * 10;
       _lastTimeBonus = timeBonus;
     }
 

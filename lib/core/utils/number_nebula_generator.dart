@@ -60,7 +60,12 @@ class NumberNebulaQuestionGenerator {
         EnhancedQuestionGenerator.markAsUsed(q.id);
         questions.add(q);
       } else {
-        final question = _generateUniqueQuestion(skill, targetDiff, i);
+        var question = _generateUniqueQuestion(skill, targetDiff, i);
+        for (var tries = 0;
+            tries < 20 && questions.any((q) => q.question == question.question);
+            tries++) {
+          question = _generateUniqueQuestion(skill, targetDiff, i);
+        }
         EnhancedQuestionGenerator.markAsUsed(question.id);
         questions.add(question);
       }

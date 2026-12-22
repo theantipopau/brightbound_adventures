@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
+import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 import 'package:brightbound_adventures/ui/widgets/extruded_card.dart';
 
@@ -30,6 +31,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   String _selectedColor = '#E8C4A0';
   String _selectedOutfit = 'outfit_adventure';
   String _selectedAccessory = '';
+  int? _age;
   int _currentStep = 0;
   CharacterAnimation _previewAnimation = CharacterAnimation.idle;
   String? _hoveredColor;
@@ -308,6 +310,9 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     }
 
     try {
+      final levels = context.read<AdaptiveDifficultyService>();
+      await levels.setAge(_age!);
+      if (!mounted) return;
       await context.read<AvatarProvider>().createAvatar(
             name: _trimmedName,
             baseCharacter: _selectedCharacter,
@@ -347,10 +352,12 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   }
 
   void _nextStep() {
-    if (_currentStep == 0 && !_hasValidName) {
+    if (_currentStep == 0 && (!_hasValidName || _age == null)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter at least 2 letters first.'),
+        SnackBar(
+          content: Text(_hasValidName
+              ? 'Please pick your age first.'
+              : 'Please enter at least 2 letters first.'),
           backgroundColor: AppColors.textPrimary,
           behavior: SnackBarBehavior.floating,
         ),
@@ -967,7 +974,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             children: [
               SizedBox(height: isTinyScreen ? 4 : (isCompact ? 10 : 20)),
               // Animated character showcase - reduced size for tiny screens
-              if (showHeroes)
+              if (showHeroes && !isCompact)
                 SizedBox(
                   height: showcaseHeight,
                   child: AnimatedBuilder(
@@ -1015,7 +1022,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
               ),
               SizedBox(height: isTinyScreen ? 4 : (isCompact ? 8 : 12)),
               Text(
-                'Your learning journey begins here.\nFirst, tell us your name!',
+                'Your learning journey begins here.\nFirst, tell us about you!',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: AppColors.textSecondary,
                       height: 1.4,
@@ -1186,6 +1193,20 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                     ),
                   );
                 },
+              ),
+              SizedBox(height: isCompact ? 16 : 24),
+              Text(
+                'How old are you?',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              AgePicker(
+                age: _age,
+                onChanged: (age) => setState(() => _age = age),
               ),
               SizedBox(height: isCompact ? 16 : 24),
 
@@ -1667,8 +1688,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                       button: true,
                       selected: isSelected,
                       label:
-                          'Avatar color ${colors.indexOf(color) + 1} of ${colors.length}',
-                      hint: 'Use left and right arrows to change colors.',
+                          'Hero colour ${colors.indexOf(color) + 1} of ${colors.length}',
+                      hint: 'Use left and right arrows to change colours.',
                       child: Material(
                         color: Colors.transparent,
                         shape: const CircleBorder(),

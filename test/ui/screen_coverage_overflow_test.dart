@@ -191,12 +191,15 @@ void main() {
         child: MaterialApp(
           home: BossBattleScreen(
             zoneId: 'word_woods',
-            pick: (zone, {required difficultyFor}) => (
+            pick: (zone, levels) => (
+              id: 'q',
+              subject: 'language',
+              level: 1,
               question: 'Which is right?',
               options: const ['Yes', 'No'],
               correct: 0,
-              hint: null,
-              explanation: null,
+              hint: '',
+              explanation: 'Yes.',
             ),
           ),
         ),

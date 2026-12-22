@@ -1,215 +1,205 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
 
-/// Service to manage adaptive difficulty based on player performance
+export 'package:brightbound_adventures/core/naplan/question_bank.dart'
+    show BankQuestion;
+
+/// Chooses how hard questions are.
+///
+/// A child's age picks the NAPLAN year they start at. From there each subject
+/// (numeracy, language, reading) moves by itself: strong answers climb
+/// quickly, past the child's own year if they are ready, and a rough patch
+/// steps back down.
 class AdaptiveDifficultyService extends ChangeNotifier {
-  static const String _performanceKey = 'adaptive_difficulty_performance';
-  static const int _historyLength = 8; // Track recent answers per skill
-  static const int _minDifficulty = 1; // Level 1 = simplest support
-  static const int _maxDifficulty = 5; // Level 5 = hardest
-  static const int _startingDifficulty = 3; // Level 3 = balanced first run
+  static const _key = 'naplan_levels';
 
-  // Map of skillId -> list of recent correct/incorrect (true/false)
-  final Map<String, List<bool>> _performanceHistory = {};
+  /// Used until an age is given.
+  static const defaultAge = 8;
 
-  // Map of skillId -> current difficulty level (1-5)
-  final Map<String, int> _skillDifficulty = {};
+  /// Right answers in a row that earn the next level. The first two climbs
+  /// need fewer, so an advanced child is not stuck on easy work.
+  static const _streakToRise = 5;
+  static const _placementStreak = 3;
 
+  int? _age;
+  final Map<String, int> _levels = {};
+  final Map<String, List<bool>> _recent = {};
+  final Map<String, int> _changes = {};
+  final Set<String> _sessions = {};
+  SeenQuestions _seen = SeenQuestions();
   bool _initialized = false;
 
   bool get initialized => _initialized;
 
-  /// Initialize the service and load performance history
+  /// Null until the player has said how old they are.
+  int? get age => _age;
+
   Future<void> initialize() async {
     if (_initialized) return;
-
     try {
       final prefs = await SharedPreferences.getInstance();
-      final historyJson = prefs.getString(_performanceKey);
-
-      if (historyJson != null) {
-        final data = json.decode(historyJson) as Map<String, dynamic>;
-
-        // Load performance history
-        final history = data['history'] as Map<String, dynamic>? ?? {};
-        for (final entry in history.entries) {
-          _performanceHistory[entry.key] = List<bool>.from(entry.value as List);
-        }
-
-        // Load difficulty levels
-        final difficulty = data['difficulty'] as Map<String, dynamic>? ?? {};
-        for (final entry in difficulty.entries) {
-          _skillDifficulty[entry.key] = entry.value as int;
-        }
+      final saved = prefs.getString(_key);
+      if (saved != null) {
+        final data = json.decode(saved) as Map<String, dynamic>;
+        _age = data['age'] as int?;
+        (data['levels'] as Map<String, dynamic>).forEach((subject, level) {
+          if (subjects.contains(subject)) {
+            _levels[subject] = (level as int).clamp(1, maxLevel);
+          }
+        });
+        (data['recent'] as Map<String, dynamic>).forEach((subject, answers) {
+          _recent[subject] = List<bool>.from(answers as List);
+        });
+        (data['changes'] as Map<String, dynamic>).forEach((subject, n) {
+          _changes[subject] = n as int;
+        });
+        _seen = SeenQuestions(List<int>.from(data['seen'] as List));
       }
     } catch (e) {
-      debugPrint('Error loading adaptive difficulty: $e');
+      debugPrint('Error loading question levels: $e');
     }
-
     _initialized = true;
     notifyListeners();
   }
 
-  /// Get the current difficulty level for a skill (1-5)
-  int getDifficultyForSkill(String skillId) {
-    return _skillDifficulty[skillId] ?? _startingDifficulty;
+  /// Sets the age and starts every subject at that age's NAPLAN year.
+  Future<void> setAge(int age) async {
+    if (age == _age) return;
+    _age = age;
+    _levels.clear();
+    _recent.clear();
+    _changes.clear();
+    notifyListeners();
+    await _save();
   }
 
-  /// Record an answer and potentially adjust difficulty
-  Future<void> recordAnswer({
+  int levelOf(String subject) =>
+      _levels[subject] ?? startLevelFor(_age ?? defaultAge);
+
+  /// True once a subject has climbed past the year for the child's age.
+  bool isAheadOfAge(String subject) =>
+      yearOf(levelOf(subject)) > yearOf(startLevelFor(_age ?? defaultAge));
+
+  int getDifficultyForSkill(String skillId) => levelOf(subjectOfSkill(skillId));
+
+  /// 'Year 5' for the quest badge. Null for skills NAPLAN has no test for.
+  String? naplanLabelFor(String skillId) =>
+      const [null, 'facts'].contains(skillTopics[skillId]?.first)
+          ? null
+          : 'Year ${yearOf(getDifficultyForSkill(skillId))}';
+
+  /// The quest briefing's 1-5 challenge rating.
+  int challengeFor(String skillId) =>
+      getDifficultyForSkill(skillId).isEven ? 4 : 3;
+
+  /// Movement games follow age only: spelling well does not make a child
+  /// quicker at tapping.
+  int get movementLevel => startLevelFor(_age ?? defaultAge);
+
+  /// Deals questions at the child's level that they have not met lately.
+  List<BankQuestion> questionsFor(
+    String skillId, {
+    int count = 10,
+    bool singles = false,
+    Random? random,
+  }) {
+    final dealt = drawQuestions(
+      skillId,
+      levelOf: levelOf,
+      count: count,
+      singles: singles,
+      seen: _seen,
+      random: random,
+    );
+    _save();
+    return dealt;
+  }
+
+  /// Records one answer. Returns how the subject's level moved: 1, 0 or -1.
+  Future<int> recordAnswer({
     required String skillId,
     required bool wasCorrect,
+    String? subject,
   }) async {
-    // Add to history
-    if (!_performanceHistory.containsKey(skillId)) {
-      _performanceHistory[skillId] = [];
-    }
-
-    _performanceHistory[skillId]!.add(wasCorrect);
-
-    // Keep only last N answers
-    if (_performanceHistory[skillId]!.length > _historyLength) {
-      _performanceHistory[skillId]!.removeAt(0);
-    }
-
-    // Adjust difficulty based on recent performance
-    await _adjustDifficulty(skillId);
-
-    // Persist changes
-    await _saveToStorage();
+    final moved = _record(subject ?? subjectOfSkill(skillId), wasCorrect);
     notifyListeners();
+    await _save();
+    return moved;
   }
 
-  /// Adjust difficulty based on recent performance
-  Future<void> _adjustDifficulty(String skillId) async {
-    final history = _performanceHistory[skillId];
-    if (history == null || history.length < 4) {
-      return; // Need enough evidence to avoid jumpy adjustments
+  /// Records a finished quest from its score. Calling it again for the same
+  /// [sessionId] does nothing, so a reward retry cannot count twice.
+  Future<int> recordSession({
+    required String sessionId,
+    required String skillId,
+    required int correct,
+    required int total,
+  }) async {
+    // Movement games score hits, which say nothing about NAPLAN skills.
+    if (!skillTopics.containsKey(skillId) || total <= 0) return 0;
+    if (!_sessions.add(sessionId)) return 0;
+    final subject = subjectOfSkill(skillId);
+    final score = correct / total;
+    final before = levelOf(subject);
+    if (total >= 4 && score >= 0.8) {
+      _move(subject, 1);
+      // A perfect first quest means the starting year was too easy.
+      if (score == 1 && _changes[subject]! <= 2) _move(subject, 1);
+    } else if (total >= 4 && score < 0.4) {
+      _move(subject, -1);
     }
-
-    final currentDifficulty = getDifficultyForSkill(skillId);
-    final recentCorrect = history.where((correct) => correct).length;
-    final totalRecent = history.length;
-    final accuracy = recentCorrect / totalRecent;
-
-    final lastFour =
-        history.length >= 4 ? history.sublist(history.length - 4) : history;
-    final fourInARow = lastFour.length == 4 && lastFour.every((c) => c);
-    final lastThree =
-        history.length >= 3 ? history.sublist(history.length - 3) : history;
-    final threeWrongInRow = lastThree.length == 3 && lastThree.every((c) => !c);
-
-    int newDifficulty = currentDifficulty;
-
-    // Increase difficulty if:
-    // - 4 correct in a row, OR
-    // - Accuracy >= 85% over a fuller recent window
-    if (fourInARow ||
-        (totalRecent >= 6 &&
-            accuracy >= 0.85 &&
-            currentDifficulty < _maxDifficulty)) {
-      newDifficulty =
-          (currentDifficulty + 1).clamp(_minDifficulty, _maxDifficulty);
-      if (newDifficulty != currentDifficulty) {
-        debugPrint(
-            '📈 Increasing difficulty for $skillId: $currentDifficulty → $newDifficulty');
-      }
-    }
-    // Decrease difficulty if:
-    // - 3 wrong in a row, OR
-    // - Accuracy < 45% over a fuller recent window
-    else if (threeWrongInRow ||
-        (totalRecent >= 5 &&
-            accuracy < 0.45 &&
-            currentDifficulty > _minDifficulty)) {
-      newDifficulty =
-          (currentDifficulty - 1).clamp(_minDifficulty, _maxDifficulty);
-      if (newDifficulty != currentDifficulty) {
-        debugPrint(
-            '📉 Decreasing difficulty for $skillId: $currentDifficulty → $newDifficulty');
-      }
-    }
-
-    _skillDifficulty[skillId] = newDifficulty;
-  }
-
-  /// Get recent performance for a skill
-  List<bool> getRecentPerformance(String skillId) {
-    return List.from(_performanceHistory[skillId] ?? []);
-  }
-
-  /// Get accuracy for recent performance (0.0 to 1.0)
-  double getRecentAccuracy(String skillId) {
-    final history = _performanceHistory[skillId];
-    if (history == null || history.isEmpty) return 0.0;
-
-    final correct = history.where((c) => c).length;
-    return correct / history.length;
-  }
-
-  /// Get a difficulty recommendation message for UI
-  String getDifficultyMessage(String skillId) {
-    final difficulty = getDifficultyForSkill(skillId);
-    final accuracy = getRecentAccuracy(skillId);
-    final history = _performanceHistory[skillId];
-
-    if (history == null || history.isEmpty) {
-      return 'Starting at level $difficulty';
-    }
-
-    if (accuracy >= 0.8) {
-      return 'Great work! Level $difficulty';
-    } else if (accuracy >= 0.6) {
-      return 'Keep practicing! Level $difficulty';
-    } else {
-      return 'You can do it! Level $difficulty';
-    }
-  }
-
-  /// Reset difficulty for a skill (useful for retry)
-  Future<void> resetSkillDifficulty(String skillId) async {
-    _skillDifficulty[skillId] = _startingDifficulty;
-    _performanceHistory[skillId]?.clear();
-    await _saveToStorage();
     notifyListeners();
+    await _save();
+    return (levelOf(subject) - before).sign;
   }
 
-  /// Reset all difficulties
-  Future<void> resetAll() async {
-    _skillDifficulty.clear();
-    _performanceHistory.clear();
-    await _saveToStorage();
-    notifyListeners();
+  int _record(String subject, bool wasCorrect) {
+    final recent = _recent.putIfAbsent(subject, () => [])..add(wasCorrect);
+    if (recent.length > 8) recent.removeAt(0);
+    final need =
+        (_changes[subject] ?? 0) < 2 ? _placementStreak : _streakToRise;
+    bool lastAre(int n, bool value) =>
+        recent.length >= n &&
+        recent.sublist(recent.length - n).every((a) => a == value);
+    final right = recent.where((a) => a).length;
+    if (lastAre(need, true) || (recent.length == 8 && right >= 7)) {
+      return _move(subject, 1);
+    }
+    if (lastAre(3, false) || (recent.length >= 6 && right <= 2)) {
+      return _move(subject, -1);
+    }
+    return 0;
   }
 
-  /// Save to SharedPreferences
-  Future<void> _saveToStorage() async {
+  int _move(String subject, int by) {
+    final from = levelOf(subject);
+    final to = (from + by).clamp(1, maxLevel);
+    _levels[subject] = to;
+    _changes[subject] = (_changes[subject] ?? 0) + 1;
+    // Old answers were about easier or harder questions, so start afresh.
+    _recent[subject] = [];
+    return to - from;
+  }
+
+  Future<void> _save() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final data = {
-        'history': _performanceHistory,
-        'difficulty': _skillDifficulty,
-      };
-      await prefs.setString(_performanceKey, json.encode(data));
+      await prefs.setString(
+        _key,
+        json.encode({
+          'age': _age,
+          'levels': _levels,
+          'recent': _recent,
+          'changes': _changes,
+          'seen': _seen.keys,
+        }),
+      );
     } catch (e) {
-      debugPrint('Error saving adaptive difficulty: $e');
+      debugPrint('Error saving question levels: $e');
     }
-  }
-
-  /// Get statistics for debugging/display
-  Map<String, dynamic> getStats() {
-    return {
-      'totalSkills': _skillDifficulty.length,
-      'normalDifficulty3': _skillDifficulty.values.where((d) => d == 3).length,
-      'harderDifficulty4': _skillDifficulty.values.where((d) => d == 4).length,
-      'hardestDifficulty5': _skillDifficulty.values.where((d) => d == 5).length,
-      'averageAccuracy': _performanceHistory.isEmpty
-          ? 0.0
-          : _performanceHistory.values
-                  .map((h) => h.where((c) => c).length / h.length)
-                  .reduce((a, b) => a + b) /
-              _performanceHistory.length,
-    };
   }
 }

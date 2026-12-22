@@ -234,7 +234,7 @@ class _LogicResultsScreenState extends State<LogicResultsScreen>
     if (_percentage >= 0.4) {
       return 'Good effort! Every step gets you closer!';
     }
-    return 'The mountain awaits! Keep practicing your logic skills!';
+    return 'The mountain awaits! Keep practising your logic skills!';
   }
 
   @override

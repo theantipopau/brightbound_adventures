@@ -42,7 +42,13 @@ class SkillProvider extends ChangeNotifier {
       final existingSkills = await _storageService.getAllSkills();
       if (existingSkills.isNotEmpty) {
         for (final skill in existingSkills) {
-          _skills[skill.id] = skill;
+          // Progress is the child's; names and descriptions are ours, so
+          // saves from older versions pick up new wording.
+          final current = SkillDatabase.getSkillById(skill.id);
+          _skills[skill.id] = skill.copyWith(
+            name: current?.name,
+            description: current?.description,
+          );
         }
       } else {
         // First time - seed with all skills from database

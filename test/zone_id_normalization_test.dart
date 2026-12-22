@@ -25,7 +25,7 @@ void main() {
       expect(kebabIds, isNotEmpty);
     });
 
-    test('Math Facts remains a focused subset of Number Nebula', () {
+    test('Maths Facts remains a focused subset of Number Nebula', () {
       final numberIds = SkillDatabase.getZoneSkills('number_nebula')
           .map((skill) => skill.id)
           .toSet();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../themes/index.dart';
+import '../widgets/age_picker.dart';
 import '../../core/services/index.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -23,7 +24,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _reduceMotion = false;
   bool _highContrast = false;
   bool _largeText = false;
-  double _difficulty = 1.0; // 0 = Easy, 1 = Normal, 2 = Hard
 
   @override
   void initState() {
@@ -55,7 +55,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _reduceMotion = visualAccessibility.reduceMotion;
         _highContrast = visualAccessibility.highContrast;
         _largeText = visualAccessibility.largeText;
-        _difficulty = prefs.getDouble('difficulty') ?? 1.0;
       });
     } catch (e) {
       debugPrint('Error loading settings: $e');
@@ -236,7 +235,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       QuizPreferencesService.autoReadQuestionsKey, value);
                 },
               ),
-              _buildDifficultySlider(),
+              _buildAgeTile(),
             ],
           ),
 
@@ -350,66 +349,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildDifficultySlider() {
+  Widget _buildAgeTile() {
+    final levels = context.watch<AdaptiveDifficultyService>();
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Difficulty Level',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
+          Text('Player age', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Sets the school year questions start at. They then get harder or '
+            'easier to suit the player. Changing the age starts this again.',
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Text('Easy'),
-              Expanded(
-                child: Slider(
-                  value: _difficulty,
-                  min: 0,
-                  max: 2,
-                  divisions: 2,
-                  activeColor: AppColors.primary,
-                  onChanged: (value) {
-                    setState(() => _difficulty = value);
-                  },
-                  onChangeEnd: (value) {
-                    _saveSetting('difficulty', value);
-                  },
-                ),
-              ),
-              const Text('Hard'),
-            ],
-          ),
-          Center(
-            child: Text(
-              _getDifficultyLabel(_difficulty),
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: _getDifficultyColor(_difficulty),
-              ),
-            ),
-          ),
+          const SizedBox(height: 12),
+          AgePicker(age: levels.age, onChanged: levels.setAge),
         ],
       ),
     );
-  }
-
-  String _getDifficultyLabel(double value) {
-    if (value < 0.5) return 'Easy Mode';
-    if (value < 1.5) return 'Normal Mode';
-    return 'Challenge Mode';
-  }
-
-  Color _getDifficultyColor(double value) {
-    if (value < 0.5) return Colors.green;
-    if (value < 1.5) return Colors.orange;
-    return Colors.red;
   }
 
   Widget _buildInfoTile({

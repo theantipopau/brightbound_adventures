@@ -212,7 +212,7 @@ class _StoryResultsScreenState extends State<StoryResultsScreen>
     if (_percentage >= 1.0) return '✨ Story Master! ✨';
     if (_percentage >= 0.7) return '📖 Great Storyteller!';
     if (_percentage >= 0.4) return '📚 Good Effort!';
-    return '💪 Keep Practicing!';
+    return '💪 Keep Practising!';
   }
 
   String get _messageText {

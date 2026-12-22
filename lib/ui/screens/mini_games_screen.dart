@@ -728,7 +728,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       case 'speed_round':
         return '⏱️ Speed Math';
       case 'color_splash':
-        return '🎨 Color Match';
+        return '🎨 Colour Match';
       default:
         return 'Mini Game';
     }
@@ -955,9 +955,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       case 'memory_match':
         return 'Find all the matching pairs!\n\nTap cards to flip them and remember their positions.';
       case 'speed_round':
-        return 'Solve math problems quickly!\n\nChoose the correct answer before time runs out.';
+        return 'Solve maths problems quickly!\n\nChoose the correct answer before time runs out.';
       case 'color_splash':
-        return 'Match the COLOR of the word,\nnot the word itself!\n\nPay close attention!';
+        return 'Match the COLOUR of the word,\nnot the word itself!\n\nPay close attention!';
       default:
         return '';
     }
@@ -1177,7 +1177,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Text(
-            'What COLOR is this word?',
+            'What COLOUR is this word?',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
@@ -1347,7 +1347,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (score >= 200) return '⭐⭐⭐ Amazing!';
     if (score >= 150) return '⭐⭐ Great job!';
     if (score >= 100) return '⭐ Good work!';
-    return 'Keep practicing!';
+    return 'Keep practising!';
   }
 
   void _showExitDialog() {

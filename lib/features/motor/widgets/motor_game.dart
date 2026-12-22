@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'dart:math' as math;
 import 'dart:async';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
-import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
-import 'package:brightbound_adventures/ui/widgets/difficulty_indicator.dart';
 import '../models/motor_game.dart';
 
 /// Interactive motor skills game with tap/drag gameplay
@@ -464,21 +461,6 @@ class _MotorGameState extends State<MotorGame> with TickerProviderStateMixin {
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
-                  ),
-                  // Difficulty indicator
-                  Consumer<AdaptiveDifficultyService>(
-                    builder: (context, difficultySvc, _) {
-                      final difficulty =
-                          difficultySvc.getDifficultyForSkill('motor');
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: DifficultyIndicator(
-                          difficulty: difficulty,
-                          color: Colors.white,
-                          compact: true,
-                        ),
-                      );
-                    },
                   ),
                   Text(
                     'Round $_currentRound of ${widget.config.rounds}',

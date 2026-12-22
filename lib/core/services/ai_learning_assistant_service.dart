@@ -51,7 +51,7 @@ class AiLearningAssistantService extends ChangeNotifier {
     int? age,
   }) async {
     if (!_enabled) {
-      return 'Great effort! Keep practicing to build your skills.';
+      return 'Great effort! Keep practising to build your skills.';
     }
 
     if (_cloudMode) {

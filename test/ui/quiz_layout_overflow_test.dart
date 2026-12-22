@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/core/services/haptic_service.dart';
@@ -176,7 +177,62 @@ void main() {
     type: StoryQuestionType.multipleChoice,
   );
 
+  // The longest reading text in the bank, as a quest would show it.
+  final passage = [
+    for (var level = 1; level <= 8; level++)
+      for (final set in readingSets(level)) ...set,
+  ].reduce((a, b) => a.text.length >= b.text.length ? a : b);
+
   for (final (label, size, scale) in viewports) {
+    testWidgets('a full reading passage fits — $label', (tester) async {
+      await _probe(
+        tester,
+        MultipleChoiceGame(
+          questions: [
+            LiteracyQuestion(
+              id: 'probe_passage',
+              skillId: 'skill_main_idea',
+              question: passage.text,
+              options: [passage.right, ...passage.wrong],
+              correctIndex: 0,
+              hint: 'Go back to the text.',
+              explanation: passage.why,
+              difficulty: 8,
+            ),
+          ],
+          skillName: 'Main Idea',
+          naplanLabel: 'Year 9',
+        ),
+        size: size,
+        scale: scale,
+        answerTapText: passage.right,
+      );
+    });
+
+    testWidgets('a full reading passage fits a story quest — $label',
+        (tester) async {
+      await _probe(
+        tester,
+        StoryGame(
+          questions: [
+            StoryQuestion(
+              id: 'probe_passage',
+              skillId: 'skill_plot_structure',
+              question: passage.text,
+              options: [passage.right, ...passage.wrong],
+              correctIndex: 0,
+            ),
+          ],
+          skillName: 'Plot Clues',
+          onComplete: () {},
+          onFinish: (correct, total, hints) {},
+        ),
+        size: size,
+        scale: scale,
+        answerTapText: passage.right,
+      );
+    });
+
     testWidgets('literacy quiz has no overflow — $label', (tester) async {
       await _probe(
         tester,

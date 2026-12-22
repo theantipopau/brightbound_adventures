@@ -17,8 +17,8 @@ class SkillDatabase {
     // Introduction to reading
     Skill(
       id: 'skill_letter_recognition',
-      name: 'Letter Recognition',
-      description: 'Identify uppercase and lowercase letters',
+      name: 'Spelling Spotter',
+      description: 'Find the word that is spelt wrong',
       strand: Constants.strandLiteracy,
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -27,8 +27,8 @@ class SkillDatabase {
     // Phonics
     Skill(
       id: 'skill_phoneme_awareness',
-      name: 'Phoneme Awareness',
-      description: 'Identify individual sounds in words',
+      name: 'Sounds and Spelling',
+      description: 'Match the sounds in a word to its letters',
       strand: Constants.strandLiteracy,
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -36,8 +36,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_blending_sounds',
-      name: 'Blending Sounds',
-      description: 'Combine sounds to form words',
+      name: 'Word Builder',
+      description: 'Spell words and learn what they mean',
       strand: Constants.strandLiteracy,
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -46,8 +46,8 @@ class SkillDatabase {
     // NAPLAN high-risk areas
     Skill(
       id: 'skill_homophones',
-      name: 'Homophones',
-      description: 'Words that sound the same but mean different things',
+      name: 'Word Choice',
+      description: 'Choose the word that fits, then spell it right',
       strand: Constants.strandLiteracy,
       naplanArea: 'homophones',
       state: SkillState.introduced,
@@ -56,8 +56,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_silent_letters',
-      name: 'Silent Letters',
-      description: 'Letters that are not pronounced in words',
+      name: 'Tricky Words',
+      description: 'Spell words that do not look how they sound',
       strand: Constants.strandLiteracy,
       naplanArea: 'silent_letters',
       state: SkillState.introduced,
@@ -66,8 +66,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_apostrophes',
-      name: 'Apostrophes',
-      description: 'Using apostrophes for contractions and possession',
+      name: 'Apostrophes and More',
+      description: 'Put punctuation marks in the right place',
       strand: Constants.strandLiteracy,
       naplanArea: 'apostrophes',
       state: SkillState.introduced,
@@ -77,8 +77,8 @@ class SkillDatabase {
     // Comprehension
     Skill(
       id: 'skill_inference',
-      name: 'Inference',
-      description: 'Make predictions using clues from the text',
+      name: 'Reading Clues',
+      description: 'Read a text and work out what it does not say',
       strand: Constants.strandLiteracy,
       naplanArea: 'inference',
       lastPracticed: DateTime.now(),
@@ -87,7 +87,7 @@ class SkillDatabase {
     Skill(
       id: 'skill_main_idea',
       name: 'Main Idea',
-      description: 'Identify the central point of a text',
+      description: 'Read a text and find what matters most',
       strand: Constants.strandLiteracy,
       naplanArea: 'main_idea',
       lastPracticed: DateTime.now(),
@@ -95,8 +95,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_vocabulary_context',
-      name: 'Vocabulary in Context',
-      description: 'Use context clues to understand new words',
+      name: 'Word Meanings',
+      description: 'Work out what words mean',
       strand: Constants.strandLiteracy,
       lastPracticed: DateTime.now(),
       difficulty: 2,
@@ -104,8 +104,8 @@ class SkillDatabase {
     // Grammar
     Skill(
       id: 'skill_comma_usage',
-      name: 'Comma Usage',
-      description: 'Use commas correctly in sentences',
+      name: 'Commas and More',
+      description: 'Use punctuation to make sentences clear',
       strand: Constants.strandLiteracy,
       naplanArea: 'commas',
       lastPracticed: DateTime.now(),
@@ -113,8 +113,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_verb_tense',
-      name: 'Verb Tense Consistency',
-      description: 'Keep verbs in the same tense throughout writing',
+      name: 'Grammar Power',
+      description: 'Choose the words that make a sentence work',
       strand: Constants.strandLiteracy,
       naplanArea: 'verb_tense',
       lastPracticed: DateTime.now(),
@@ -122,8 +122,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_pronoun_reference',
-      name: 'Pronoun Reference',
-      description: 'Understand what pronouns refer to in text',
+      name: 'Words in Teams',
+      description: 'Make the words in a sentence agree',
       strand: Constants.strandLiteracy,
       naplanArea: 'pronoun_reference',
       lastPracticed: DateTime.now(),
@@ -132,16 +132,16 @@ class SkillDatabase {
     // Writing
     Skill(
       id: 'skill_sentence_formation',
-      name: 'Sentence Formation',
-      description: 'Write complete, clear sentences',
+      name: 'Sentence Building',
+      description: 'Build clear, complete sentences',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 2,
     ),
     Skill(
       id: 'skill_story_structure',
-      name: 'Story Structure',
-      description: 'Organize writing with beginning, middle, and end',
+      name: 'How Stories Work',
+      description: 'Read stories and see how they fit together',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 2,
@@ -153,8 +153,8 @@ class SkillDatabase {
     // Early numeracy
     Skill(
       id: 'skill_number_recognition',
-      name: 'Number Recognition',
-      description: 'Identify numbers 0-10',
+      name: 'Numbers',
+      description: 'Read, compare and order numbers',
       strand: Constants.strandNumeracy,
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -162,8 +162,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_counting',
-      name: 'Counting',
-      description: 'Count objects and numbers in sequence',
+      name: 'Counting and Number Facts',
+      description: 'Count in steps and spot special numbers',
       strand: Constants.strandNumeracy,
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -173,7 +173,7 @@ class SkillDatabase {
     Skill(
       id: 'skill_addition',
       name: 'Addition',
-      description: 'Add numbers together',
+      description: 'Add numbers in sums and stories',
       strand: Constants.strandNumeracy,
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -182,7 +182,7 @@ class SkillDatabase {
     Skill(
       id: 'skill_subtraction',
       name: 'Subtraction',
-      description: 'Subtract numbers',
+      description: 'Take away and find the difference',
       strand: Constants.strandNumeracy,
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -191,7 +191,7 @@ class SkillDatabase {
     Skill(
       id: 'skill_multiplication',
       name: 'Multiplication',
-      description: 'Multiply numbers using groups',
+      description: 'Multiply numbers using equal groups',
       strand: Constants.strandNumeracy,
       lastPracticed: DateTime.now(),
       difficulty: 3,
@@ -199,7 +199,7 @@ class SkillDatabase {
     Skill(
       id: 'skill_division',
       name: 'Division',
-      description: 'Divide numbers into groups',
+      description: 'Share numbers into equal groups',
       strand: Constants.strandNumeracy,
       lastPracticed: DateTime.now(),
       difficulty: 3,
@@ -216,8 +216,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_fractions',
-      name: 'Fractions of Quantities',
-      description: 'Find fractions of amounts (1/2, 1/4, etc)',
+      name: 'Fractions and Decimals',
+      description: 'Work with parts of a whole',
       strand: Constants.strandNumeracy,
       naplanArea: 'fractions',
       lastPracticed: DateTime.now(),
@@ -225,8 +225,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_multi_step',
-      name: 'Multi-Step Word Problems',
-      description: 'Solve problems requiring multiple operations',
+      name: 'Word Problems',
+      description: 'Solve problems that take more than one step',
       strand: Constants.strandNumeracy,
       naplanArea: 'multi_step_problems',
       lastPracticed: DateTime.now(),
@@ -234,8 +234,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_time_elapsed',
-      name: 'Time Elapsed',
-      description: 'Calculate time differences',
+      name: 'Time',
+      description: 'Read clocks, timetables and calendars',
       strand: Constants.strandNumeracy,
       naplanArea: 'time_elapsed',
       lastPracticed: DateTime.now(),
@@ -243,8 +243,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_measurement',
-      name: 'Measurement Conversions',
-      description: 'Convert between units (cm to m, kg to g, etc)',
+      name: 'Measurement',
+      description: 'Measure length, area, mass and capacity',
       strand: Constants.strandNumeracy,
       naplanArea: 'measurements',
       lastPracticed: DateTime.now(),
@@ -252,8 +252,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_data_interpretation',
-      name: 'Data Interpretation',
-      description: 'Read and understand charts, graphs, tables',
+      name: 'Graphs and Data',
+      description: 'Read graphs and tables',
       strand: Constants.strandNumeracy,
       naplanArea: 'data_interpretation',
       lastPracticed: DateTime.now(),
@@ -262,7 +262,7 @@ class SkillDatabase {
     Skill(
       id: 'skill_patterns',
       name: 'Pattern Rules',
-      description: 'Identify and extend number patterns',
+      description: 'Find the rule and use it',
       strand: Constants.strandNumeracy,
       naplanArea: 'pattern_rules',
       lastPracticed: DateTime.now(),
@@ -274,64 +274,64 @@ class SkillDatabase {
   static final List<Skill> storyspringsSkills = [
     Skill(
       id: 'skill_story_sequencing',
-      name: 'Story Sequencing',
-      description: 'Put events in the correct order',
+      name: 'Story Order',
+      description: 'Read stories and follow what happens',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 1,
     ),
     Skill(
       id: 'skill_emotion_recognition',
-      name: 'Emotion Recognition',
-      description: 'Identify emotions in stories and images',
+      name: 'Feelings in Stories',
+      description: 'Work out how characters feel, and why',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 1,
     ),
     Skill(
       id: 'skill_dialogue_creation',
-      name: 'Dialogue Creation',
-      description: 'Write conversations between characters',
+      name: 'Speech and Sentences',
+      description: 'Set out what characters say',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 2,
     ),
     Skill(
       id: 'skill_character_development',
-      name: 'Character Development',
-      description: 'Create characters with traits and motivations',
+      name: 'Character Clues',
+      description: 'Learn about characters from what they do',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 3,
     ),
     Skill(
       id: 'skill_plot_structure',
-      name: 'Plot Structure',
-      description: 'Understand beginning, middle, conflict, resolution',
+      name: 'Plot Clues',
+      description: 'See how the parts of a story connect',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 3,
     ),
     Skill(
       id: 'skill_descriptive_language',
-      name: 'Descriptive Language',
-      description: 'Use adjectives and vivid words in writing',
+      name: 'Powerful Words',
+      description: 'Choose words that paint a picture',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 2,
     ),
     Skill(
       id: 'skill_dialogue_punctuation',
-      name: 'Dialogue Punctuation',
-      description: 'Use correct punctuation in conversations',
+      name: 'Speech Marks and More',
+      description: 'Punctuate sentences and speech',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 2,
     ),
     Skill(
       id: 'skill_voice_recording',
-      name: 'Voice Recording & Playback',
-      description: 'Record and listen to your own narration',
+      name: 'Read and Understand',
+      description: 'Read a text, then answer questions about it',
       strand: Constants.strandCommunication,
       lastPracticed: DateTime.now(),
       difficulty: 1,
@@ -342,24 +342,24 @@ class SkillDatabase {
   static final List<Skill> puzzlepeaksSkills = [
     Skill(
       id: 'skill_spatial_reasoning',
-      name: 'Spatial Reasoning',
-      description: 'Visualize and rotate objects mentally',
+      name: 'Shapes and Space',
+      description: 'Picture shapes, angles and positions',
       strand: Constants.strandLogic,
       lastPracticed: DateTime.now(),
       difficulty: 1,
     ),
     Skill(
       id: 'skill_pattern_recognition',
-      name: 'Pattern Recognition',
-      description: 'Identify and complete patterns',
+      name: 'Pattern Power',
+      description: 'Find and finish patterns',
       strand: Constants.strandLogic,
       lastPracticed: DateTime.now(),
       difficulty: 2,
     ),
     Skill(
       id: 'skill_logic_puzzles',
-      name: 'Logic Puzzles',
-      description: 'Solve reasoning puzzles using deduction',
+      name: 'Chance and Patterns',
+      description: 'Work out what is likely and what comes next',
       strand: Constants.strandLogic,
       lastPracticed: DateTime.now(),
       difficulty: 3,
@@ -374,16 +374,16 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_shape_matching',
-      name: 'Shape Matching',
-      description: 'Match shapes and objects',
+      name: 'Shapes and Angles',
+      description: 'Know shapes by their sides and corners',
       strand: Constants.strandLogic,
       lastPracticed: DateTime.now(),
       difficulty: 1,
     ),
     Skill(
       id: 'skill_sequence_logic',
-      name: 'Sequence Logic',
-      description: 'Find the logical order of events or items',
+      name: 'Number Sequences',
+      description: 'Find what comes next, and why',
       strand: Constants.strandLogic,
       lastPracticed: DateTime.now(),
       difficulty: 2,
@@ -519,8 +519,8 @@ class SkillDatabase {
   static final List<Skill> creativeCornerSkills = [
     Skill(
       id: 'skill_visual_arts',
-      name: 'Colours & Shapes',
-      description: 'Explore primary colours, colour mixing, and basic shapes',
+      name: 'Colourful Words',
+      description: 'Find the word that paints the best picture',
       strand: 'arts',
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -528,8 +528,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_music',
-      name: 'Rhythm & Music',
-      description: 'Discover beats, rhythm patterns, and musical instruments',
+      name: 'Word Music',
+      description: 'Hear the sounds in words and spell them',
       strand: 'arts',
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -537,8 +537,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_art_elements',
-      name: 'Elements of Art',
-      description: 'Learn about line, texture, form, and the language of art',
+      name: 'Sentence Craft',
+      description: 'Shape sentences like an artist',
       strand: 'arts',
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -546,8 +546,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_creative_expression',
-      name: 'Creative Expression',
-      description: 'Similes, metaphors, and imaginative writing techniques',
+      name: 'Creative Words',
+      description: 'Explore words, sayings and stories',
       strand: 'arts',
       state: SkillState.introduced,
       lastPracticed: DateTime.now(),
@@ -555,8 +555,8 @@ class SkillDatabase {
     ),
     Skill(
       id: 'skill_famous_artists',
-      name: 'Famous Artists',
-      description: 'Explore iconic artworks and the artists who made them',
+      name: 'Reading Gallery',
+      description: 'Read about people, places and ideas',
       strand: 'arts',
       lastPracticed: DateTime.now(),
       difficulty: 3,
@@ -590,7 +590,7 @@ class SkillDatabase {
       case 'number_nebula':
         return '🌌 Number Nebula';
       case 'math_facts':
-        return '⚡ Math Facts';
+        return '⚡ Maths Facts';
       case 'story_springs':
         return '📖 Story Springs';
       case 'science_explorers':
@@ -612,7 +612,7 @@ class SkillDatabase {
       case 'word_woods':
         return 'Explore literacy, reading, and communication skills';
       case 'number_nebula':
-        return 'Master numeracy, math, and problem solving';
+        return 'Master numeracy, maths, and problem solving';
       case 'math_facts':
         return 'Speed rounds, combos, and fact mastery';
       case 'story_springs':

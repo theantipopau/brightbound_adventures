@@ -6,6 +6,7 @@ import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 import 'package:brightbound_adventures/ui/widgets/loading_screen.dart';
+import 'package:brightbound_adventures/ui/widgets/question_text.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,10 +22,8 @@ class BossBattleScreen extends StatefulWidget {
   final String zoneId;
 
   /// Tests pass known questions here.
-  final WorldQuestion? Function(
-    String zoneId, {
-    required int Function(String skillId) difficultyFor,
-  }) pick;
+  final BankQuestion Function(String zoneId, AdaptiveDifficultyService levels)
+      pick;
 
   static const _beatenKey = 'beaten_bosses';
 
@@ -40,8 +39,7 @@ class _BossBattleScreenState extends State<BossBattleScreen> {
   late final String _zone = widget.zoneId.replaceAll('_', '-');
   late final ZoneBoss _boss = bossForZone(_zone);
   late BossFight _fight = _newFight();
-  final _asked = <String>{};
-  WorldQuestion? _question; // null on the intro and result pages
+  BankQuestion? _question; // null on the intro and result pages
   int? _chosen;
   String? _prize;
   final _continue = GlobalKey();
@@ -50,7 +48,6 @@ class _BossBattleScreenState extends State<BossBattleScreen> {
       BossFight(level: context.read<AvatarProvider>().avatar?.level ?? 1);
 
   void _start() {
-    _asked.clear();
     setState(() {
       _fight = _newFight();
       _prize = null;
@@ -65,28 +62,21 @@ class _BossBattleScreenState extends State<BossBattleScreen> {
       return;
     }
     final adaptive = context.read<AdaptiveDifficultyService>();
-    WorldQuestion? picked;
-    // Prefer a new question; a small bank may have to repeat one.
-    for (var i = 0; i < 40; i++) {
-      final q = widget.pick(
-        _zone,
-        difficultyFor: adaptive.getDifficultyForSkill,
-      );
-      if (q == null) continue;
-      picked = q;
-      if (!_asked.contains(q.question)) break;
-    }
-    picked ??= pickWorldQuestion('number-nebula', difficultyFor: (_) => 1);
     setState(() {
-      _question = picked;
+      _question = widget.pick(_zone, adaptive);
       _chosen = null;
-      if (picked != null) _asked.add(picked.question);
     });
   }
 
   void _answer(int index) {
     if (_chosen != null) return;
-    final correct = index == _question!.correct;
+    final question = _question!;
+    final correct = index == question.correct;
+    context.read<AdaptiveDifficultyService>().recordAnswer(
+          skillId: '',
+          subject: question.subject,
+          wasCorrect: correct,
+        );
     final audio = context.read<AudioManager>();
     correct ? audio.playCorrectAnswer() : audio.playIncorrectAnswer();
     setState(() {
@@ -323,14 +313,15 @@ class _BossBattleScreenState extends State<BossBattleScreen> {
     );
   }
 
-  Widget _ask(BuildContext context, WorldQuestion q) {
+  Widget _ask(BuildContext context, BankQuestion q) {
     final text = Theme.of(context).textTheme;
     final chosen = _chosen;
     final right = chosen == q.correct;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(q.question, style: text.titleLarge, textAlign: TextAlign.center),
+        QuestionText(q.question,
+            style: text.titleLarge!, textAlign: TextAlign.center),
         const SizedBox(height: 16),
         for (final (i, option) in q.options.indexed)
           Padding(
@@ -356,7 +347,7 @@ class _BossBattleScreenState extends State<BossBattleScreen> {
             liveRegion: true,
             child: Text(
               '${right ? 'Great hit!' : 'Good try.'} '
-              '${q.explanation ?? 'The answer is ${q.options[q.correct]}.'}',
+              '${q.explanation}',
               style: text.bodyLarge,
             ),
           ),

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/features/science/models/question.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
-import 'package:brightbound_adventures/core/models/naplan/naplan_question_set.dart';
-import 'package:brightbound_adventures/core/services/question_loader_service.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/science/widgets/science_game.dart';
 import 'package:brightbound_adventures/features/science/widgets/science_results_screen.dart';
-import 'package:brightbound_adventures/core/utils/science_quest_generator.dart';
 import 'package:brightbound_adventures/ui/components/zone_quest_intro.dart';
 
 class SciencePracticeScreen extends StatefulWidget {
@@ -30,11 +28,10 @@ class SciencePracticeScreen extends StatefulWidget {
 class _SciencePracticeScreenState extends State<SciencePracticeScreen> {
   static const Color _scienceTheme = Color(0xFF4DB6AC);
 
-  final QuestionLoaderService _loader = QuestionLoaderService();
-  Future<NaplanQuestionSet>? _questionsFuture;
+  /// Dealt once per session, so a rebuild never swaps them mid-quest.
+  late List<ScienceQuestion> _questions;
 
   /// The three beats of one quest session: intro → activity → results.
-  /// The briefing appears once questions are ready (their count is known).
   bool _intro = true;
   bool _showResults = false;
   int _correctAnswers = 0;
@@ -51,63 +48,25 @@ class _SciencePracticeScreenState extends State<SciencePracticeScreen> {
   void initState() {
     super.initState();
     _startSessionIdentity();
-    _questionsFuture = _loadAndGenerateQuestions();
-    // Pre-populate AI cache for next session — fire and forget.
-    AiQuestionService.instance.prefetch(
-      zone: 'science_explorers',
-      skill: widget.skillId,
-      difficulty: 3,
-      fetchCount: 10,
-      ageGroup: '6-12',
-    );
+    _questions = _dealQuestions();
   }
 
-  Future<NaplanQuestionSet> _loadAndGenerateQuestions() async {
-    // Get adaptive difficulty level
-    final adaptiveDifficulty = context.read<AdaptiveDifficultyService>();
-    final difficulty = adaptiveDifficulty.getDifficultyForSkill(widget.skillId);
-
-    NaplanQuestionSet loadedSet;
-    try {
-      // Try loading the static JSON file
-      loadedSet =
-          await _loader.loadQuestions('science_explorers_questions.json');
-    } catch (e) {
-      // If fails, create a dummy empty set
-      loadedSet = NaplanQuestionSet(
-        meta: Meta(
-            subject: 'Science',
-            yearLevel: 1,
-            source: 'Generated',
-            version: '1.0'),
-        questions: [],
-      );
-    }
-
-    // Generate 10 procedural questions to expand the library
-    final procedural = ScienceQuestGenerator.generate(
-        theme: 'mixed', difficulty: difficulty, count: 10);
-
-    // Map ScienceQuestion to NaplanQuestionSet's Question model
-    final converted = procedural
-        .map((pq) => Question(
-            id: pq.id,
-            question: pq.question,
-            options: pq.options,
-            correctIndex: pq.correctIndex,
-            difficulty: pq.difficulty,
-            topic: pq.topic,
-            hint: pq.hint ?? pq.explanation // Use explanation as hint fallback
-            ))
-        .toList();
-
-    // Combine loaded and generated questions
-    final combinedQuestions = [...loadedSet.questions, ...converted];
-    combinedQuestions.shuffle();
-
-    return NaplanQuestionSet(
-        meta: loadedSet.meta, questions: combinedQuestions);
-  }
+  List<ScienceQuestion> _dealQuestions() => [
+        for (final q in context
+            .read<AdaptiveDifficultyService>()
+            .questionsFor(widget.skillId))
+          ScienceQuestion(
+            id: q.id,
+            skillId: widget.skillId,
+            question: q.question,
+            options: q.options,
+            correctIndex: q.correct,
+            hint: q.hint,
+            explanation: q.explanation,
+            difficulty: q.level,
+            topic: widget.skillName,
+          ),
+      ];
 
   void _startSessionIdentity() {
     _sessionId = '${widget.skillId}_${DateTime.now().microsecondsSinceEpoch}';
@@ -152,7 +111,7 @@ class _SciencePracticeScreenState extends State<SciencePracticeScreen> {
       _totalQuestions = 0;
       _accuracy = 0;
       _hintsUsed = 0;
-      _questionsFuture = _loadAndGenerateQuestions();
+      _questions = _dealQuestions();
     });
   }
 
@@ -160,14 +119,9 @@ class _SciencePracticeScreenState extends State<SciencePracticeScreen> {
     Navigator.of(context).pop();
   }
 
-  void _retryLoading() {
-    setState(() {
-      _questionsFuture = _loadAndGenerateQuestions();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    final levels = context.read<AdaptiveDifficultyService>();
     if (_showResults) {
       return ScienceResultsScreen(
         skillName: widget.skillName,
@@ -186,30 +140,9 @@ class _SciencePracticeScreenState extends State<SciencePracticeScreen> {
     }
 
     return Scaffold(
-      body: FutureBuilder<NaplanQuestionSet>(
-        future: _questionsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return _buildStatusScaffold(
-              icon: Icons.science_rounded,
-              title: 'Preparing your lab',
-              message: 'Mixing science clues for ${widget.skillName}...',
-              showProgress: true,
-            );
-          }
-
-          if (snapshot.hasError) {
-            return _buildStatusScaffold(
-              icon: Icons.error_outline_rounded,
-              title: 'Lab setup paused',
-              message:
-                  'The activity could not load yet. Try again when you are ready.',
-              actionLabel: 'Try Again',
-              onAction: _retryLoading,
-            );
-          }
-
-          if (!snapshot.hasData || snapshot.data!.questions.isEmpty) {
+      body: Builder(
+        builder: (context) {
+          if (_questions.isEmpty) {
             return _buildStatusScaffold(
               icon: Icons.inventory_2_outlined,
               title: 'No experiments ready',
@@ -228,18 +161,18 @@ class _SciencePracticeScreenState extends State<SciencePracticeScreen> {
               title: widget.skillName,
               objective: skill == null
                   ? 'Practise ${widget.skillName}.'
-                  : 'Practise ${widget.skillName}: ${skill.description}.',
-              questionCount: snapshot.data!.questions.length,
+                  : '${skill.description}.',
+              questionCount: _questions.length,
               accent: _scienceTheme,
-              difficulty: skill?.difficulty,
-              naplanLabel: skill?.naplanAreaLabel,
+              difficulty: levels.challengeFor(widget.skillId),
+              naplanLabel: levels.naplanLabelFor(widget.skillId),
               onBack: _exitToZone,
               onStart: () => setState(() => _intro = false),
             );
           }
 
           return ScienceGame(
-            questions: snapshot.data!.questions,
+            questions: _questions,
             skillName: widget.skillName,
             themeColor: _scienceTheme,
             onComplete: _onGameComplete,
@@ -254,9 +187,8 @@ class _SciencePracticeScreenState extends State<SciencePracticeScreen> {
     required IconData icon,
     required String title,
     required String message,
-    bool showProgress = false,
-    String? actionLabel,
-    VoidCallback? onAction,
+    required String actionLabel,
+    required VoidCallback onAction,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -320,39 +252,23 @@ class _SciencePracticeScreenState extends State<SciencePracticeScreen> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (showProgress) ...[
-                const SizedBox(height: 22),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    minHeight: 8,
-                    backgroundColor: _scienceTheme.withValues(alpha: 0.12),
-                    valueColor:
-                        const AlwaysStoppedAnimation<Color>(_scienceTheme),
-                  ),
-                ),
-              ],
-              if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: onAction,
-                    icon: Icon(actionLabel == 'Back to Zone'
-                        ? Icons.arrow_back_rounded
-                        : Icons.refresh_rounded),
-                    label: Text(actionLabel),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _scienceTheme,
-                      foregroundColor: InkTokens.on(_scienceTheme),
-                      minimumSize: const Size.fromHeight(52),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: onAction,
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  label: Text(actionLabel),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _scienceTheme,
+                    foregroundColor: InkTokens.on(_scienceTheme),
+                    minimumSize: const Size.fromHeight(52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                 ),
-              ],
+              ),
             ],
           ),
         ),

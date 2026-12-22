@@ -550,12 +550,6 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                     skill.attempts.toString(),
                     AppColors.tertiary,
                   ),
-                  _buildStatTile(
-                    context,
-                    'Difficulty',
-                    '${skill.difficulty}/5',
-                    AppColors.primary,
-                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -708,10 +702,6 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                 _buildRecommendedBadge(
                   Icons.repeat_rounded,
                   '${skill.attempts} attempts',
-                ),
-                _buildRecommendedBadge(
-                  Icons.star_rounded,
-                  'Level ${skill.difficulty}',
                 ),
               ],
             ),
@@ -1039,7 +1029,7 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
       SkillState.introduced => 'Reach 60% accuracy to practise',
       SkillState.practising => 'Reach 80% accuracy to master',
       SkillState.mastered => '✓ Mastered!',
-      _ => 'Continue practicing',
+      _ => 'Continue practising',
     };
 
     return Container(

@@ -385,7 +385,7 @@ class WorldTokens {
 
   static const mathFacts = WorldTokens(
     zoneId: 'math-facts',
-    displayName: 'Math Facts',
+    displayName: 'Maths Facts',
     emoji: '🔢',
     primaryColor: Color(0xFFE53935), // Red
     secondaryColor: Color(0xFFB71C1C),

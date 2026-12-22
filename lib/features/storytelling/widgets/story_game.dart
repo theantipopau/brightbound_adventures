@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/ui/widgets/question_text.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'dart:math' as math;
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
-import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/core/services/tts_service.dart';
 import 'package:brightbound_adventures/core/services/ai_learning_assistant_service.dart';
@@ -480,22 +480,9 @@ class _StoryGameState extends State<StoryGame> with TickerProviderStateMixin {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                // Difficulty indicator
-                Consumer<AdaptiveDifficultyService>(
-                  builder: (context, difficultySvc, _) {
-                    final difficulty = widget.questions.isNotEmpty
-                        ? difficultySvc
-                            .getDifficultyForSkill(widget.questions[0].skillId)
-                        : 1;
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: DifficultyIndicator(
-                        difficulty: difficulty,
-                        color: Colors.white,
-                        compact: true,
-                      ),
-                    );
-                  },
+                DifficultyIndicator(
+                  level: _currentQuestion.difficulty,
+                  color: Colors.white,
                 ),
                 Text(
                   'Question ${_currentIndex + 1} of ${widget.questions.length}',
@@ -674,7 +661,7 @@ class _StoryGameState extends State<StoryGame> with TickerProviderStateMixin {
                     ),
                     child: Column(
                       children: [
-                        Text(
+                        QuestionText(
                           _currentQuestion.question,
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -686,8 +673,6 @@ class _StoryGameState extends State<StoryGame> with TickerProviderStateMixin {
                             height: 1.38,
                             fontFamily: AppTheme.fontPrimary,
                           ),
-                          maxLines: 12,
-                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 12),
                         // Question counter

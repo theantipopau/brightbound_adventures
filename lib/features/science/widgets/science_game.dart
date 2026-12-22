@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/core/naplan/question_bank.dart';
+import 'package:brightbound_adventures/ui/widgets/question_text.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
@@ -9,12 +11,10 @@ import 'package:brightbound_adventures/ui/themes/ink_tokens.dart';
 import 'package:brightbound_adventures/core/services/ai_learning_assistant_service.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/core/services/haptic_service.dart';
-import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:brightbound_adventures/core/services/quest_session_history_service.dart';
 import 'package:brightbound_adventures/core/services/quiz_preferences_service.dart';
 import 'package:brightbound_adventures/core/services/tts_service.dart';
 import 'package:brightbound_adventures/core/controllers/game_session_controller.dart';
-import 'package:brightbound_adventures/core/utils/question_variation_helper.dart';
 import 'package:brightbound_adventures/ui/widgets/responsive_quiz_layout.dart';
 import 'package:brightbound_adventures/ui/widgets/difficulty_indicator.dart';
 import 'package:brightbound_adventures/ui/widgets/confetti_burst.dart';
@@ -55,7 +55,7 @@ class ScienceGame extends StatefulWidget {
 class _ScienceGameState extends State<ScienceGame>
     with TickerProviderStateMixin {
   late GameSessionController _gameController;
-  late List<dynamic> _shuffledQuestions;
+  late List<dynamic> _questions;
   late FocusNode _focusNode;
   late DateTime _sessionStartedAt;
 
@@ -95,8 +95,6 @@ class _ScienceGameState extends State<ScienceGame>
   bool _hintUsedThisQuestion = false;
   String? _revealedHint;
   int _hintsUsedInSession = 0;
-  int _freshQuestionCount = 0;
-  int _repeatedQuestionCount = 0;
   bool _sessionRecorded = false;
 
   final AudioManager _audioManager = AudioManager();
@@ -112,26 +110,13 @@ class _ScienceGameState extends State<ScienceGame>
   @override
   void initState() {
     super.initState();
-    final questionSet =
-        QuestionVariationHelper.buildSessionQuestionSetWithStats<dynamic>(
-      sessionKey:
-          'science_${widget.skillName.toLowerCase().replaceAll(' ', '_')}',
-      source: widget.questions,
-      idOf: (q) => '${q.id}',
-      promptOf: (q) => '${q.question}',
-      groupKeyOf: (q) => '${q.topic ?? 'general'}',
-      desiredCount: widget.questions.length.clamp(1, 12),
-      random: Random(),
-    );
-    _shuffledQuestions = questionSet.questions;
-    _freshQuestionCount = questionSet.freshQuestionCount;
-    _repeatedQuestionCount = questionSet.repeatedQuestionCount;
+    // Already picked, ordered and checked for repeats by the bank.
+    _questions = widget.questions;
     _sessionStartedAt = DateTime.now();
 
     _gameController = GameSessionController(
       maxLives: 3,
-      totalQuestions: _shuffledQuestions.length,
-      maxTimePerQuestion: 60,
+      totalQuestions: _questions.length,
       onLifeLost: () {
         _audioManager.playIncorrectAnswer();
         _shakeController.shake();
@@ -144,7 +129,7 @@ class _ScienceGameState extends State<ScienceGame>
       },
     );
     _gameController.startGame();
-    _gameController.startQuestionTimer();
+    _gameController.startQuestionTimer(question: _currentQuestion.question);
     _loadAutoReadPreference();
 
     _feedbackController = AnimationController(
@@ -182,7 +167,7 @@ class _ScienceGameState extends State<ScienceGame>
     super.dispose();
   }
 
-  dynamic get _currentQuestion => _shuffledQuestions[_currentIndex];
+  dynamic get _currentQuestion => _questions[_currentIndex];
 
   Future<void> _loadAutoReadPreference() async {
     final preferences = await QuizPreferencesService.load();
@@ -323,7 +308,7 @@ class _ScienceGameState extends State<ScienceGame>
   void _nextQuestion() {
     if (_gameController.state == GameState.finished) return;
 
-    if (_currentIndex < _shuffledQuestions.length - 1) {
+    if (_currentIndex < _questions.length - 1) {
       setState(() {
         _currentIndex++;
         _selectedIndex = null;
@@ -333,7 +318,7 @@ class _ScienceGameState extends State<ScienceGame>
         _aiExplanationText = null;
         _coachMessage = 'New clue found. Investigate this question!';
       });
-      _gameController.startQuestionTimer();
+      _gameController.startQuestionTimer(question: _currentQuestion.question);
       _readCurrentQuestionAloud();
     } else if (_pendingComplete) {
       // The controller already parked completion while the child was reading
@@ -494,7 +479,7 @@ class _ScienceGameState extends State<ScienceGame>
   void _finishSession({required bool forced}) {
     if (_finished) return;
     _finished = true;
-    final accuracy = _gameController.correctAnswers / _shuffledQuestions.length;
+    final accuracy = _gameController.correctAnswers / _questions.length;
     if (accuracy == 1.0) {
       _audioManager.playPerfectScore();
     }
@@ -502,36 +487,36 @@ class _ScienceGameState extends State<ScienceGame>
     widget.onComplete?.call(
       accuracy,
       _gameController.correctAnswers,
-      _shuffledQuestions.length,
+      _questions.length,
       _hintsUsedInSession,
     );
   }
 
   void _recordSessionSummary({required bool forced}) {
-    if (_sessionRecorded || _shuffledQuestions.isEmpty) return;
+    if (_sessionRecorded || _questions.isEmpty) return;
     _sessionRecorded = true;
 
     try {
       final history = context.read<QuestSessionHistoryService>();
-      final skillId = _questionSkillId(_shuffledQuestions.first);
-      final difficulty = _shuffledQuestions
+      final skillId = _questionSkillId(_questions.first);
+      final difficulty = _questions
               .map(_questionDifficulty)
               .fold<int>(0, (sum, value) => sum + value) ~/
-          _shuffledQuestions.length;
+          _questions.length;
 
       unawaited(history.recordQuizSession(
         zoneId: 'science-explorers',
         skillId: skillId,
         skillName: widget.skillName,
         startedAt: _sessionStartedAt,
-        totalQuestions: _shuffledQuestions.length,
+        totalQuestions: _questions.length,
         correctAnswers: _gameController.correctAnswers,
         score: _gameController.score,
         hintsUsed: _hintsUsedInSession,
         difficulty: difficulty,
-        questionIds: _shuffledQuestions.map(_questionId).toList(),
-        freshQuestionCount: _freshQuestionCount,
-        repeatedQuestionCount: _repeatedQuestionCount,
+        questionIds: _questions.map(_questionId).toList(),
+        freshQuestionCount: _questions.length,
+        repeatedQuestionCount: 0,
         forced: forced,
       ));
     } on ProviderNotFoundException {
@@ -885,7 +870,7 @@ class _ScienceGameState extends State<ScienceGame>
                 ),
                 _buildQuizChip(
                   icon: Icons.biotech_rounded,
-                  label: 'Q${_currentIndex + 1}/${_shuffledQuestions.length}',
+                  label: 'Q${_currentIndex + 1}/${_questions.length}',
                   color: Colors.indigo,
                 ),
                 if (_autoReadQuestions)
@@ -908,7 +893,7 @@ class _ScienceGameState extends State<ScienceGame>
                   borderRadius: BorderRadius.circular(AppBorders.pill),
                 ),
                 child: Text(
-                  'Q${_currentIndex + 1} of ${_shuffledQuestions.length}',
+                  'Q${_currentIndex + 1} of ${_questions.length}',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -930,7 +915,7 @@ class _ScienceGameState extends State<ScienceGame>
               ),
             ),
             SizedBox(height: isCompact ? 14 : 20),
-            Text(
+            QuestionText(
               qText,
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -951,7 +936,7 @@ class _ScienceGameState extends State<ScienceGame>
                     icon: '🔬', label: topic, color: widget.themeColor),
                 _ScienceChip(
                     icon: '📈',
-                    label: 'Difficulty $difficulty',
+                    label: 'Year ${yearOf(difficulty)}',
                     color: Colors.indigo),
               ],
             ),
@@ -1098,21 +1083,9 @@ class _ScienceGameState extends State<ScienceGame>
                     fontSize: isCompact ? 14 : 18,
                   ),
                 ),
-                // Difficulty indicator
-                Consumer<AdaptiveDifficultyService>(
-                  builder: (context, difficultySvc, _) {
-                    final difficulty = widget.questions.isNotEmpty
-                        ? difficultySvc.getDifficultyForSkill('science')
-                        : 1;
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: DifficultyIndicator(
-                        difficulty: difficulty,
-                        color: widget.themeColor,
-                        compact: true,
-                      ),
-                    );
-                  },
+                DifficultyIndicator(
+                  level: _questionDifficulty(_currentQuestion),
+                  color: widget.themeColor,
                 ),
                 Text(
                   'Pilot: $playerName',
@@ -1352,7 +1325,7 @@ class _ScienceGameState extends State<ScienceGame>
     );
   }
 
-  bool get _isLastQuestion => _currentIndex >= _shuffledQuestions.length - 1;
+  bool get _isLastQuestion => _currentIndex >= _questions.length - 1;
 
   Widget _buildQuizChip({
     required IconData icon,
