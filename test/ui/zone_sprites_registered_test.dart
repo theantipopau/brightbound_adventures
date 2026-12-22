@@ -15,15 +15,11 @@ void main() {
     'adventure-arena',
   ];
 
-  test('every zone has its four authored sprites registered in the bundle',
-      () async {
+  test('every zone has its Blender island registered in the bundle', () async {
     for (final zone in zones) {
-      for (final kind in ['tile_base', 'landmark', 'path', 'accent']) {
-        final path = 'assets/images/zones/$zone/zone_${zone}_$kind.webp';
-        final data =
-            await rootBundle.load(path.replaceFirst('assets/', 'assets/'));
-        expect(data.lengthInBytes, greaterThan(0), reason: path);
-      }
+      final path = 'assets/images/zones/$zone/island.webp';
+      final data = await rootBundle.load(path);
+      expect(data.lengthInBytes, greaterThan(0), reason: path);
     }
   });
 

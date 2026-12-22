@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/utils/board_path.dart';
@@ -6,7 +5,6 @@ import 'package:brightbound_adventures/core/utils/isometric_engine.dart';
 import 'package:brightbound_adventures/ui/painters/board_tile_painter.dart';
 import 'package:brightbound_adventures/ui/painters/path_painter.dart';
 import 'package:brightbound_adventures/ui/painters/shadow_painter.dart';
-import 'package:brightbound_adventures/ui/painters/terrain_painter.dart';
 import 'parallax_map_layer.dart';
 
 /// Composition boundary for the world-map board.
@@ -61,10 +59,8 @@ class WorldMapLivingBoard extends StatelessWidget {
         _paintLayer(
           painter: boardPainter,
         ),
-        _paintLayer(painter: TerrainPainter(zones: zones)),
         _paintLayer(
           painter: ShadowPainter(
-            zones: zones,
             avatarPosition: avatarPosition,
             avatarScreenOffset: avatarScreenOffset,
           ),
@@ -123,67 +119,15 @@ class WorldMapLivingBoard extends StatelessWidget {
 class WorldMapBoardPainter extends CustomPainter {
   final List<ZoneData> zones;
   final Map<String, Offset> positions;
-  final String selectedZoneId;
-  final double animationValue;
 
   WorldMapBoardPainter({
     required this.zones,
     required this.positions,
-    required this.selectedZoneId,
-    required this.animationValue,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     if (positions.isEmpty) return;
-
-    final xs = positions.values.map((p) => p.dx);
-    final ys = positions.values.map((p) => p.dy);
-    final minX = xs.reduce(math.min);
-    final maxX = xs.reduce(math.max);
-    final minY = ys.reduce(math.min);
-    final maxY = ys.reduce(math.max);
-
-    final boardRect = Rect.fromLTRB(
-      (minX - 155).clamp(16.0, size.width),
-      (minY - 96).clamp(16.0, size.height),
-      (maxX + 155).clamp(0.0, size.width - 16),
-      (maxY + 132).clamp(0.0, size.height - 16),
-    );
-    if (boardRect.width <= 120 || boardRect.height <= 90) return;
-
-    final base = RRect.fromRectAndRadius(boardRect, const Radius.circular(54));
-    final side = RRect.fromRectAndRadius(
-      boardRect.shift(const Offset(0, 18)),
-      const Radius.circular(54),
-    );
-
-    final sidePaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF9D7342), Color(0xFF6F4B2A)],
-      ).createShader(side.outerRect);
-    canvas.drawRRect(side, sidePaint);
-
-    final shadowPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.16)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22);
-    canvas.drawRRect(side.shift(const Offset(0, 10)), shadowPaint);
-
-    final topPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFFF6CF), Color(0xFFE7F6FF), Color(0xFFF8E8FF)],
-      ).createShader(base.outerRect);
-    canvas.drawRRect(base, topPaint);
-
-    final borderPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = Colors.white.withValues(alpha: 0.7);
-    canvas.drawRRect(base.deflate(3), borderPaint);
 
     final trackPaint = Paint()
       ..style = PaintingStyle.stroke
@@ -209,40 +153,10 @@ class WorldMapBoardPainter extends CustomPainter {
       canvas.drawPath(path, trackGlow);
       canvas.drawPath(path, trackPaint);
     }
-
-    for (final zone in zones) {
-      final pos = positions[zone.id];
-      if (pos == null) continue;
-      final selected = zone.id == selectedZoneId;
-      final pulse =
-          selected ? 1.0 + math.sin(animationValue * math.pi * 2) * 0.04 : 1.0;
-      final rect = Rect.fromCenter(
-        center: pos.translate(0, 34),
-        width: 116 * pulse,
-        height: 46 * pulse,
-      );
-      final padPaint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            zone.color.withValues(alpha: selected ? 0.48 : 0.24),
-            Colors.white.withValues(alpha: selected ? 0.44 : 0.22),
-            Colors.transparent,
-          ],
-        ).createShader(rect);
-      canvas.drawOval(rect, padPaint);
-
-      final rimPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = selected ? 3.2 : 1.6
-        ..color = zone.color.withValues(alpha: selected ? 0.72 : 0.34);
-      canvas.drawOval(rect.deflate(4), rimPaint);
-    }
   }
 
   @override
   bool shouldRepaint(covariant WorldMapBoardPainter oldDelegate) {
-    return oldDelegate.positions != positions ||
-        oldDelegate.selectedZoneId != selectedZoneId ||
-        oldDelegate.animationValue != animationValue;
+    return oldDelegate.positions != positions;
   }
 }

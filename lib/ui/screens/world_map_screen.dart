@@ -134,11 +134,29 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     }
   }
 
-  void _initIsometricPositions() {
+  /// Landscape screens snake the worlds across two rows; portrait keeps the
+  /// catalogue's zig-zag up the screen.
+  static const Map<String, Offset> _landscapePositions = {
+    'word-woods': Offset(0.03, 0.96),
+    'number-nebula': Offset(0.33, 0.80),
+    'math-facts': Offset(0.65, 0.98),
+    'story-springs': Offset(0.97, 0.80),
+    'science-explorers': Offset(0.95, 0.24),
+    'creative-corner': Offset(0.64, 0.34),
+    'puzzle-peaks': Offset(0.33, 0.22),
+    'adventure-arena': Offset(0.03, 0.34),
+  };
+  bool? _landscape;
+
+  void _initIsometricPositions({bool landscape = false}) {
+    if (_landscape == landscape) return;
+    _landscape = landscape;
     // Convert all zones to isometric grid positions with elevation
     _zoneIsometricPositions = {};
     for (final zone in _zones) {
-      final basePos = WorldMapIsometricHelper.offsetToIsometric(zone.position);
+      final basePos = WorldMapIsometricHelper.offsetToIsometric(
+        (landscape ? _landscapePositions[zone.id] : null) ?? zone.position,
+      );
       final elevation = _zoneElevations[zone.id] ?? 0.0;
       _zoneIsometricPositions[zone.id] = IsometricPosition(
         basePos.x,
@@ -559,6 +577,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
                         final shortest = constraints.biggest.shortestSide;
                         final isPortrait =
                             constraints.maxHeight > constraints.maxWidth;
+                        _initIsometricPositions(landscape: !isPortrait);
                         _isShortViewport = constraints.maxHeight < 720;
                         _isCompactLayout =
                             constraints.maxWidth < 980 || _isShortViewport;
@@ -608,7 +627,12 @@ class _WorldMapScreenState extends State<WorldMapScreen>
                             // to be sampled only when the parent rebuilt, so
                             // travel rendered as a 1.2s freeze then a jump).
                             ListenableBuilder(
-                              listenable: _avatarMoveController,
+                              // The entrance controller belongs here too:
+                              // without it islands stay at opacity 0.
+                              listenable: Listenable.merge([
+                                _avatarMoveController,
+                                _entranceController,
+                              ]),
                               builder: (context, _) {
                                 final travelling =
                                     _isMoving && _targetZoneIndex != null;
@@ -681,11 +705,6 @@ class _WorldMapScreenState extends State<WorldMapScreen>
                                   boardPainter: WorldMapBoardPainter(
                                     zones: _zones,
                                     positions: screenPositions,
-                                    selectedZoneId:
-                                        _zones[_selectedZoneIndex].id,
-                                    animationValue: _ambientAnimationsRunning
-                                        ? _floatController.value
-                                        : 0,
                                   ),
                                   sceneLayer: Stack(
                                     clipBehavior: Clip.none,
@@ -1054,33 +1073,6 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     }
   }
 
-  String _zoneLandmarkAsset(ZoneData zone) {
-    // A2: authored clay/toy landmark sprites, one per zone, produced by
-    // tool/generate_zone_sprites.py in the exact hue families of the badges.
-    // Missing-asset fallback is unchanged (Icon auto_awesome via errorBuilder
-    // in _ZoneIsland), so a failed bundle can never break the map.
-    switch (zone.id) {
-      case 'word-woods':
-        return 'assets/images/zones/word-woods/zone_word-woods_landmark.webp';
-      case 'number-nebula':
-        return 'assets/images/zones/number-nebula/zone_number-nebula_landmark.webp';
-      case 'math-facts':
-        return 'assets/images/zones/math-facts/zone_math-facts_landmark.webp';
-      case 'story-springs':
-        return 'assets/images/zones/story-springs/zone_story-springs_landmark.webp';
-      case 'science-explorers':
-        return 'assets/images/zones/science-explorers/zone_science-explorers_landmark.webp';
-      case 'creative-corner':
-        return 'assets/images/zones/creative-corner/zone_creative-corner_landmark.webp';
-      case 'puzzle-peaks':
-        return 'assets/images/zones/puzzle-peaks/zone_puzzle-peaks_landmark.webp';
-      case 'adventure-arena':
-        return 'assets/images/zones/adventure-arena/zone_adventure-arena_landmark.webp';
-      default:
-        return 'assets/images/logo.webp';
-    }
-  }
-
   Widget _buildZoneItem(ZoneData zone, BoxConstraints constraints,
       int totalStars, SkillProvider skillProvider) {
     final index = _zones.indexOf(zone);
@@ -1097,14 +1089,10 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     );
 
     // Animation calculations (reused from original)
-    final delay = index * 0.15;
+    // Every island must finish inside the 0-1 controller range, so the last
+    // delay (7 * 0.08) plus the 0.4 ramp stays below 1.
     final progress =
-        ((_entranceController.value - delay) / 0.4).clamp(0.0, 1.0);
-
-    // Atmospheric perspective: fade distant zones (higher Y = further back)
-    final atmosphericOpacity =
-        1.0 - (zone.position.dy * 0.3); // 0-30% fade for depth
-    final finalOpacity = progress * atmosphericOpacity;
+        ((_entranceController.value - index * 0.08) / 0.4).clamp(0.0, 1.0);
 
     final visualScale = (_isCompactLayout ? 0.84 : 1.0) * _uiScale;
 
@@ -1144,7 +1132,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
       left: left,
       top: top,
       child: Opacity(
-        opacity: finalOpacity,
+        opacity: progress,
         child: Transform.scale(
           scale: entranceScale,
           alignment: Alignment.bottomCenter,
@@ -1152,14 +1140,12 @@ class _WorldMapScreenState extends State<WorldMapScreen>
             // Stable key powers the chrome-overlap regression net.
             key: ValueKey('zone-island-${zone.id}'),
             zone: zone,
-            statusLabel: zoneStatus.label,
             isUnlocked: isUnlocked,
             isCurrentZone: isCurrentZone,
             isSelected: _selectedZoneIndex == index,
             starsEarned: zoneStats.masteredSkills,
             totalSkills: zoneStats.totalSkills,
-            assetIcons: _zoneFeatureIcons(zone),
-            landmarkAsset: _zoneLandmarkAsset(zone),
+            islandAsset: 'assets/images/zones/${zone.id}/island.webp',
             floatAnimation: _floatController,
             visualScale: visualScale,
             completedQuestCount:
@@ -3036,14 +3022,12 @@ class _BoardGameAvatarPawn extends StatelessWidget {
 /// Zone island widget with 3D floating effect
 class _ZoneIsland extends StatefulWidget {
   final ZoneData zone;
-  final String statusLabel;
   final bool isUnlocked;
   final bool isCurrentZone;
   final bool isSelected;
   final int starsEarned;
   final int totalSkills;
-  final List<String> assetIcons;
-  final String landmarkAsset;
+  final String islandAsset;
   final Animation<double> floatAnimation;
   final double visualScale;
   final VoidCallback onTap;
@@ -3056,14 +3040,12 @@ class _ZoneIsland extends StatefulWidget {
   const _ZoneIsland({
     super.key,
     required this.zone,
-    required this.statusLabel,
     required this.isUnlocked,
     required this.isCurrentZone,
     required this.isSelected,
     required this.starsEarned,
     required this.totalSkills,
-    required this.assetIcons,
-    required this.landmarkAsset,
+    required this.islandAsset,
     required this.floatAnimation,
     this.visualScale = 1.0,
     this.completedQuestCount = 0,
@@ -3077,1014 +3059,179 @@ class _ZoneIsland extends StatefulWidget {
 class _ZoneIslandState extends State<_ZoneIsland> {
   bool _isHovered = false;
 
+  // Luminance-weighted matrix that keeps ~55% of the colour: locked worlds
+  // look asleep, but a child can still see what is waiting there.
+  static const _asleep = ColorFilter.matrix(<double>[
+    0.65, 0.32, 0.03, 0, 10, //
+    0.10, 0.87, 0.03, 0, 10, //
+    0.10, 0.32, 0.58, 0, 10, //
+    0, 0, 0, 1, 0, //
+  ]);
+
   @override
   Widget build(BuildContext context) {
-    final foreground = Theme.of(context).colorScheme.onSurface;
-    // Compact (phone) declutter: the 8 islands each carry landmark +
-    // floating icons + shimmer + rings + badges, which turns the small map
-    // into visual noise and crowds the world names. Below ~0.95 scale we
-    // drop the purely decorative floating asset icons and the shimmer
-    // sweep; landmark + name + stars + status carry the information.
-    final compactChrome = widget.visualScale < 0.95;
-    return AnimatedBuilder(
-      animation: widget.floatAnimation,
-      builder: (context, child) {
-        final float = math.sin(widget.floatAnimation.value *
-                    math.pi *
-                    (1.0 + widget.zone.order * 0.05) +
-                widget.zone.order) *
-            4; // Unique per-zone float frequency, kept subtle for scanning
-        final selectionPulse = widget.isSelected
-            ? 1.0 +
-                (math.sin(widget.floatAnimation.value * math.pi * 2) * 0.015)
-            : 1.0;
+    final zone = widget.zone;
+    final scheme = Theme.of(context).colorScheme;
+    final emphasised = widget.isSelected || _isHovered;
 
-        return Transform.translate(
-          offset: Offset(0, float),
-          // Own repaint layer: the float offset reticks every frame and
-          // without this the repaint climbs to the whole map Stack.
-          child: RepaintBoundary(
-            child: MouseRegion(
-              onEnter: (_) => setState(() => _isHovered = true),
-              onExit: (_) => setState(() => _isHovered = false),
-              child: Tooltip(
-                // A7: desktop hover affordance — name + unlock requirement.
-                message: widget.isUnlocked
-                    ? '${widget.zone.name} — unlocked ✅'
-                    : '${widget.zone.name} — needs ${widget.zone.requiredStars} stars to unlock',
-                waitDuration: const Duration(milliseconds: 450),
-                child: Semantics(
-                  button: true,
-                  selected: widget.isSelected,
-                  label:
-                      '${widget.zone.name}, ${widget.isUnlocked ? 'unlocked' : 'locked'}, ${widget.starsEarned} of ${widget.totalSkills} skills mastered',
-                  hint: widget.isUnlocked
-                      ? 'Double tap to travel to this zone'
-                      : 'Earn more stars to unlock this zone',
-                  child: Transform.scale(
-                    scale: widget.visualScale * selectionPulse,
-                    alignment: Alignment.center,
-                    // Unclipped composition: the selection/hover glow
-                    // (blur 50 + spread 14) and the current-zone pulse
-                    // rings (expanding past the island diagonal) paint
-                    // outside the 160x180 card, so they sit here — outside
-                    // the clipped Material — instead of being cut with a
-                    // hard edge. The Material keeps its clip so the ink
-                    // splash stays inside the rounded card.
-                    child: Stack(
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.none,
-                      children: [
-                        if (widget.isSelected || _isHovered)
-                          Container(
-                            width: 160,
-                            height: 180,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(28),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: widget.zone.color.withValues(
-                                      alpha: _isHovered ? 1.0 : 0.8),
-                                  blurRadius: widget.isSelected
-                                      ? 50
-                                      : (_isHovered ? 45 : 30),
-                                  spreadRadius: widget.isSelected
-                                      ? 14
-                                      : (_isHovered ? 12 : 8),
-                                ),
-                                BoxShadow(
-                                  color:
-                                      widget.zone.color.withValues(alpha: 0.3),
-                                  blurRadius: _isHovered ? 60 : 40,
-                                  spreadRadius: _isHovered ? 20 : 12,
-                                ),
-                              ],
+    Widget art = Image.asset(
+      widget.islandAsset,
+      width: 190,
+      height: 190,
+      cacheWidth: 380,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) => ZoneBadge(
+        asset: 'assets/images/zones/${zone.id}.webp',
+        emoji: zone.emoji,
+        size: 96,
+      ),
+    );
+    if (!widget.isUnlocked) {
+      art = ColorFiltered(colorFilter: _asleep, child: art);
+    }
+
+    final (statusIcon, status) = !widget.isUnlocked
+        ? ('🔒', '${zone.requiredStars}⭐ to unlock')
+        : widget.completedQuestCount > 0
+            ? (
+                '🚩',
+                widget.completedQuestCount == 1
+                    ? 'Quest done'
+                    : '${widget.completedQuestCount} quests'
+              )
+            : ('⭐', '${widget.starsEarned}/${widget.totalSkills}');
+    final statusStyle = TextStyle(
+      color: scheme.onSurface,
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+    );
+
+    return Semantics(
+      button: true,
+      selected: widget.isSelected,
+      label: '${zone.name}, ${widget.isUnlocked ? 'unlocked' : 'locked'}, '
+          '${widget.starsEarned} of ${widget.totalSkills} skills mastered',
+      hint: widget.isUnlocked
+          ? 'Double tap to travel to this zone'
+          : 'Earn more stars to unlock this zone',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            AudioManager().playButtonClick();
+            widget.onTap();
+          },
+          child: Transform.scale(
+            scale: widget.visualScale,
+            child: SizedBox(
+              width: 160,
+              height: 180,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  if (widget.isCurrentZone || emphasised)
+                    Positioned(
+                      top: 58,
+                      child: Container(
+                        width: 150,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          borderRadius:
+                              const BorderRadius.all(Radius.elliptical(75, 38)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: zone.color.withValues(alpha: 0.75),
+                              blurRadius: 26,
+                              spreadRadius: emphasised ? 10 : 4,
                             ),
-                          ),
-                        if (widget.isCurrentZone)
-                          Positioned.fill(
-                            child: AnimatedBuilder(
-                              animation: widget.floatAnimation,
-                              builder: (_, __) {
-                                final t1 = widget.floatAnimation.value;
-                                final t2 =
-                                    (widget.floatAnimation.value + 0.5) % 1.0;
-                                return Stack(children: [
-                                  _PulseRing(
-                                      progress: t1, color: widget.zone.color),
-                                  _PulseRing(
-                                      progress: t2, color: widget.zone.color),
-                                ]);
-                              },
-                            ),
-                          ),
-                        // Current-zone badge: straddles the top edge (top
-                        // -14 + shadow), so it lives out here rather than
-                        // under the clip, which cut its top 2px + shadow.
-                        if (widget.isCurrentZone)
-                          Positioned(
-                            top: -14,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.white,
-                                    Colors.amber.shade100,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.amber.withValues(alpha: 0.6),
-                                    blurRadius: 8,
-                                    spreadRadius: 2,
-                                  ),
-                                ],
-                              ),
-                              child: const Text(
-                                '📍 HERE',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.4,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        // Keyboard-focus halo: grows ~12% past the card, so
-                        // it lives out here rather than under the clip.
-                        if (widget.isSelected)
-                          Positioned.fill(
-                            child: AnimatedBuilder(
-                              animation: widget.floatAnimation,
-                              builder: (context, _) {
-                                final pulse = 0.6 +
-                                    (math.sin(widget.floatAnimation.value *
-                                            math.pi *
-                                            4) *
-                                        0.4);
-                                return Transform.scale(
-                                  scale: 1.0 + (pulse * 0.12),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white
-                                            .withValues(alpha: pulse * 0.6),
-                                        width: 2,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: widget.zone.color
-                                              .withValues(alpha: pulse * 0.4),
-                                          blurRadius: 20 * pulse,
-                                          spreadRadius: 8 * pulse,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        Material(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(28),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(28),
-                            // A5: zone card taps share the button-tap cue
-                            // (gated by the audio settings; inert in the test
-                            // harness).
-                            onTap: () {
-                              AudioManager().playButtonClick();
-                              widget.onTap();
-                            },
-                            onLongPress: widget.onTap,
-                            splashColor:
-                                widget.zone.color.withValues(alpha: 0.3),
-                            highlightColor:
-                                widget.zone.color.withValues(alpha: 0.1),
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                // Main island container. The selection/hover glow
-                                // and the current-zone pulse rings live in the
-                                // unclipped outer composition above (they paint
-                                // outside the card); only the white selection
-                                // border stays here, inside the clip.
-                                Container(
-                                  width: 160,
-                                  height: 180,
-                                  decoration: (widget.isSelected || _isHovered)
-                                      ? BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(28),
-                                          border: Border.all(
-                                            color: Colors.white,
-                                            width: 5,
-                                          ),
-                                        )
-                                      : null,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      if (widget.isUnlocked && !compactChrome)
-                                        ...List.generate(
-                                            widget.assetIcons.length, (index) {
-                                          final offsets = [
-                                            const Offset(-44, -28),
-                                            const Offset(42, -12),
-                                            const Offset(0, 32),
-                                          ];
-                                          final offset =
-                                              offsets[index % offsets.length];
-                                          return Positioned(
-                                            left: 80 + offset.dx,
-                                            top: 70 + offset.dy,
-                                            child: Transform.translate(
-                                              offset: Offset(
-                                                math.sin(widget.floatAnimation
-                                                                .value *
-                                                            math.pi *
-                                                            2 +
-                                                        index) *
-                                                    3,
-                                                math.cos(widget.floatAnimation
-                                                                .value *
-                                                            math.pi *
-                                                            2 +
-                                                        index) *
-                                                    2,
-                                              ),
-                                              child: Container(
-                                                width: 28,
-                                                height: 28,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.92),
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                    color: widget.zone.color
-                                                        .withValues(alpha: 0.4),
-                                                  ),
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: widget.zone.color
-                                                          .withValues(
-                                                              alpha: 0.18),
-                                                      blurRadius: 8,
-                                                      offset:
-                                                          const Offset(0, 4),
-                                                    ),
-                                                  ],
-                                                ),
-                                                child: Center(
-                                                  child: Text(
-                                                    widget.assetIcons[index],
-                                                    style: const TextStyle(
-                                                        fontSize: 13),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        }),
-
-                                      if (widget.isUnlocked)
-                                        // A2: hero landmark, authored per zone in the
-                                        // clay/toy style. Sits just above the island
-                                        // base so it reads as standing ON the island.
-                                        Positioned(
-                                          left: 0,
-                                          right: 0,
-                                          top: 64,
-                                          child: Transform.rotate(
-                                            angle: math.sin(widget
-                                                        .floatAnimation.value *
-                                                    math.pi *
-                                                    2) *
-                                                0.08,
-                                            child: Image.asset(
-                                              widget.landmarkAsset,
-                                              width: 104,
-                                              height: 104,
-                                              fit: BoxFit.contain,
-                                              filterQuality:
-                                                  FilterQuality.medium,
-                                              cacheWidth: 208,
-                                              errorBuilder: (_, __, ___) =>
-                                                  Icon(
-                                                Icons.auto_awesome_rounded,
-                                                color: widget.zone.color,
-                                                size: 60,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-
-                                      // Enhanced island shadow with depth
-                                      Positioned(
-                                        bottom: 0,
-                                        child: Container(
-                                          width: 120,
-                                          height: 30,
-                                          decoration: BoxDecoration(
-                                            gradient: RadialGradient(
-                                              colors: [
-                                                Colors.black
-                                                    .withValues(alpha: 0.35),
-                                                Colors.black
-                                                    .withValues(alpha: 0.1),
-                                                Colors.transparent,
-                                              ],
-                                            ),
-                                            borderRadius:
-                                                BorderRadius.circular(60),
-                                          ),
-                                        ),
-                                      ),
-
-                                      // Island base with better 3D effect
-                                      Positioned(
-                                        bottom: 20,
-                                        child: Container(
-                                          width: 130,
-                                          height: 42,
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [
-                                                widget.isUnlocked
-                                                    ? widget.zone.color
-                                                        .withValues(alpha: 0.8)
-                                                    : Colors.grey
-                                                        .withValues(alpha: 0.6),
-                                                widget.isUnlocked
-                                                    ? widget.zone.color
-                                                        .withValues(alpha: 0.5)
-                                                    : Colors.grey
-                                                        .withValues(alpha: 0.4),
-                                              ],
-                                            ),
-                                            borderRadius:
-                                                const BorderRadius.vertical(
-                                              bottom: Radius.circular(60),
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black
-                                                    .withValues(alpha: 0.2),
-                                                blurRadius: 10,
-                                                offset: const Offset(0, 5),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-
-                                      // Animated progress ring surrounding island body
-                                      // (wide only: on phones it is visual noise
-                                      // around an already busy island).
-                                      if (widget.isUnlocked && !compactChrome)
-                                        Positioned(
-                                          bottom: 27,
-                                          left: 0,
-                                          right: 0,
-                                          child: Center(
-                                            child: SizedBox(
-                                              width: 146,
-                                              height: 131,
-                                              child: AnimatedBuilder(
-                                                animation:
-                                                    widget.floatAnimation,
-                                                builder: (context, _) =>
-                                                    CustomPaint(
-                                                  painter:
-                                                      _ZoneProgressRingPainter(
-                                                    progress: widget
-                                                                .totalSkills >
-                                                            0
-                                                        ? (widget.starsEarned /
-                                                                widget
-                                                                    .totalSkills)
-                                                            .clamp(0.0, 1.0)
-                                                        : 0.0,
-                                                    color: widget.zone.color,
-                                                    animationValue: widget
-                                                        .floatAnimation.value,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-
-                                      // Main island body with glow
-                                      Positioned(
-                                        bottom: 35,
-                                        child: Container(
-                                          width: 130,
-                                          height: 115,
-                                          decoration: BoxDecoration(
-                                            gradient: RadialGradient(
-                                              center: const Alignment(0, -0.4),
-                                              colors: widget.isUnlocked
-                                                  ? [
-                                                      widget.zone.color
-                                                          .withValues(
-                                                              alpha: 1.0),
-                                                      widget.zone.color
-                                                          .withValues(
-                                                              alpha: 0.95),
-                                                      widget.zone.color
-                                                          .withValues(
-                                                              alpha: 0.85),
-                                                    ]
-                                                  : [
-                                                      Colors.grey.shade400,
-                                                      Colors.grey.shade600,
-                                                      Colors.grey.shade700,
-                                                    ],
-                                            ),
-                                            borderRadius:
-                                                BorderRadius.circular(28),
-                                            border: Border.all(
-                                              color: widget.isCurrentZone
-                                                  ? Colors.white
-                                                  : Colors.white
-                                                      .withValues(alpha: 0.7),
-                                              width: widget.isCurrentZone
-                                                  ? 6
-                                                  : 3.5,
-                                            ),
-                                            boxShadow: [
-                                              // Inner glow
-                                              BoxShadow(
-                                                color: (widget.isUnlocked
-                                                        ? widget.zone.color
-                                                        : Colors.grey)
-                                                    .withValues(alpha: 0.7),
-                                                blurRadius: widget.isCurrentZone
-                                                    ? 35
-                                                    : 20,
-                                                spreadRadius:
-                                                    widget.isCurrentZone
-                                                        ? 8
-                                                        : 4,
-                                              ),
-                                              // Outer shadow for depth
-                                              BoxShadow(
-                                                color: Colors.black
-                                                    .withValues(alpha: 0.25),
-                                                blurRadius: 16,
-                                                offset: const Offset(0, 8),
-                                              ),
-                                            ],
-                                          ),
-                                          child: ColorFiltered(
-                                            colorFilter: widget.isUnlocked
-                                                ? const ColorFilter.mode(
-                                                    Colors.transparent,
-                                                    BlendMode.srcOver,
-                                                  )
-                                                : const ColorFilter
-                                                    .matrix(<double>[
-                                                    0.2126,
-                                                    0.7152,
-                                                    0.0722,
-                                                    0,
-                                                    0,
-                                                    0.2126,
-                                                    0.7152,
-                                                    0.0722,
-                                                    0,
-                                                    0,
-                                                    0.2126,
-                                                    0.7152,
-                                                    0.0722,
-                                                    0,
-                                                    0,
-                                                    0,
-                                                    0,
-                                                    0,
-                                                    1,
-                                                    0,
-                                                  ]),
-                                            child: ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(25),
-                                              child: Stack(
-                                                children: [
-                                                  // Shimmer effect for unlocked zones - enhanced
-                                                  // (off on compact: noise over signal).
-                                                  if (widget.isUnlocked &&
-                                                      !compactChrome)
-                                                    Positioned.fill(
-                                                      child: AnimatedBuilder(
-                                                        animation: widget
-                                                            .floatAnimation,
-                                                        builder:
-                                                            (context, child) {
-                                                          return Container(
-                                                            decoration:
-                                                                BoxDecoration(
-                                                              gradient:
-                                                                  LinearGradient(
-                                                                begin: Alignment
-                                                                    .topLeft,
-                                                                end: Alignment
-                                                                    .bottomRight,
-                                                                colors: [
-                                                                  Colors.white
-                                                                      .withValues(
-                                                                          alpha:
-                                                                              0.0),
-                                                                  Colors.white
-                                                                      .withValues(
-                                                                          alpha:
-                                                                              0.2),
-                                                                  Colors.white
-                                                                      .withValues(
-                                                                          alpha:
-                                                                              0.0),
-                                                                ],
-                                                                stops: [
-                                                                  widget.floatAnimation
-                                                                          .value -
-                                                                      0.3,
-                                                                  widget
-                                                                      .floatAnimation
-                                                                      .value,
-                                                                  widget.floatAnimation
-                                                                          .value +
-                                                                      0.3,
-                                                                ],
-                                                              ),
-                                                            ),
-                                                          );
-                                                        },
-                                                      ),
-                                                    ),
-                                                  // Content - centered both horizontally and vertically
-                                                  Center(
-                                                    child: Column(
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .center,
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .center,
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        // Emoji or lock with bounce animation
-                                                        AnimatedBuilder(
-                                                          animation: widget
-                                                              .floatAnimation,
-                                                          builder:
-                                                              (context, _) {
-                                                            final scale = 0.95 +
-                                                                math.sin(widget
-                                                                            .floatAnimation
-                                                                            .value *
-                                                                        3.14159) *
-                                                                    0.08;
-                                                            return Transform
-                                                                .scale(
-                                                              scale: scale,
-                                                              child: Hero(
-                                                                tag:
-                                                                    'zone_icon_${widget.zone.id}',
-                                                                // Unlocked islands show the generated
-                                                                // badge art (emoji fallback inside
-                                                                // ZoneBadge). The locked glyph keeps the
-                                                                // fixed-size rule: decorative icon, not
-                                                                // reading content, so it must not scale
-                                                                // with the platform text setting — at
-                                                                // 200% text the old 44px emoji doubled
-                                                                // and alone overflowed the island's
-                                                                // fixed-height badge.
-                                                                child: widget
-                                                                        .isUnlocked
-                                                                    ? ZoneBadge(
-                                                                        asset:
-                                                                            'assets/images/zones/${widget.zone.id}.webp',
-                                                                        emoji: widget
-                                                                            .zone
-                                                                            .emoji,
-                                                                        size:
-                                                                            48,
-                                                                      )
-                                                                    : const Text(
-                                                                        '🔒',
-                                                                        textScaler:
-                                                                            TextScaler.noScaling,
-                                                                        style:
-                                                                            TextStyle(
-                                                                          fontSize:
-                                                                              32,
-                                                                          decoration:
-                                                                              TextDecoration.none, // Essential for Hero text flight
-                                                                        ),
-                                                                      ),
-                                                              ),
-                                                            );
-                                                          },
-                                                        ),
-                                                        // 4px, not 6px: at some
-                                                        // viewport/scale combinations
-                                                        // the full column (icon +
-                                                        // name + stars) exceeded its
-                                                        // fixed-height container by a
-                                                        // couple of px otherwise.
-                                                        const SizedBox(
-                                                            height: 4),
-                                                        // Zone name – full name with auto-scale
-                                                        SizedBox(
-                                                          width: 110,
-                                                          child: FittedBox(
-                                                            fit: BoxFit
-                                                                .scaleDown,
-                                                            child: Text(
-                                                              widget.zone.name,
-                                                              textAlign:
-                                                                  TextAlign
-                                                                      .center,
-                                                              style:
-                                                                  const TextStyle(
-                                                                color: Colors
-                                                                    .white,
-                                                                fontSize: 11,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w900,
-                                                                letterSpacing:
-                                                                    0.3,
-                                                                shadows: [
-                                                                  Shadow(
-                                                                    color: Color(
-                                                                        0x99000000),
-                                                                    blurRadius:
-                                                                        8,
-                                                                    offset:
-                                                                        Offset(
-                                                                            0,
-                                                                            2),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ),
-                                                        // Stars progress - only show if unlocked
-                                                        if (widget.isUnlocked)
-                                                          Padding(
-                                                            // 4px, not 6px: see the
-                                                            // matching note above the
-                                                            // icon/name gap in this
-                                                            // Column — full-scale
-                                                            // landscape layouts were
-                                                            // clipping this content by
-                                                            // a hair otherwise.
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .only(
-                                                                    top: 4),
-                                                            child: Row(
-                                                              mainAxisAlignment:
-                                                                  MainAxisAlignment
-                                                                      .center,
-                                                              mainAxisSize:
-                                                                  MainAxisSize
-                                                                      .min,
-                                                              children:
-                                                                  List.generate(
-                                                                      3, (i) {
-                                                                // Safely calculate stars - avoid division by zero
-                                                                final maxStarsPerSection =
-                                                                    widget.totalSkills >
-                                                                            0
-                                                                        ? widget.totalSkills /
-                                                                            3
-                                                                        : 1;
-                                                                final filled = i <
-                                                                    (widget.starsEarned /
-                                                                            maxStarsPerSection)
-                                                                        .ceil();
-                                                                return Padding(
-                                                                  padding: const EdgeInsets
-                                                                      .symmetric(
-                                                                      horizontal:
-                                                                          2),
-                                                                  child: Icon(
-                                                                    filled
-                                                                        ? Icons
-                                                                            .star
-                                                                        : Icons
-                                                                            .star_border,
-                                                                    size: 14,
-                                                                    color: Colors
-                                                                        .amber
-                                                                        .shade300,
-                                                                  ),
-                                                                );
-                                                              }),
-                                                            ),
-                                                          ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-
-                                      // Compact declutter: the star pill duplicates the
-                                      // stars row inside the island body — hide it on
-                                      // phones so the name has room to breathe.
-                                      if (widget.isUnlocked && !compactChrome)
-                                        Positioned(
-                                          right: 8,
-                                          top: 8,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                colors: [
-                                                  Colors.white,
-                                                  Colors.amber.shade100,
-                                                ],
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              border: Border.all(
-                                                color: Colors.amber.shade400,
-                                              ),
-                                            ),
-                                            child: Text(
-                                              '⭐ ${widget.starsEarned}/${widget.totalSkills}',
-                                              style: const TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w900,
-                                                color: AppColors.textPrimary,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-
-                                      if (widget.statusLabel != 'Available' &&
-                                          widget.statusLabel != 'Locked')
-                                        Positioned(
-                                          left: 10,
-                                          top: 8,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 7,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: widget.zone.color,
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                              border: Border.all(
-                                                color: foreground.withValues(
-                                                    alpha: 0.8),
-                                              ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: widget.zone.color
-                                                      .withValues(alpha: 0.35),
-                                                  blurRadius: 6,
-                                                  offset: const Offset(0, 2),
-                                                ),
-                                              ],
-                                            ),
-                                            child: Text(
-                                              widget.statusLabel,
-                                              style: TextStyle(
-                                                color: foreground,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.w900,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-
-                                      // Persisted world change: a zone the child has
-                                      // actually finished a quest in raises a flag.
-                                      // It is derived from session history, so it
-                                      // survives reloads, and it uses an icon *and*
-                                      // words rather than colour alone.
-                                      if (widget.isUnlocked &&
-                                          widget.completedQuestCount > 0)
-                                        Positioned(
-                                          left: 10,
-                                          top: widget.statusLabel !=
-                                                      'Available' &&
-                                                  widget.statusLabel != 'Locked'
-                                              ? 32
-                                              : 8,
-                                          child: Semantics(
-                                            label:
-                                                'Quest complete flag raised at ${widget.zone.name}',
-                                            child: ExcludeSemantics(
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 7,
-                                                  vertical: 3,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: widget.zone.color
-                                                      .withValues(alpha: 0.16),
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                  border: Border.all(
-                                                    color: widget.zone.color
-                                                        .withValues(
-                                                            alpha: 0.65),
-                                                  ),
-                                                ),
-                                                child: Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    const Text('🚩',
-                                                        textScaler: TextScaler
-                                                            .noScaling,
-                                                        style: TextStyle(
-                                                            fontSize: 10)),
-                                                    const SizedBox(width: 3),
-                                                    Text(
-                                                      widget.completedQuestCount ==
-                                                              1
-                                                          ? 'Quest done'
-                                                          : '${widget.completedQuestCount} quests',
-                                                      style: TextStyle(
-                                                        color: foreground,
-                                                        fontSize: 9,
-                                                        fontWeight:
-                                                            FontWeight.w900,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-
-                                      // Locked indicator - enhanced
-                                      if (!widget.isUnlocked)
-                                        Positioned.fill(
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(28),
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.22),
-                                            ),
-                                            child: Center(
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 4),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.45),
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                  border: Border.all(
-                                                    color: Colors.white
-                                                        .withValues(
-                                                            alpha: 0.35),
-                                                  ),
-                                                ),
-                                                child: Text(
-                                                  '${widget.zone.requiredStars}⭐ to unlock',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-
-                                      if (!widget.isUnlocked)
-                                        Positioned(
-                                          top: 6,
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 3,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.red.shade400,
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.red
-                                                      .withValues(alpha: 0.4),
-                                                  blurRadius: 6,
-                                                  spreadRadius: 1,
-                                                ),
-                                              ],
-                                            ),
-                                            child: const Text(
-                                              '🔒',
-                                              style: TextStyle(fontSize: 14),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    left: -15,
+                    top: -17,
+                    child: AnimatedBuilder(
+                      animation: widget.floatAnimation,
+                      builder: (_, child) => Transform.translate(
+                        offset: Offset(
+                          0,
+                          math.sin(widget.floatAnimation.value * math.pi +
+                                  zone.order) *
+                              4,
+                        ),
+                        child: child,
+                      ),
+                      child: AnimatedScale(
+                        scale: emphasised ? 1.07 : 1,
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutBack,
+                        // Own layer so the float only moves a cached image.
+                        child: RepaintBoundary(
+                          child: Hero(
+                            tag: 'zone_icon_${zone.id}',
+                            child: art,
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  Positioned(
+                    bottom: 0,
+                    left: 4,
+                    right: 4,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: scheme.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color:
+                                widget.isUnlocked ? zone.color : scheme.outline,
+                            width: 2,
+                          ),
+                          boxShadow: AppShadows.md(zone.color),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              zone.name,
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontFamily: AppTheme.fontPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(statusIcon, style: statusStyle),
+                                const SizedBox(width: 4),
+                                Text(status, style: statusStyle),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ), // close the A7 Tooltip wrapper + island RepaintBoundary
-        );
-      },
+          ),
+        ),
+      ),
     );
   }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PULSE RING — expanding translucent ring that emanates from a zone island when
-// the avatar is currently standing there.
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Stateless helper that draws a single ring expanding from 100% → 160% and
-/// fading 0.4 → 0.0 as `progress` goes from 0 → 1.
-class _PulseRing extends StatelessWidget {
-  final double progress;
-  final Color color;
-
-  const _PulseRing({required this.progress, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final alpha = (0.55 * (1.0 - progress)).clamp(0.0, 1.0);
-    if (alpha <= 0) return const SizedBox.shrink();
-    return CustomPaint(
-      painter: _PulseRingPainter(progress: progress, color: color),
-    );
-  }
-}
-
-class _PulseRingPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-
-  const _PulseRingPainter({required this.progress, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    // Ring expands from diagonal/2 (= outer edge of island) outward by 60%
-    final baseR =
-        math.sqrt(size.width * size.width + size.height * size.height) / 2;
-    final radius = baseR * (1.0 + progress * 0.65);
-    final alpha = (0.55 * (1.0 - progress)).clamp(0.0, 1.0);
-    final strokeW = math.max(1.0, 3.5 * (1.0 - progress));
-
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = color.withValues(alpha: alpha)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_PulseRingPainter old) =>
-      old.progress != progress || old.color != color;
 }
 
 class _StaticMapBackdropPainter extends CustomPainter {
@@ -5149,53 +4296,6 @@ class _EnhancedBackgroundPainter extends CustomPainter {
 }
 
 /// Animated progress ring drawn around a zone island
-class _ZoneProgressRingPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-  final double animationValue;
-
-  _ZoneProgressRingPainter({
-    required this.progress,
-    required this.color,
-    required this.animationValue,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final rect = Rect.fromCenter(
-      center: center,
-      width: size.width - 6,
-      height: size.height - 6,
-    );
-
-    // Faint background track
-    final trackPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.20)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0
-      ..strokeCap = StrokeCap.round;
-    canvas.drawOval(rect, trackPaint);
-
-    if (progress <= 0) return;
-
-    // Shimmering progress arc in amber/gold
-    final shimmer = 0.65 + math.sin(animationValue * math.pi * 2) * 0.35;
-    final progressPaint = Paint()
-      ..color = Colors.amber.withValues(alpha: shimmer)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path()..addArc(rect, -math.pi / 2, progress * 2 * math.pi);
-    canvas.drawPath(path, progressPaint);
-  }
-
-  @override
-  bool shouldRepaint(_ZoneProgressRingPainter old) =>
-      old.progress != progress || old.animationValue != animationValue;
-}
-
 class _CloudData {
   final Offset position;
   final double size;

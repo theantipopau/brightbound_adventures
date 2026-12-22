@@ -110,12 +110,6 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/ui/painters/board_tile_painter.dart': 7,
   'lib/core/services/animation_service.dart': 9,
   'lib/features/motor/models/motor_game.dart': 8,
-  // Two previously untextured biomes (science-explorers, creative-corner)
-  // gained painter textures reusing the file's existing white/zone-colour
-  // palette: +3 direct uses (7 -> 10), all inside _drawBiomeTexture.
-  // Island fidelity pass: sunlit inset diamond + white specular sheen +
-  // white sun-catch speckles on the top face (10 -> 12), same palette.
-  'lib/ui/painters/terrain_painter.dart': 12,
   'lib/core/services/streak_enhanced_service.dart': 7,
   'lib/ui/widgets/tracing_widget.dart': 6,
   'lib/features/science/screens/science_practice_screen.dart': 6,

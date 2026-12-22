@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/utils/isometric_engine.dart';
 import 'package:brightbound_adventures/core/utils/world_map_isometric_helper.dart';
 
 /// Shadow painter for 3D depth
 class ShadowPainter extends CustomPainter {
-  final List<ZoneData> zones;
   final IsometricPosition? avatarPosition;
 
   /// Screen-space pawn anchor (takes precedence over [avatarPosition]) so
@@ -13,7 +11,6 @@ class ShadowPainter extends CustomPainter {
   final Offset? avatarScreenOffset;
 
   ShadowPainter({
-    required this.zones,
     this.avatarPosition,
     this.avatarScreenOffset,
   });
@@ -23,20 +20,6 @@ class ShadowPainter extends CustomPainter {
     final shadowPaint = Paint()
       ..color = Colors.black.withValues(alpha: 0.2)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 15);
-
-    // Draw zone shadows
-    for (final zone in zones) {
-      final isoPos = WorldMapIsometricHelper.offsetToIsometric(zone.position);
-      final screenPos = WorldMapIsometricHelper.gridToScreen(isoPos, size);
-
-      // Shadow offset based on light source (top-left)
-      final shadowCenter = screenPos + const Offset(15, 50);
-
-      canvas.drawOval(
-        Rect.fromCenter(center: shadowCenter, width: 100, height: 40),
-        shadowPaint,
-      );
-    }
 
     // Draw avatar shadow
     final Offset? avatarScreen = avatarScreenOffset ??

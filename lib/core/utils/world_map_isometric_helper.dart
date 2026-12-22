@@ -75,12 +75,12 @@ class WorldMapIsometricHelper {
     Size screenSize,
   ) {
     // Horizontal safe field. Wide layouts carry the quest board and map
-    // controls on the right, so the playable map needs to end before them.
+    // controls on the right (304 + 70 + gaps), plus half an island.
     final hasSidePanel = screenSize.width >= 980;
-    final leftReserve = (screenSize.width * 0.04).clamp(18.0, 68.0);
-    final rightReserve = hasSidePanel
-        ? (screenSize.width * 0.18).clamp(300.0, 380.0)
-        : leftReserve;
+    final leftReserve = hasSidePanel
+        ? 96.0
+        : (screenSize.width * 0.04).clamp(18.0, 68.0).toDouble();
+    final rightReserve = hasSidePanel ? 480.0 : leftReserve;
 
     // Top reserve: clears the compact HUD + island upward protrusion.
     final topReserve = (screenSize.height * 0.19).clamp(128.0, 178.0);

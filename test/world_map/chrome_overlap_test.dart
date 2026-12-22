@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-const _zoneIds = [
+const zoneIds = [
   'word-woods',
   'number-nebula',
   'math-facts',
@@ -23,7 +23,7 @@ const _zoneIds = [
   'adventure-arena',
 ];
 
-Future<void> _pumpMap(
+Future<void> pumpMap(
   WidgetTester tester, {
   required Size size,
   TextScaler textScaler = TextScaler.noScaling,
@@ -82,7 +82,7 @@ void main() {
     final compact = size.width < 980;
 
     testWidgets('no island-vs-chrome overlap at $label', (tester) async {
-      await _pumpMap(tester, size: size);
+      await pumpMap(tester, size: size);
 
       Rect box(ValueKey<String> key) {
         final finder = find.byKey(key);
@@ -113,7 +113,7 @@ void main() {
       }
 
       // No island may touch any chrome box.
-      for (final id in _zoneIds) {
+      for (final id in zoneIds) {
         final island = box(ValueKey('zone-island-$id'));
         for (final entry in chrome.entries) {
           expect(
@@ -135,7 +135,7 @@ void main() {
   testWidgets('no island-vs-chrome overlap at 360x640 @200% text',
       (tester) async {
     const size = Size(360, 640);
-    await _pumpMap(
+    await pumpMap(
       tester,
       size: size,
       textScaler: const TextScaler.linear(2.0),
@@ -153,7 +153,7 @@ void main() {
       'compact-quest-bar': box(const ValueKey('compact-quest-bar')),
     };
 
-    for (final id in _zoneIds) {
+    for (final id in zoneIds) {
       final island = box(ValueKey('zone-island-$id'));
       for (final entry in chrome.entries) {
         expect(
