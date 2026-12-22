@@ -107,10 +107,9 @@ web/world3d    the 3D world (three.js), built from tool/world3d
 tool/blender   scripts that model and render the islands and heroes
 test           unit and responsive/widget smoke tests
 website        public marketing site
-brightbound-api Cloudflare Worker API and D1 configuration (the game does not call it today)
 ```
 
-State uses `provider`; persistence uses Hive and shared preferences. Optional online capabilities live behind the Worker project.
+State uses `provider`; persistence uses Hive and shared preferences. The game has no server of its own.
 
 ## Run and verify
 
@@ -127,13 +126,11 @@ If Flutter is not on `PATH`, this workspace has used `E:\Flutter\flutter\bin\flu
 
 ## Deploy
 
-Root `wrangler.toml` targets Flutter Pages; `website/` contains the marketing site; `brightbound-api/` contains the Worker/D1 API.
+Root `wrangler.toml` targets Flutter Pages; `website/` contains the marketing site.
 
 ```powershell
 flutter build web --release
 wrangler pages deploy build/web --project-name=playbrightbound
-cd brightbound-api
-npm.cmd run deploy
 ```
 
 ## Project status

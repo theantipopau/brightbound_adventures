@@ -71,13 +71,47 @@ Map<String, Object> answerWay(BankQuestion q) {
     };
   }
 
+  final lines = q.question.split('\n');
+  if (lines.length == 5 && lines[1].startsWith('A ')) {
+    return {
+      'kind': 'events',
+      'ask': lines.first,
+      'items': [for (final l in lines.skip(1)) l.substring(2)],
+    };
+  }
+
   String sorted(String o) => (o.split(', ')..sort()).join(', ');
   if (right.split(', ').length > 2 &&
       options.every((o) => sorted(o) == sorted(right))) {
     return {'kind': 'order', 'items': right.split(', ')..sort()};
   }
 
-  final lines = q.question.split('\n');
+  if (options.every((o) => o.contains(' – ') && o.contains(', '))) {
+    final pairs = [for (final p in right.split(', ')) p.split(' – ')];
+    return {
+      'kind': 'match',
+      'left': [for (final p in pairs) p[0]],
+      'items': [for (final p in pairs) p[1]]..sort(),
+    };
+  }
+
+  if (q.question.startsWith('Which sentence says this in the')) {
+    List<String> words(String s) =>
+        s.toLowerCase().replaceAll('.', '').split(' ');
+    final spare = words(lines.last), need = words(right);
+    need.forEach(spare.remove);
+    return {
+      'kind': 'words',
+      'items': [...need, ...spare]..sort()
+    };
+  }
+
+  if (_fix(q) case final fix?) return fix;
+
+  if (q.question.startsWith('Which form of') && _letters.hasMatch(right)) {
+    return {'kind': 'spell', 'items': _tiles(right, options)};
+  }
+
   if (q.question.startsWith('Choose the correct spelling.') &&
       _letters.hasMatch(right)) {
     return {
@@ -95,12 +129,47 @@ Map<String, Object> answerWay(BankQuestion q) {
       options.every((o) => words.contains(o.toLowerCase()))) {
     return {
       'kind': 'tap',
-      // Only one word is misspelt, so any may be tapped. A sentence can hold
+      // Only one word is wrong, so any may be tapped. A sentence can hold
       // two nouns, so there only the words on offer count.
-      'any': q.question.contains('spelling mistake'),
+      'any': q.question.startsWith('One word'),
     };
   }
   return {'kind': 'choose'};
+}
+
+/// One word as the "fix" controls can build it: a speech mark, the word, one
+/// mark and a closing speech mark.
+final _marked = RegExp(r"""^"?[A-Za-z\d][A-Za-z\d'-]*[,.;:!?]?"?$""");
+
+/// When the choices are one sentence with different capitals and marks, the
+/// child repairs a wrong one. Null when they differ in some other way.
+Map<String, Object>? _fix(BankQuestion q) {
+  final right = q.options[q.correct];
+  String bare(String s) => s.replaceAll(RegExp(r'[^\w\s-]'), '').toLowerCase();
+  bool usable(String s) =>
+      bare(s) == bare(right) && s.split(' ').every(_marked.hasMatch);
+  final starts = [
+    for (final o in q.options)
+      if (o != right && usable(o)) o,
+  ];
+  if (!usable(right) || starts.isEmpty) return null;
+  final seen = [right, ...starts], all = seen.join();
+  bool differ(RegExp ignore, [String Function(String)? as]) =>
+      {for (final s in seen) (as?.call(s) ?? s).replaceAll(ignore, '')}.length >
+      1;
+  return {
+    'kind': 'fix',
+    if (q.question.contains('correct')) 'ask': 'Fix this sentence.',
+    'say': starts.first,
+    'start': starts.first,
+    'marks': [
+      for (final m in ',.?!;:'.split(''))
+        if (all.contains(m)) m,
+    ],
+    'speech': all.contains('"'),
+    'capital': differ(RegExp(r'[^\w\s]')),
+    'apostrophe': differ(RegExp(r"[^\w\s']"), (s) => s.toLowerCase()),
+  };
 }
 
 /// The letters of [right], and up to three that the misspellings add.

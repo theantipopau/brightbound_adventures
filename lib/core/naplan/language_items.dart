@@ -575,3 +575,64 @@ Which technique is this?/We shall fight. We shall rise. We shall win.|repetition
 Which word best completes the sentence?/The two findings are not mutually ___; both may be true.|exclusive|inclusive|elusive|conclusive|Mutually exclusive things cannot both be true.
 ''',
 };
+
+/// Four sentences in the order they belong, then the clue that fixes it. One
+/// set for each NAPLAN year: 3, 5, 7 and 9. Written so only one order works.
+const sequenceLines = <int, String>{
+  1: r'''
+Lani dug a small hole.|She dropped a seed into it.|Next, she covered the seed with soil.|A week later, a green shoot came up.|"It" is the hole, so digging comes first.
+Max put bread in the toaster.|The toast popped up, hot and brown.|He spread butter on it.|Then he ate every crumb.|You cannot butter toast before it is cooked.
+Dad filled the bath.|Our muddy dog jumped in.|Soon the water was brown.|Dad had to fill it again with clean water.|The water turns brown only after the muddy dog gets in.
+Zara lost a tooth at lunch.|She took it home in a paper bag.|That night, she put the tooth under her pillow.|In the morning, it was gone.|Follow the time words: lunch, that night, in the morning.
+A hen laid an egg.|She sat on it for three weeks.|Then the shell began to crack.|Out came a wet little chick.|The shell has to crack before the chick comes out.
+Dark clouds filled the sky.|Then the rain poured down.|When it stopped, there were puddles everywhere.|Kai put on his boots and jumped in them.|"Them" means the puddles, so they come first.
+Ruby wrote a letter to Pop.|She put it in an envelope.|Mum helped her stick on a stamp.|Two days later, Pop opened it.|The envelope and stamp come before posting.
+Our team ran onto the field.|The whistle blew to start the game.|Sam kicked the only goal.|After the game, we all cheered for him.|"Him" is Sam, so his goal comes before the cheering.
+Ava found a tiny caterpillar.|It ate leaves until it was fat.|Next, it made a hard case around itself.|At last, a butterfly crawled out of the case.|The case is made before the butterfly leaves it.
+Theo built a tall sandcastle.|He put a flag on the top.|A big wave rolled up the beach.|It washed the castle and the flag away.|"It" is the wave, which washed both things away.
+Mum cracked two eggs into a bowl.|She mixed in flour and milk.|Then she cooked the mix in a hot pan.|We ate the pancakes with jam.|The mix is made first, then cooked, then eaten.
+Noah heard a tap at the window.|He opened the curtain to look.|A possum was sitting on the ledge.|It saw him and ran up the tree.|The sound comes first. "It" is the possum he saw.
+''',
+  2: r'''
+Priya wanted to raise money for the animal shelter.|She decided to hold a cake stall.|On Friday, every cake was sold by noon.|The shelter spent the money on warm blankets.|The plan comes before the sale, and the sale before the spending.
+First, fold a square of paper in half.|Open it again so you can see the crease.|Fold two corners down to meet that line.|Finally, fold the wings out and throw your plane.|"That line" is the crease you made by folding.
+Water in the puddle is warmed by the sun.|It rises into the air as an invisible gas.|High up, the gas cools into tiny droplets.|These droplets gather to form a cloud.|Each sentence picks up the last word: gas, droplets, cloud.
+Hugo borrowed his brother's bike without asking.|On the way home, the front tyre went flat.|He spent the afternoon patching it.|Then he told his brother everything.|The tyre must go flat before he can patch it.
+A loud crack came from the old gum tree.|Seconds later, a branch crashed onto the path.|The council sent workers to remove it.|By evening, the path was open again.|"It" is the fallen branch.
+Last winter, our school had no garden.|A parent offered to build some raised beds.|We filled them with soil and planted beans.|Now we eat vegetables that we grew.|The time moves from last winter to now.
+Isla's kite rose high above the oval.|Suddenly, the string snapped.|The kite drifted over the fence and out of sight.|A neighbour returned it the next morning.|It could not drift away until the string broke.
+Early settlers reached the river in summer.|They built huts close to its banks.|When winter floods came, the huts were swept away.|The next huts were built on higher ground.|They moved uphill because of the floods.
+The baby turtle hatches under the sand.|It digs its way up to the surface.|Once there, it hurries towards the sea.|Only when it reaches the water can it swim.|"There" means the surface it dug up to.
+Omar had never spoken to a large crowd.|He practised his speech in front of a mirror.|On the day, his voice shook at first.|By the end, everyone was clapping.|"At first" and "by the end" show the order on the day.
+We noticed that the classroom fish looked ill.|Our teacher tested the water in the tank.|The test showed that it was too warm.|We added cooler water, and the fish recovered.|The test has to happen before it can show anything.
+Jack planned to surprise Nan with breakfast.|He burnt the first two pieces of toast.|The smoke alarm woke the whole house.|"What a surprise!" laughed Nan from the doorway.|The burnt toast sets off the alarm, which wakes Nan.
+''',
+  3: r'''
+Many towns once burned their rubbish.|The smoke made the air unhealthy.|As a result, most councils banned the practice.|Rubbish is now buried, recycled or composted.|"The practice" is burning, which was banned because of the smoke.
+Billie noticed the same grey van two days in a row.|On the third day, she wrote down its number plate.|She handed the note to the local police.|They rang that night to thank her.|"The note" is the number plate she wrote down.
+Lightning heats the air around it in an instant.|This sudden heat makes the air expand violently.|The expanding air sends out a shock wave.|We hear that wave as thunder.|Each sentence explains the one before it.
+The museum bought the painting in 1960.|For decades, nobody questioned who had made it.|Then a student spotted a modern pigment in the sky.|Tests proved she was right: it was a fake.|"She" is the student, and the tests follow her discovery.
+Some people think that bats are pests.|In fact, a single bat eats many insects each night.|Farmers therefore need to use less poison.|Perhaps these animals deserve our thanks.|The claim comes first, then the reply, then what follows from it.
+Theo had promised to feed the neighbour's cat.|On Sunday he realised he had forgotten.|He ran next door with a tin of tuna.|The cat, clearly offended, ignored it.|"It" is the tuna, so he must bring it first.
+Rabbits were released in Australia for hunting.|With few predators, their numbers exploded.|They stripped the land of its plants.|Without roots to hold it, the soil blew away.|The plants must be gone before there are no roots.
+Our bus broke down on a lonely road.|The driver radioed for a replacement.|It arrived three hours later.|By then, we knew every song in the book.|"It" is the replacement bus the driver asked for.
+Bread dough is mixed with yeast.|The yeast feeds on sugars in the flour.|As it feeds, it gives off gas.|Bubbles of this gas make the dough rise.|"This gas" is the gas the yeast gave off.
+The council plans to close the library on Sundays.|It says that few people visit on that day.|Yet our survey counted ninety visitors last Sunday.|We therefore ask the council to think again.|The plan and its reason come before the reply to them.
+Lani entered the cave with a small torch.|Halfway in, the light flickered and died.|She put one hand on the wall and turned around.|Step by step, she felt her way back out.|She feels her way out because the torch has died.
+The first bridge was made of timber.|Termites weakened it within twenty years.|Its steel replacement opened in 1932.|That bridge still carries traffic today.|"Its replacement" can only follow the first bridge.
+''',
+  4: r'''
+Critics predicted that the scheme would fail.|Within a year, it had doubled the number of cyclists.|Even so, those same critics refused to concede.|Their silence since then speaks for itself.|"Those same critics" refers back to the first sentence.
+Memory is less reliable than we assume.|In one study, witnesses described the same event.|Their accounts differed on basic details.|Such findings should make courts cautious.|"Such findings" points back to the results of the study.
+The letter arrived on a Tuesday, unsigned.|Mara read it twice before she burned it.|By Thursday, she regretted the fire.|A second letter then made her regret even more.|The regret is about the fire, so burning comes first.
+Coral lives in partnership with tiny algae.|When the sea warms, the coral expels them.|Deprived of its partner, it turns white.|If cooler water returns in time, it may recover.|"Them" is the algae, and losing them causes the bleaching.
+Opponents argue that a later start disrupts families.|This concern is reasonable, but it is not decisive.|After all, trials elsewhere found simple solutions.|We should therefore begin a trial of our own.|The concern is stated, weighed, answered, then acted on.
+The dam was completed in 1955.|Upstream, a whole town disappeared beneath the water.|Its church spire reappeared during a drought.|Former residents gathered to photograph it.|"Its" is the town, and "it" is the spire.
+Antibiotics kill most of the bacteria they meet.|A few, however, survive by chance.|These survivors multiply and pass on their resistance.|Eventually, the medicine stops working.|"These survivors" are the few in the sentence before.
+Grandfather never spoke about the war.|After his funeral, we found a tin of photographs.|One showed him laughing beside a stranger.|We have been trying to name that man ever since.|"That man" is the stranger in the photograph.
+The company promised to cut its emissions by half.|Its own report shows that they rose instead.|Asked to explain, a spokesperson blamed the weather.|That excuse has convinced nobody.|"That excuse" is blaming the weather.
+Languages are always borrowing from one another.|English, for example, took "kangaroo" from Guugu Yimithirr.|The word was written down in 1770.|Since then, it has spread around the world.|The example follows the general idea, and "the word" is kangaroo.
+At first the two scientists were bitter rivals.|A shared laboratory forced them to talk.|Those conversations grew into a joint theory.|It won them a prize they accepted together.|"Those conversations" are the talks the laboratory forced.
+The drought emptied the river by March.|Farmers turned to water stored underground.|They pumped it faster than rain could replace it.|Now even the deepest wells are failing.|The wells fail because of the pumping, not before it.
+''',
+};

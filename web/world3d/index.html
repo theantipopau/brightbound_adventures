@@ -84,6 +84,16 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .sentence { font-size: 24px; line-height: 2.5; text-align: center; }
 .sentence .word { min-height: 48px; margin: 0 2px; padding: 2px 12px; line-height: 1.3; background: #eaf4ff; border-radius: 14px; box-shadow: 0 4px 0 #2b1c50; }
 .sentence .no { background: #ffd0c9; }
+.does button.on { background: #ffd23f; }
+.sentence .word.on { box-shadow: 0 4px 0 #2b1c50, 0 0 0 3px #2b1c50; }
+.slots.tall { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+.slots.tall button, .slots.tall b { padding: 8px 14px; font-size: 18px; font-weight: 500; line-height: 1.3; text-align: left; }
+.slots.tall button:disabled { display: none; }
+.slots.tall:empty { display: none; }
+.match { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+.match button { position: relative; min-height: 54px; padding: 6px 8px; font-size: clamp(16px, 4.6vw, 19px); background: #eaf4ff; }
+.match button[data-pair]:not([data-pair=""])::after { content: attr(data-pair); position: absolute; right: -8px; top: -8px; width: 24px; font-size: 15px; line-height: 24px; text-align: center; color: #fff; background: #2b1c50; border-radius: 50%; }
+.match [data-pair="1"] { background: #ffe58a; } .match [data-pair="2"] { background: #bfeab8; } .match [data-pair="3"] { background: #f6c9ee; }
 .passage { padding: 12px 14px; font: 500 18px/1.75 Nunito, "Segoe UI", sans-serif; white-space: pre-wrap; background: #f7f4ff; border-radius: 16px; }
 .passage span { padding: 2px 4px; border-radius: 8px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .passage span:hover { background: #e4dcff; }

@@ -34,25 +34,27 @@ function type({ options }, { before, after }, give) {
   return { nodes: [row, keys, check], first: box, clear: () => { box.value = ''; } };
 }
 
-/** Pick up tiles in order: letters into a word, or numbers into a line. */
+/** Pick up tiles in order: letters, words, numbers or whole sentences. */
 function build({ options }, { kind, items }, give) {
-  const spell = kind === 'spell', glue = spell ? '' : ', ';
-  const line = el('div', 'slots'), bank = el('div', 'slots bank');
+  const spell = kind === 'spell', events = kind === 'events', glue = spell ? '' : kind === 'words' ? ' ' : ', ';
+  const plain = (s) => (kind === 'words' ? s.replace('.', '') : s).toLowerCase();
+  const said = (b) => events ? 'ABCD'[items.indexOf(b.textContent)] : b.textContent;
+  const line = el('div', `slots ${events ? 'tall' : ''}`), bank = el('div', `slots bank ${events ? 'tall' : ''}`);
   line.setAttribute('role', 'status');
   let used = [];
   const all = [...items].sort(() => Math.random() - .5).map((t) => button(t, (b) => { used.push(b); draw(); }, spell ? 'letter' : ''));
   bank.append(...all);
   const back = button('Undo', () => { used.pop(); draw(); });
   const check = button('Check', () => {
-    const made = used.map((b) => b.textContent).join(glue);
-    give(options.findIndex((o) => o.toLowerCase() === made.toLowerCase()), made);
+    const made = used.map(said).join(glue);
+    give(options.findIndex((o) => plain(o) === plain(made)), events ? 'that order' : made);
   }, 'go');
   const draw = () => {
     line.replaceChildren(...used.map((b) => el('b', '', b.textContent)));
     line.setAttribute('aria-label', used.length ? `So far: ${used.map((b) => b.textContent).join(' ')}` : 'Nothing yet');
     all.forEach((b) => { b.disabled = used.includes(b); });
     back.disabled = !used.length;
-    check.disabled = spell ? used.length < 2 : used.length < all.length;
+    check.disabled = spell ? used.length < 2 : kind === 'words' ? used.length < 3 : used.length < all.length;
   };
   draw();
   const buttons = el('div', 'pair');
@@ -61,9 +63,92 @@ function build({ options }, { kind, items }, give) {
     nodes: [line, bank, buttons], first: all[0], clear: () => { used = []; draw(); },
     key: (e) => {
       if (e.key === 'Backspace') return back.click();
-      if (e.key.length === 1) all.find((b) => !b.disabled && b.textContent.toLowerCase() === e.key.toLowerCase())?.click();
+      if (spell && e.key.length === 1) all.find((b) => !b.disabled && b.textContent.toLowerCase() === e.key.toLowerCase())?.click();
     },
   };
+}
+
+/** Pair each word on the left with one on the right. */
+function match({ options }, { left, items }, give) {
+  const grid = el('div', 'match');
+  let held = null, pairs = [];
+  const mate = (b) => pairs.find((p) => p.includes(b));
+  const pick = (b) => {
+    pairs = pairs.filter((p) => !p.includes(b));
+    if (held && held !== b && lefts.includes(held) !== lefts.includes(b)) {
+      pairs.push(lefts.includes(b) ? [b, held] : [held, b]);
+      held = null;
+    } else held = held === b ? null : b;
+    draw();
+  };
+  const lefts = left.map((t) => button(t, pick)), rights = items.map((t) => button(t, pick));
+  lefts.forEach((b, i) => grid.append(b, rights[i]));
+  const check = button('Check', () => {
+    const made = lefts.map((b) => `${b.textContent} – ${mate(b)[1].textContent}`).join(', ');
+    give(options.indexOf(made), made);
+  }, 'go');
+  const draw = () => {
+    for (const b of [...lefts, ...rights]) {
+      const p = mate(b), n = p && lefts.indexOf(p[0]) + 1;
+      b.dataset.pair = n ?? '';
+      b.classList.toggle('on', b === held);
+      b.setAttribute('aria-pressed', b === held);
+      b.setAttribute('aria-label', p ? `${b.textContent}, matched with ${p[p[0] === b ? 1 : 0].textContent}` : b.textContent);
+    }
+    check.disabled = pairs.length < left.length;
+  };
+  draw();
+  return { nodes: [grid, check], first: lefts[0], clear: () => { pairs = []; held = null; draw(); } };
+}
+
+const NAMES = { ',': 'Comma', '.': 'Full stop', '?': 'Question mark', '!': 'Exclamation mark', ';': 'Semicolon', ':': 'Colon' };
+/** Two choices of style are both right: a comma before the last "and" in a
+ *  list, and a new sentence where a semicolon would do. */
+export const loose = (s) => s.replace(/, and /g, ' and ').replace(/; (\w)/g, (_, c) => `. ${c.toUpperCase()}`);
+
+/** Repair a sentence: pick a word, then add or take away capitals and marks. */
+function fix({ options }, { start, marks, speech, capital, apostrophe }, give) {
+  let all, at;
+  const read = () => {
+    all = start.split(' ').map((t) => {
+      const [, open, core, mark, close] = /^("?)(.*?)([,.;:!?]?)("?)$/.exec(t);
+      return { open: !!open, core: core.replace("'", ''), apos: core.indexOf("'"), mark, close: !!close };
+    });
+    at = all.length > 1 ? -1 : 0;
+  };
+  const text = (w) => `${w.open ? '"' : ''}${w.apos < 0 ? w.core : `${w.core.slice(0, w.apos)}'${w.core.slice(w.apos)}`}${w.mark}${w.close ? '"' : ''}`;
+  const line = el('div', 'sentence'), bank = el('div', 'slots bank');
+  line.setAttribute('role', 'status');
+  const tool = (label, name, on, run) => {
+    const b = button(label, () => { run(all[at]); draw(); }, '', name);
+    return Object.assign(b, { on });
+  };
+  const upper = (c) => c !== c.toLowerCase();
+  const tools = [
+    ...(capital ? [tool('Aa', 'Capital letter', (w) => upper(w.core[0]), (w) => { w.core = (upper(w.core[0]) ? w.core[0].toLowerCase() : w.core[0].toUpperCase()) + w.core.slice(1); })] : []),
+    ...marks.map((m) => tool(m, NAMES[m], (w) => w.mark === m, (w) => { w.mark = w.mark === m ? '' : m; })),
+    ...(speech ? [tool('“…', 'Speech mark before', (w) => w.open, (w) => { w.open = !w.open; }), tool('…”', 'Speech mark after', (w) => w.close, (w) => { w.close = !w.close; })] : []),
+    // Each press moves it along: near the end, at the end, then gone.
+    ...(apostrophe ? [tool('’', 'Move the apostrophe', (w) => w.apos >= 0, (w) => {
+      const n = w.core.length, stops = [-1, n - 2, n - 1, n].filter((p) => p > 0 || p === -1);
+      w.apos = stops[(stops.indexOf(w.apos) + 1) % stops.length];
+    })] : []),
+  ];
+  bank.append(...tools);
+  const check = button('Check', () => {
+    const made = all.map(text).join(' ');
+    give(options.findIndex((o) => loose(o) === loose(made)), made);
+  }, 'go');
+  let words = [];
+  const draw = () => {
+    words.forEach((b, i) => { b.textContent = text(all[i]); b.classList.toggle('on', i === at); b.setAttribute('aria-pressed', i === at); });
+    tools.forEach((b) => { b.disabled = at < 0; b.classList.toggle('on', at >= 0 && b.on(all[at])); b.setAttribute('aria-pressed', at >= 0 && b.on(all[at])); });
+  };
+  read();
+  words = all.map((_, i) => button('', () => { at = i; draw(); }, 'word'));
+  words.forEach((b) => line.append(b, ' '));
+  draw();
+  return { nodes: [line, bank, check], first: words[0], clear: () => { read(); draw(); } };
 }
 
 /** Tap the word in its own sentence. */
@@ -168,8 +253,8 @@ function coins({ options }, _, give) {
   return { nodes: [row, bank, check], first: bank.firstChild, clear: () => { used = []; draw(); } };
 }
 
-const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money' };
-const WAYS = { type, spell: build, order: build, tap, evidence, clock, coins };
+const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', events: 'Tap what comes first, then what comes next', words: 'Tap words to build the sentence. Some do not belong', match: 'Tap a word, then its partner', fix: 'Tap a word, then a mark to add it or take it away', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money' };
+const WAYS = { type, spell: build, order: build, events: build, words: build, match, fix, tap, evidence, clock, coins };
 
 /** The controls for [q], or null when it is a plain A to D question. */
 export function answers(q, give) {

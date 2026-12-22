@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:brightbound_adventures/core/naplan/language_forms.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/core/naplan/reading_evidence.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
@@ -39,6 +40,50 @@ void main() {
     expect(
         kind('Order.\n3, 1, 2', ['1, 2, 3', '3, 2, 1', '2, 1, 3', '1, 3, 2']),
         'order');
+  });
+
+  test('grammar, marks and meanings are answered by doing', () {
+    final fix = answerWay(_ask('Which sentence is punctuated correctly?', [
+      '"We won!" shouted Leo.',
+      '"We won! shouted Leo."',
+      '"We won"! Shouted Leo.',
+      'We won! "shouted Leo."',
+    ]));
+    expect(fix['kind'], 'fix');
+    expect(fix['ask'], 'Fix this sentence.');
+    expect(fix['marks'], ['.', '!']);
+    expect(fix['apostrophe'], isFalse);
+    final owner = answerWay(_ask('Which shows the tail of one dog?',
+        ["the dog's tail", "the dogs' tail", 'the dogs tail']));
+    expect((owner['apostrophe'], owner['capital']), (true, false));
+    expect(owner['marks'], isEmpty);
+    // Different words cannot be repaired with marks alone.
+    expect(
+        kind('Which sentence is correct?', ['We are in.', 'We is in.', 'No.']),
+        'choose');
+    expect(
+        kind('Match each word to its opposite.', [
+          'big – small, wet – dry, hot – cold',
+          'big – dry, wet – small, hot – cold'
+        ]),
+        'match');
+    expect(
+        answerWay(_ask(
+            'Which sentence says this in the active voice?\n'
+            'The song was sung by the choir.',
+            ['The choir sang the song.']))['items'],
+        ['by', 'choir', 'sang', 'song', 'sung', 'the', 'the', 'was']);
+  });
+
+  test('sentences to order always start somewhere else', () {
+    for (var seed = 0; seed < 300; seed++) {
+      final item =
+          languageTopics['sequence']!(1 + seed % maxLevel, Random(seed));
+      final way = answerWay(_ask(item.text, [item.right, ...item.wrong]));
+      expect(way['kind'], 'events');
+      expect(item.right, isNot(startsWith('A')));
+      expect({...way['items']! as List}, hasLength(4));
+    }
   });
 
   test('an answer that depends on the choices is never typed', () {
@@ -97,6 +142,7 @@ void main() {
       }
     }
     expect(doing['numeracy']! / all['numeracy']!, greaterThan(.7));
+    expect(doing['language']! / all['language']!, greaterThan(.5));
     expect(doing['reading']! / all['reading']!, greaterThan(.3));
   });
 }

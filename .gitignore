@@ -111,9 +111,6 @@ app.*.map.json
 .freebuff/
 .qa/
 
-# API worker deps + compiled output (rebuild via `npm install && npx tsc`)
-brightbound-api/node_modules/
-brightbound-api/src/index.js
 tool/world3d/node_modules/
 
 # Local Cloudflare cache

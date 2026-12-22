@@ -7,8 +7,7 @@
 	"settings": {
 		"dart.analysisExcludedFolders": [
 			"${workspaceFolder}/build",
-			"${workspaceFolder}/.dart_tool",
-			"${workspaceFolder}/brightbound-api/node_modules"
+			"${workspaceFolder}/.dart_tool"
 		],
 		"files.exclude": {
 			"**/.dart_tool": true,

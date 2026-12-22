@@ -73,7 +73,8 @@ The learning moves into the 3D world. Everything else builds on this, so it come
   - [ ] Drag to a number line (whole numbers, fractions, decimals)
   - [ ] Build an amount. *Australian coins and notes are done. Blocks, arrays and scales are not.*
   - [x] Tap the word (find the error, the verb, the evidence in a passage)
-  - [ ] Put in order. *Numbers are done. Sentences and events are not.*
+  - [x] Put in order (numbers, sentences and events)
+  - [x] Fix the sentence (capitals, marks and apostrophes), match words, build a sentence
   - [ ] Set the clock, read the graph, turn the shape. *The clock is done.*
   - [x] Type the answer (spelling and number)
 - [ ] **World verbs.** Each island gets one action that is its skill. Number Nebula: fuel the rocket to an exact amount. Word Woods: fix the broken signposts. Story Springs: put the story stones in order. Puzzle Peaks: turn tiles to complete the path. Science Explorers: test and record. Maths Facts: charge the lights quickly. Creative Corner: paint with the right word.
@@ -84,7 +85,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [ ] **More reading and spelling.** At least 60 passages for each year band. They have the least variety today.
 - [ ] **Teacher review.** A qualified teacher checks a sample from every topic and level.
 
-**Done when** at least half the questions in a session are answered by doing something other than choosing A to D. *Now: maths 72%, reading 37%, spelling and grammar 19%.*
+**Done when** at least half the questions in a session are answered by doing something other than choosing A to D. *Now: maths 71%, reading 36%, spelling and grammar 61%, or 60% over every skill at every level.*
 
 ## Release 3: A hero worth growing
 
@@ -119,7 +120,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [ ] **Controls.** Session length, subjects to focus on, level hold, read aloud, sound.
 - [ ] **More than one child** on a device, each with their own hero and level.
 - [ ] **Move a save** between devices with a file, so no account is needed.
-- [ ] **Privacy Code check** before December 2027: a child-friendly privacy page, delete everything in one step, and a match between the privacy policy and what the app does. Remove or review the question worker and teacher sign-in code first. Nothing opens them today, but the policy says nothing leaves the device.
+- [ ] **Privacy Code check** before December 2027: a child-friendly privacy page, delete everything in one step, and a match between the privacy policy and what the app does. *The unused question worker and teacher API are gone.*
 - [ ] **Access pass.** Keyboard, screen reader, switch, dyslexia-friendly spacing, colour contrast, and one-handed play.
 
 ## Tidying as we go
@@ -158,4 +159,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** Release 2, with most to do in spelling and grammar. The speed budget needs a real tablet to finish.
+**Start here:** Release 2, with the number line, graphs and world verbs. The speed budget needs a real tablet to finish.

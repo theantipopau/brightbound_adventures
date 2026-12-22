@@ -71,11 +71,11 @@ const skillTopics = <String, List<String>>{
   'skill_data_interpretation': ['data'],
   'skill_patterns': ['patterns'],
   // Story Springs
-  'skill_story_sequencing': ['story'],
+  'skill_story_sequencing': ['story', 'sequence'],
   'skill_emotion_recognition': ['story'],
   'skill_dialogue_creation': ['punctuation', 'grammar'],
   'skill_character_development': ['story'],
-  'skill_plot_structure': ['story'],
+  'skill_plot_structure': ['story', 'sequence', 'vocabulary'],
   'skill_descriptive_language': ['vocabulary'],
   'skill_dialogue_punctuation': ['punctuation'],
   'skill_voice_recording': ['reading'],
@@ -287,6 +287,7 @@ const _hints = {
   'grammar': 'Read each choice aloud. Which one sounds complete?',
   'punctuation': 'Read it aloud and listen for where you pause.',
   'vocabulary': 'Try each word in a sentence of your own.',
+  'sequence': 'Look for clues such as then, it and she. What do they point to?',
   'facts': 'Cross out the answers you know are wrong.',
 };
 

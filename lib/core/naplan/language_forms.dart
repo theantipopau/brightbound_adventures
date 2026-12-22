@@ -11,6 +11,7 @@ const languageTopics = <String, Item Function(int level, Random r)>{
   'grammar': _grammar,
   'punctuation': _punctuation,
   'vocabulary': _vocabulary,
+  'sequence': _sequence,
 };
 
 T _pick<T>(Random r, List<T> from) => from[r.nextInt(from.length)];
@@ -143,12 +144,31 @@ const _passives = [
   ['map', 'drawn', 'drew', 'explorer'],
 ];
 
+/// [sentence] holds one mistake, [bad]. Finding it is the question.
+Item _mistake(String sentence, String bad, String good, String why, Random r) {
+  final words = {
+    for (final w in sentence.split(' ')) w.replaceAll(RegExp(r'[^\w-]'), ''),
+  }..removeWhere((w) => w.length < 2 || w == bad.replaceAll("'", ''));
+  return (
+    text: 'One word is wrong. Which one?\n$sentence',
+    right: bad,
+    wrong: _some(r, words, 3),
+    why: 'It should be $good. $why',
+  );
+}
+
 Item _verbPast(Random r) {
   final v = _pick(r, _verbs), who = _pick(r, _people);
   final when =
       _pick(r, ['Yesterday', 'Last week', 'This morning', 'On Friday']);
+  if (r.nextBool()) {
+    final bad = _pick(r, [v[1], v[3]]);
+    return _mistake('$when, $who $bad ${v[4]}.', bad, v[0],
+        'It already happened, and nothing like has comes before it.', r);
+  }
   return (
-    text: 'Which word completes the sentence?\n$when, $who ___ ${v[4]}.',
+    text: 'Which form of "${v[2]}" completes the sentence?\n'
+        '$when, $who ___ ${v[4]}.',
     right: v[0],
     wrong: [v[1], v[2], v[3]],
     why: 'It already happened, so use ${v[0]}.',
@@ -158,8 +178,14 @@ Item _verbPast(Random r) {
 Item _verbHas(Random r) {
   final v = _pick(r, _verbs), who = _pick(r, _people);
   final has = _pick(r, ['has already', 'has never', 'has just', 'had never']);
+  if (r.nextBool()) {
+    final bad = _pick(r, [v[0], v[3]]);
+    return _mistake('$who $has $bad ${v[4]}.', bad, v[1],
+        'That is the form that follows has or had.', r);
+  }
   return (
-    text: 'Which word completes the sentence?\n$who $has ___ ${v[4]}.',
+    text: 'Which form of "${v[2]}" completes the sentence?\n'
+        '$who $has ___ ${v[4]}.',
     right: v[1],
     wrong: [v[0], v[2], v[3]],
     why: 'After has or had, use ${v[1]}, not ${v[0]}.',
@@ -186,14 +212,19 @@ Item _agree(Random r) {
 Item _compare(Random r) {
   final d = _pick(r, _describe), two = r.nextBool();
   final [a, b] = _some(r, _people, 2);
+  final right = two ? d[1] : d[2], other = two ? d[2] : d[1];
+  final why = two
+      ? 'Use ${d[1]} to compare two people.'
+      : 'Use ${d[2]} to compare three or more.';
+  String say(String word) => two
+      ? '$a is $word than $b.'
+      : '$a is the $word person in the whole team.';
+  if (r.nextBool()) return _mistake(say(other), other, right, why, r);
   return (
-    text: 'Which word completes the sentence?\n'
-        '${two ? '$a is ___ than $b.' : '$a is the ___ person in the whole team.'}',
-    right: two ? d[1] : d[2],
-    wrong: [d[0], two ? d[2] : d[1], 'more ${d[1]}'],
-    why: two
-        ? 'Use ${d[1]} to compare two people.'
-        : 'Use ${d[2]} to compare three or more.',
+    text: 'Which form of "${d[0]}" completes the sentence?\n${say('___')}',
+    right: right,
+    wrong: [d[0], other, 'more ${d[1]}'],
+    why: why,
   );
 }
 
@@ -270,6 +301,10 @@ Item _meOrI(Random r) {
       'caught the early bus',
       'made lunch'
     ]);
+    if (r.nextBool()) {
+      return _mistake(
+          '$who and me $did.', 'me', 'I', 'Take $who away: I $did.', r);
+    }
     return (
       text: 'Which word completes the sentence?\n$who and ___ $did.',
       right: 'I',
@@ -284,6 +319,10 @@ Item _meOrI(Random r) {
     'The teacher chose',
     'Dad called'
   ]);
+  if (r.nextBool()) {
+    return _mistake(
+        '$gave $who and I.', 'I', 'me', 'Take $who away: $gave me.', r);
+  }
   return (
     text: 'Which word completes the sentence?\n$gave $who and ___.',
     right: 'me',
@@ -313,6 +352,17 @@ Item _farSubject(Random r) {
     'not what I expected',
     'easy to notice'
   ]);
+  if (r.nextBool()) {
+    final words = subject.split(' ');
+    return (
+      text: 'Which word does the verb have to match?\n'
+          '$subject ${one ? 'is' : 'are'} $end.',
+      right: head,
+      wrong: [words.last, one ? 'is' : 'are', end.split(' ').last],
+      why: '${_cap(head)} is what the sentence is about, so the verb is '
+          '${one ? 'is' : 'are'}.',
+    );
+  }
   return (
     text: 'Which word completes the sentence?\n$subject ___ $end.',
     right: one ? 'is' : 'are',
@@ -527,6 +577,10 @@ Item _itsOrIts(Random r) {
       'closed ___ eyes',
       'returned to ___ home'
     ]);
+    if (r.nextBool()) {
+      return _mistake("The $a ${did.replaceAll('___', "it's")}.", "it's", 'its',
+          "Its shows owning. It's means it is or it has.", r);
+    }
     return (
       text: 'Which word completes the sentence?\nThe $a $did.',
       right: 'its',
@@ -542,6 +596,10 @@ Item _itsOrIts(Random r) {
     'my turn next',
     'raining again'
   ]);
+  if (r.nextBool()) {
+    return _mistake(
+        'Its $end.', 'Its', "It's", "It's is short for it is or it has.", r);
+  }
   return (
     text: 'Which word completes the sentence?\n___ $end.',
     right: "It's",
@@ -600,7 +658,7 @@ Item _punctuation(int level, Random r) {
 const _meanings = <int, String>{
   1: 'near~close~far early~soon~late clean~washed~dirty neat~tidy~messy '
       'little~small~huge kind~nice~mean hot~boiling~freezing under~below~above '
-      'rush~hurry~wait hop~jump~stand loud~booming~soft weak~feeble~strong '
+      'rush~hurry~wait loud~booming~soft weak~feeble~strong '
       'whole~entire~half '
       'happy~glad~sad big~large~small quick~fast~slow quiet~silent~noisy '
       'begin~start~finish shut~close~open simple~easy~hard sick~ill~healthy '
@@ -677,11 +735,86 @@ const _meanings = <int, String>{
       'tenacious~persistent~yielding clandestine~secret~public',
 };
 
+/// Words too close in meaning to be matched side by side.
+const _alike = [
+  'clean neat', 'weary lazy', 'strange rare', 'build repair', //
+  'grumpy gloomy', 'courageous nervous', 'ferocious hostile', 'sturdy rigid',
+  'accurate authentic', 'dominant notable', 'optimistic elated',
+  'amiable benevolent', 'lenient benevolent', 'diligent meticulous',
+  'adequate abundant', 'futile feasible', 'lethargic apathetic',
+  'mitigate alleviate', 'deter advocate', 'concede corroborate',
+  'impetuous prudent', 'laconic taciturn', 'nefarious deleterious',
+  'obstinate intransigent', 'tenacious obstinate', 'tenacious intransigent',
+  'opaque lucid',
+];
+
+Item _match(List<List<String>> all, Random r) {
+  final rows = <List<String>>[];
+  for (final row in [...all]..shuffle(r)) {
+    if (rows.length < 3 &&
+        !rows.any((o) =>
+            o.any(row.contains) ||
+            _alike.contains('${o[0]} ${row[0]}') ||
+            _alike.contains('${row[0]} ${o[0]}'))) {
+      rows.add(row);
+    }
+  }
+  final same = r.nextBool(), at = same ? 1 : 2;
+  String pairs(List<int> order) => [
+        for (var i = 0; i < 3; i++) '${rows[i][0]} – ${rows[order[i]][at]}',
+      ].join(', ');
+  return (
+    text: same
+        ? 'Match each word to the word closest in meaning.'
+        : 'Match each word to its opposite.',
+    right: pairs([0, 1, 2]),
+    wrong: _some(
+        r,
+        [
+          for (final o in [
+            [0, 2, 1],
+            [1, 0, 2],
+            [2, 1, 0],
+            [1, 2, 0]
+          ])
+            pairs(o),
+        ],
+        3),
+    why: 'The pairs are ${pairs([0, 1, 2])}.',
+  );
+}
+
+/// Four sentences to put in order. The letters stay the same each time, so a
+/// text already met can be recognised.
+Item _sequence(int level, Random r) {
+  final row = _pick(r, _rows(sequenceLines[(level + 1) ~/ 2]!));
+  final told = row.sublist(0, 4), mix = Random(row.join().length);
+  final shown = [...told];
+  do {
+    shown.shuffle(mix);
+  } while (shown.first == told.first);
+  String letters(List<String> order) =>
+      [for (final s in order) 'ABCD'[shown.indexOf(s)]].join(', ');
+  final wrong = <String>{};
+  while (wrong.length < 3) {
+    final order = letters([...told]..shuffle(r));
+    if (order != letters(told)) wrong.add(order);
+  }
+  return (
+    text: 'Put these sentences in order.\n'
+        '${[for (final (i, s) in shown.indexed) '${'ABCD'[i]} $s'].join('\n')}',
+    right: letters(told),
+    wrong: [...wrong],
+    why: row[4],
+  );
+}
+
 Item _vocabulary(int level, Random r) {
   if (r.nextInt(5) < 2) return _written(vocabularyLines[_near(level, r)]!, r);
   final all = [
     for (final w in _meanings[_near(level, r)]!.split(' ')) w.split('~'),
   ];
+  if (r.nextInt(5) < 3) return _match(all, r);
   final [word, same, opposite] = _pick(r, all);
   final wantSame = r.nextBool();
   final others = [

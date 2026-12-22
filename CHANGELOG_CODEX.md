@@ -2,6 +2,20 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Grammar you can put your hands on
+
+Spelling and grammar questions answered by doing went from 19% to 61%. New in the 3D world:
+
+- **Fix the sentence.** A sentence arrives with a mistake. Tap a word, then add or take away a capital, comma, full stop, speech mark, semicolon, colon or apostrophe. Where two styles are both right, both are accepted: a comma before the last "and" in a list, and a new sentence where a semicolon would do.
+- **Match the words** to their opposites or to the closest meaning. Words too alike to tell apart are never shown together.
+- **Build the sentence** in the active or passive voice from word tiles, with some that do not belong.
+- **Put the sentences in order.** 48 new short texts, 12 for each NAPLAN year, each with the clue that fixes the order. They appear in the story order and plot skills.
+- **Find the wrong word** and **build the right form of a word**, for tense, comparing, I and me, its and it's. The word to change is now named, so the answer is fair.
+
+The practice screens show the same questions as A to D.
+
+Removed: the unused `brightbound-api` and `workers/question-gen` projects and their setup guide. The game never called them. Anything already deployed on Cloudflare from them is not affected by this.
+
 ## 2026-12-23 - Answers you do, not just choose
 
 Questions in the 3D world now ask a child to do something where they can:
