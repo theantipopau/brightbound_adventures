@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
+import 'package:brightbound_adventures/core/naplan/reading_evidence.dart';
+import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,6 +52,22 @@ void main() {
         'type');
   });
 
+  test('marked evidence is found in the text its question belongs to', () {
+    final found = <String>[];
+    for (var level = 1; level <= maxLevel; level++) {
+      for (final item in readingSets(level).expand((set) => set)) {
+        final e = evidenceIn(item.text);
+        if (e == null) continue;
+        found.add(e.ask);
+        // Splitting the text must not lose any of it.
+        final whole = item.text.split('\n\n');
+        expect(e.sentences.join(' ').replaceAll('\n ', '\n').trim(),
+            whole.sublist(1, whole.length - 1).join('\n\n').trim());
+      }
+    }
+    expect(found, unorderedEquals(evidenceQuestions));
+  });
+
   test('spelling tiles hold the word and a few letters that do not belong', () {
     final way = answerWay(_ask('Choose the correct spelling.\nA red ___.',
         ['apple', 'aple', 'appel', 'appal']));
@@ -57,7 +75,9 @@ void main() {
     expect((way['items']! as List).join(), 'aaelpp');
   });
 
-  test('most maths is answered by doing something, and tiles can spell the word', () {
+  test(
+      'most maths is answered by doing something, and tiles can spell the word',
+      () {
     final doing = <String, int>{}, all = <String, int>{};
     for (final skill in skillTopics.keys) {
       for (var level = 1; level <= maxLevel; level++) {
@@ -77,5 +97,6 @@ void main() {
       }
     }
     expect(doing['numeracy']! / all['numeracy']!, greaterThan(.7));
+    expect(doing['reading']! / all['reading']!, greaterThan(.3));
   });
 }

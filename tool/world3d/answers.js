@@ -79,6 +79,28 @@ function tap({ question, options }, { any }, give) {
   return { nodes: [line], first: line.querySelector('button') };
 }
 
+/** Find the sentence that answers the question. */
+function evidence({ correct }, { sentences, right }, give) {
+  const text = el('div', 'passage');
+  let chosen = -1;
+  // Spans, not buttons, so sentences still flow as a paragraph.
+  const lines = sentences.map((s, i) => {
+    const line = el('span', '', i === sentences.length - 1 ? s.trim() : s, { tabIndex: 0, onclick: () => pick(i) });
+    line.setAttribute('role', 'button');
+    line.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(i); } };
+    text.append(line, s.endsWith('\n') ? '' : ' ');
+    return line;
+  });
+  const check = button('Check', () => give(right.includes(chosen) ? correct : -1, 'that one'), 'go');
+  const pick = (at) => {
+    chosen = at;
+    lines.forEach((l, i) => { l.classList.toggle('on', i === at); l.setAttribute('aria-pressed', i === at); });
+    check.disabled = at < 0;
+  };
+  pick(-1);
+  return { nodes: [text, check], first: lines[0], clear: () => { lines[chosen].classList.add('no'); pick(-1); } };
+}
+
 /** Turn the hands of a clock, by dragging them or with the sliders. */
 function clock({ options }, { half, step }, give) {
   let h = 12, m = 0, pm = false, hand = '';
@@ -146,8 +168,8 @@ function coins({ options }, _, give) {
   return { nodes: [row, bank, check], first: bank.firstChild, clear: () => { used = []; draw(); } };
 }
 
-const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', tap: 'Tap the word', clock: 'Set the clock', coins: 'Count out the money' };
-const WAYS = { type, spell: build, order: build, tap, clock, coins };
+const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money' };
+const WAYS = { type, spell: build, order: build, tap, evidence, clock, coins };
 
 /** The controls for [q], or null when it is a plain A to D question. */
 export function answers(q, give) {

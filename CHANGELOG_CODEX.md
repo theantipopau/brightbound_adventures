@@ -9,6 +9,7 @@ Questions in the 3D world now ask a child to do something where they can:
 - **Type it** on big number keys or a keyboard.
 - **Build the word** from letter tiles, with a few letters that do not belong. Read aloud says the word.
 - **Tap the word** in its own sentence.
+- **Tap the sentence that tells you** in a reading text. 89 questions are marked by hand with the sentence that answers them; some accept more than one.
 - **Set the clock** by dragging the hands or moving two sliders.
 - **Count out the money** with Australian coins and notes.
 - **Put numbers in order**, a new kind of question.
@@ -19,7 +20,7 @@ A first miss shows the hint. A second shows the answer and why. Only the first t
 
 Fixed: a spelling question could offer "twoyear" for "two-year".
 
-72% of maths questions are now answered this way, 19% of spelling and grammar, and 1% of reading.
+72% of maths questions are now answered this way, 37% of reading, and 19% of spelling and grammar.
 
 ## 2026-12-23 - A lighter world
 

@@ -84,6 +84,12 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .sentence { font-size: 24px; line-height: 2.5; text-align: center; }
 .sentence .word { min-height: 48px; margin: 0 2px; padding: 2px 12px; line-height: 1.3; background: #eaf4ff; border-radius: 14px; box-shadow: 0 4px 0 #2b1c50; }
 .sentence .no { background: #ffd0c9; }
+.passage { padding: 12px 14px; font: 500 18px/1.75 Nunito, "Segoe UI", sans-serif; white-space: pre-wrap; background: #f7f4ff; border-radius: 16px; }
+.passage span { padding: 2px 4px; border-radius: 8px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.passage span:hover { background: #e4dcff; }
+.passage .no { text-decoration: line-through; text-decoration-color: #e8413c; }
+.passage .on { background: #ffd23f; box-shadow: 0 0 0 2px #2b1c50; }
+.passage span:focus-visible { outline: 3px solid #2b1c50; }
 .clock { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; }
 .face { width: min(230px, 46vw, 32vh); } .face svg { display: block; touch-action: none; cursor: pointer; }
 .side { flex: 1 1 220px; max-width: 320px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; }

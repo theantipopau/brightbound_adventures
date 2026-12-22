@@ -1,4 +1,5 @@
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
+import 'package:brightbound_adventures/core/naplan/reading_evidence.dart';
 
 final _number = RegExp(r'^(\D*?)([-−]?\d[\d ]*(?:\.\d+)?)(\D*)$');
 final _money = RegExp(r'^\$(\d+)(?:\.(\d\d))?$');
@@ -19,6 +20,16 @@ final _oneNumber = RegExp(
 Map<String, Object> answerWay(BankQuestion q) {
   final options = q.options;
   final right = options[q.correct];
+
+  if (evidenceIn(q.question) case final e?) {
+    return {
+      'kind': 'evidence',
+      'title': e.title,
+      'ask': e.ask,
+      'sentences': e.sentences,
+      'right': e.right,
+    };
+  }
 
   final times = [for (final o in options) _time.firstMatch(o)];
   if (times.every((t) =>

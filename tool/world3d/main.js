@@ -792,13 +792,14 @@ let typing = null;
 /** A question's own controls when it has some, otherwise its choices as buttons. */
 function pose(title, q, give) {
   const way = answers(q, (i, text) => give(i, text, way?.clear));
-  open(title, q.way?.kind === 'tap' ? q.question.split('\n').slice(0, -1).join('\n') : q.question,
+  open(title, q.way?.ask ?? (q.way?.kind === 'tap' ? q.question.split('\n').slice(0, -1).join('\n') : q.question),
     way ? [] : q.options.map((o, i) => [o, (b) => { if (!b.disabled) { b.disabled = true; b.classList.add('no'); give(i, o); } }]), false);
   $('say').hidden = !window.speechSynthesis;
   // A word to build is heard in its sentence, which the screen leaves out.
   $('say').onclick = () => speak(q.way?.say ?? q.question);
   if (!way) return;
   $('popts').className = 'does';
+  $('pread').textContent = q.way.title ?? '';
   $('popts').replaceChildren(el('p', way.how), ...way.nodes);
   typing = way.key;
   way.first?.focus({ preventScroll: true });
@@ -1000,8 +1001,9 @@ function question(q) {
     else { spend(b); $('purse').textContent = ++cfg.purse; }
     send('solved', { block: b.id });
     const right = q.options[q.correct], why = q.explanation || '';
+    const told = `The answer is ${right}${/[.!?]$/.test(right) ? '' : '.'}`;
     open(title ?? (b.letter ? `You found the ${b.letter}!` : b.won ?? 'You got it! +1 star to spend'),
-      title && !why.includes(right) ? `The answer is ${right}. ${why}`.trim() : why || `The answer is ${right}.`, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
+      title && !why.includes(right) ? `${told} ${why}`.trim() : why || told, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
   };
   pose(b.letter ? `Letter ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Question block', q, (i, text, clear) => {
     if (asking !== b) return;
