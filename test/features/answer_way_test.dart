@@ -186,8 +186,10 @@ void main() {
     for (var level = 1; level <= maxLevel; level++) {
       for (final item in readingSets(level).expand((set) => set)) {
         final e = evidenceIn(item.text);
+        final marked = markedEvidence.containsKey(item.text);
+        if (marked) expect(e, isNotNull, reason: item.text.split('\n').last);
         if (e == null) continue;
-        found.add(e.ask);
+        if (!marked) found.add(e.ask);
         // Splitting the text must not lose any of it.
         final whole = item.text.split('\n\n');
         expect(e.sentences.join(' ').replaceAll('\n ', '\n').trim(),

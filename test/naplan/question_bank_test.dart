@@ -103,8 +103,15 @@ void main() {
     }
     for (var level = 1; level <= maxLevel; level++) {
       final sets = readingSets(level);
-      expect(sets.length, greaterThanOrEqualTo(5));
+      expect(sets.length, greaterThanOrEqualTo(15));
       expect(sets.every((s) => s.length == 5), isTrue);
+      expect(sets.map((s) => s.first.text).toSet(), hasLength(sets.length));
+
+      // Picking the longest choice must not be a way to score.
+      final all = sets.expand((s) => s).toList();
+      final longest =
+          all.where((q) => q.wrong.every((w) => w.length < q.right.length));
+      expect(longest.length / all.length, lessThan(.5), reason: 'level $level');
     }
   });
 

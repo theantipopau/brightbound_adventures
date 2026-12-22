@@ -2,6 +2,16 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Three times as much to read
+
+**80 new reading texts, 400 new questions.** Each NAPLAN year now has 30 texts instead of 10: stories, two poems, science, speeches, debates, reviews, an interview, notices and opinion pieces. All are original and in Australian English. Science texts cover animals, the sea, space, the history of ideas and how to weigh evidence.
+
+**More questions answered from the text.** Where one or two sentences hold the answer, the child taps them in the 3D world. That now covers 54% of reading questions, up from 37%.
+
+**The longest choice is no longer a clue.** The right answer was the longest choice in about three quarters of the older reading questions, so a child could guess without reading. Wrong choices were rewritten in old and new texts, and a test keeps the share under half at every level.
+
+**Still to do:** the target is 60 texts for each year, and no teacher has checked them yet.
+
 ## 2026-12-23 - Mend the islands, see the shapes, find your trail
 
 **Every quest mends something.** Seven islands have a broken thing in the open grass: a signpost, a little rocket, counting lights, story stones, a bubble mixer, a rainbow gate and a puzzle tower. Each lost letter brings one piece back, and the camera turns to watch it go on. After the last piece the child sets it going with a hands-on job that is that island's skill, then it comes to life. Adventure Arena teaches movement and has no quests, so it has none.

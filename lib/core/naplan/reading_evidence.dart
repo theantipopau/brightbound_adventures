@@ -1,3 +1,5 @@
+import 'package:brightbound_adventures/core/naplan/reading_items.dart';
+
 /// Words from the sentence that answers a written reading question. A `|`
 /// parts sentences that are each good evidence. Questions about tone, purpose
 /// or the whole text have no single sentence, so they are left out.
@@ -120,7 +122,7 @@ final _sentenceEnd = RegExp(r'''(?<=[.!?]["”]?) +(?=["“A-Z0-9])''');
     evidenceIn(String question) {
   final parts = question.split('\n\n');
   if (parts.length < 3) return null;
-  final wanted = _evidence[parts.last]?.split('|');
+  final wanted = markedEvidence[question] ?? _evidence[parts.last]?.split('|');
   if (wanted == null) return null;
   final sentences = [
     for (final paragraph
