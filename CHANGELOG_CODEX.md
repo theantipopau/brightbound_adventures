@@ -2,6 +2,17 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Characters that move like characters
+
+**What landed:**
+
+- **Blended movement** - walking grows into running with a forward lean, jumps tuck and stretch, landings squash, and each pose melts into the next instead of snapping.
+- **New gestures** - waving, a thinking pose while a question is open, and a hopping cheer. Arms no longer vanish behind big heads.
+- **Islanders notice you** - guardians, friends and bosses turn their heads to the hero who comes close, and friends and guardians wave hello.
+- **Cleaner see-through shape** - the hero's outline shows only behind tall scenery, not through coins and friends.
+
+**Tests:** 315 pass, format and analysis are clean, and the release web build succeeds. Poses were checked in screenshots; how smooth it feels on a real tablet is still to be tested.
+
 ## 2026-12-23 - Boss battles inside the 3D world
 
 **What landed:**

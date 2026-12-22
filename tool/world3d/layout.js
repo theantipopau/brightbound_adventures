@@ -3,6 +3,7 @@ export const S = 3; // Blender units to world units
 const GROW = 1.7, BACK = 1; // as in tool/blender/islands.py: wide land, landmark towards the back
 export const RADIUS = 2.4 * GROW * S - .6; // edge of the walkable top
 export const DOOR = RADIUS - .15; // where paths step between island and bridge
+export const LOW = .75; // radius of a rock, which hides nobody
 export const BODY = .45; // hero's collision radius
 
 export const centreOf = (i) => [i * 37, 0, i % 2 ? -12 : 0];
@@ -60,7 +61,7 @@ export const propsOf = (id) => PROPS[id];
 /** Everything solid, as [x, z, radius] from the island's centre. */
 export const SOLID = Object.fromEntries(IDS.map((id) => [id, [
   ...LANDMARK[id].map(([f, s, r]) => [s * S, (f - BACK) * S, r * S]),
-  ...PROPS[id].map(({ x, z, low }) => [x, z, low ? .75 : .6]),
+  ...PROPS[id].map(({ x, z, low }) => [x, z, low ? LOW : .6]),
   [...crystalOf(id), 1.4],
 ]]));
 

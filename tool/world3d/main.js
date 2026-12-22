@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Battle } from './battle.js';
 import { FRIENDS } from './friends.js';
-import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
+import { BODY, DOOR, LOW, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
 import { Quest, tiles } from './quest.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 import { chest, crystal, muddlet, props } from './things.js';
@@ -152,32 +152,76 @@ class Actor {
     if (top && this.part.head) this.part.head.add(top.clone(true));
     this.root.add(fuse(body, [...Object.values(this.part), ...this.eyes]));
     this.phase = Math.random() * 9;
-    this.cheer = 0;
+    this.age = this.phase; // idle clock: keeps blinks and breaths apart
+    this.cheer = this.wave = this.land = 0; // seconds left of each
+    this.think = false;
+    this.stare = 0; // how far the head should turn, in radians
+    this.body = body;
+    this.rest = body.quaternion.clone();
+    this.pose = { legL: 0, legR: 0, swingL: 0, swingR: 0, liftL: 0, liftR: 0, nod: 0, tip: 0, turn: 0, lean: 0, bob: 0, squash: 0 };
   }
 
-  turn(name, axis, angle) { this.part[name]?.quaternion.setFromAxisAngle(axis, angle); }
-
+  /**
+   * Works out where every part should be, then eases there, so one movement
+   * melts into the next: idle, walk, run, jump, land, think, wave and cheer.
+   */
   animate(dt, speed, airborne) {
-    this.phase += dt * (speed > .5 ? 11 : 2.2);
-    this.cheer = Math.max(0, this.cheer - dt);
-    const p = this.phase, run = Math.min(speed / SPEED, 1);
-    const swing = Math.sin(p) * run * .95;
-    const up = this.cheer > 0 || airborne ? 2.5 : 0;
-    this.turn('legL', SIDE, airborne ? .6 : swing);
-    this.turn('legR', SIDE, airborne ? -.5 : -swing);
-    if (up) {
-      this.turn('armL', FRONT, -up + Math.sin(p * 4) * .2);
-      this.turn('armR', FRONT, up - Math.sin(p * 4) * .2);
-    } else {
-      this.turn('armL', SIDE, -swing + Math.sin(p) * .06);
-      this.turn('armR', SIDE, swing - Math.sin(p) * .06);
-    }
-    this.turn('head', FRONT, Math.sin(p * .5) * .05);
-    this.turn('tail', new THREE.Vector3(0, 1, 0), Math.sin(p * (run ? 1 : 1.6)) * .35);
-    if (this.part.body) this.part.body.position.y = this.base + (run ? Math.abs(Math.sin(p)) * .1 : Math.sin(p) * .02);
-    const shut = p % 9 < .3 && !run;
+    const run = Math.min(speed / SPEED, 1);
+    this.phase += dt * (run > .05 ? 5 + run * 7 : 0);
+    this.age += dt;
+    if (this.wasUp && !airborne) this.land = .28;
+    this.wasUp = airborne;
+    for (const k of ['cheer', 'wave', 'land']) this[k] = Math.max(0, this[k] - dt);
+    const step = Math.sin(this.phase), t = this.age, w = {
+      legL: step * (.35 + run * .65) * Math.min(run * 4, 1), legR: 0, swingL: Math.sin(t * 2.2) * .06, swingR: -Math.sin(t * 2.2) * .06,
+      liftL: 0, liftR: 0, nod: 0, tip: Math.sin(t * 1.1) * .05, turn: this.stare, lean: run * .2,
+      bob: run > .05 ? Math.abs(step) * (.04 + run * .1) : Math.sin(t * 2.2) * .02, squash: run > .05 ? 0 : Math.sin(t * 2.2) * .012,
+    };
+    w.legR = -w.legL;
+    if (run > .05) { w.swingL = -w.legL * .9; w.swingR = w.legL * .9; }
+    let quick = 16;
+    if (airborne) Object.assign(w, { legL: .75, legR: -.55, liftL: -1.9, liftR: 1.9, swingL: 0, swingR: 0, lean: .12, squash: .07, bob: 0 });
+    else if (this.cheer) {
+      const hop = Math.abs(Math.sin(t * 9));
+      Object.assign(w, { liftL: -1.75 + Math.sin(t * 18) * .3, liftR: 1.75 - Math.sin(t * 18) * .3, nod: -.18, bob: hop * .3, squash: hop * .08 - .03 });
+    } else if (this.wave) Object.assign(w, { liftR: 1.65 + Math.sin(t * 13) * .4, swingR: 0, tip: -.16 });
+    else if (this.think && run < .05) Object.assign(w, { swingR: -1.9, liftR: 0, tip: .22, nod: Math.sin(t * 1.6) * .06 - .08 });
+    if (this.land && !airborne) { w.squash -= Math.sin(this.land / .28 * Math.PI) * .2; quick = 30; }
+    const p = this.pose, k = 1 - Math.exp(-dt * quick);
+    for (const key in w) p[key] += (w[key] - p[key]) * k;
+    const set = (name, q) => this.part[name]?.quaternion.copy(q);
+    set('legL', QA.setFromAxisAngle(SIDE, p.legL));
+    set('legR', QA.setFromAxisAngle(SIDE, p.legR));
+    set('armL', QA.setFromAxisAngle(FRONT, p.liftL).multiply(QB.setFromAxisAngle(SIDE, p.swingL)));
+    set('armR', QA.setFromAxisAngle(FRONT, p.liftR).multiply(QB.setFromAxisAngle(SIDE, p.swingR)));
+    set('head', QA.setFromAxisAngle(UP, p.turn).multiply(QB.setFromAxisAngle(FRONT, p.tip)).multiply(QC.setFromAxisAngle(SIDE, p.nod)));
+    set('tail', QA.setFromAxisAngle(UP, Math.sin(run > .05 ? this.phase : t * (this.cheer || this.wave ? 12 : 3.4)) * .35));
+    this.body.quaternion.copy(this.rest).multiply(QB.setFromAxisAngle(SIDE, p.lean));
+    this.body.scale.set(1 - p.squash * .5, 1 + p.squash, 1 - p.squash * .5);
+    if (this.part.body) this.part.body.position.y = this.base + p.bob;
+    const shut = t % 4.1 < .14;
     for (const e of this.eyes) e.scale.y = e.userData.y * (shut ? .15 : 1);
   }
+}
+const UP = new THREE.Vector3(0, 1, 0), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QC = new THREE.Quaternion();
+
+/** Is something tall between the camera and the hero? Rocks, coins and friends do not count. */
+function hidden() {
+  if (here < 0 || battle) return false;
+  const c = islands[here];
+  return SOLID[cfg.zones[here].id].some(([x, z, r]) => {
+    const dx = c.x + x - pos.x, dz = c.z + z - pos.z, along = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    return r !== LOW && along > 0 && Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) < Math.max(r, 1.2);
+  });
+}
+
+/** Islanders look at the hero who comes close, and wave hello once. */
+function notice(n) {
+  const x = pos.x - n.at.x, z = pos.z - n.at.z, near = Math.hypot(x, z) < 5.5 && n !== pal;
+  const to = Math.atan2(x, z) - n.a.root.rotation.y;
+  n.a.stare = near ? THREE.MathUtils.clamp(Math.atan2(Math.sin(to), Math.cos(to)), -.9, .9) : 0;
+  if (near && !n.near && !n.boss && !battle) n.a.wave = 1.5;
+  n.near = near;
 }
 
 const lift = (c) => { // pure black loses all shading
@@ -1092,6 +1136,8 @@ function frame(now) {
     battle.animate(dt, hero, pos);
   }
   hero.root.rotation.y = facing;
+  hero.ghost.visible = hidden();
+  hero.think = panelOpen() && !!(asking || battle);
   hero.animate(dt, paused ? 0 : Math.hypot(vel.x, vel.z), !ground);
   // Everyone else gives a battle some room.
   const clear = (p) => battle && Math.hypot(p.x - battle.mid.x, p.z - battle.mid.z) < 8.5;
@@ -1102,7 +1148,7 @@ function frame(now) {
   for (const f of finds) f.m.visible = Math.abs(f.m.position.x - pos.x) < 60 && !clear(f.m.position);
   for (const c of coins) c.visible = !clear(c.position);
   if (!battle) for (const n of npcs) if (n.name) n.l.visible = Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
-  for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
+  for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
   if (!cfg.reduceMotion) {
@@ -1174,6 +1220,7 @@ async function start(data) {
   ghost.bind(body.skeleton, body.bindMatrix);
   ghost.renderOrder = 1; body.renderOrder = 2;
   hero.root.add(ghost);
+  hero.ghost = ghost;
   trail = TRAILS[cfg.trail] ?? null;
   const at = Math.max(0, cfg.zones.findIndex((z) => z.id === (cfg.at || first) && z.unlocked));
   pos.set(centre(at).x + 1.3, 0, centre(at).z + 5);
@@ -1205,4 +1252,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { scene, chat, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { scene, chat, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

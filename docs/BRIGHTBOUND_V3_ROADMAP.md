@@ -61,7 +61,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Boss battles in the world.** `BossFight` keeps the rules. The world adds attacks, reactions and a victory scene. The Flutter screen stays for the native apps and the zone page. *Files:* `tool/world3d/battle.js`, `lib/features/world3d/world_boss.dart`.
 - [ ] **No page of locks.** The zone list becomes a training place where any skill can be practised. Quests choose the next skill for the child.
 - [x] **Quiet question card.** One header line, the question, the answers. Hint sits in the header, never over an answer.
-- [ ] **Hero that moves well.** Real walk, run, jump, land, think, cheer and wave animations, blended. Camera that eases, frames conversations, and never passes through scenery.
+- [ ] **Hero that moves well.** Real walk, run, jump, land, think, cheer and wave animations, blended. Camera that eases, frames conversations, and never passes through scenery. *Done: every movement, blended, and the battle camera. To do: framing conversations and keeping the camera out of scenery.*
 - [ ] **Speed budget.** *Characters are now one draw call each: Word Woods went from 415 calls and 490,000 triangles to 114 and 212,000 with the same cast. With the bigger islands, each island's plain parts are one draw call too: 86 to 125 calls, 208,000 to 272,000 triangles. Triangles are still over.* At most 120 draw calls and 150,000 triangles in view. Aim for a steady 30 frames a second on a school tablet and 60 on a laptop. Merge or instance repeated scenery, drop far detail, reuse objects between frames.
 - [ ] **Real device check.** One phone, one school tablet, one touchscreen laptop, including pinch to zoom.
 
@@ -158,4 +158,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** better hero animation, then the training place.
+**Start here:** the camera, then the training place.
