@@ -144,6 +144,23 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .side button { min-height: 48px; padding: 4px 14px; font-size: 17px; background: #eaf4ff; border-radius: 16px; }
 .time { font-size: 32px; text-align: center; }
 .counted { display: grid; gap: 6px; }
+.numline svg { display: block; width: min(560px, 100%); margin: 0 auto; touch-action: none; cursor: pointer; font-size: 19px; fill: #2b1c50; }
+.numline svg:focus-visible { outline: 4px solid #4dabff; border-radius: 12px; }
+.graph { display: grid; gap: 4px; max-width: 520px; font: 600 17px/1.2 Fredoka, "Segoe UI", sans-serif; }
+.gtitle { font-size: 18px; margin-bottom: 4px; }
+.gkey { font-size: 16px; margin-top: 4px; }
+.graph .row { display: grid; grid-template-columns: 6.2em 1fr; align-items: center; gap: 8px; width: 100%; min-height: 28px; text-align: left; font-size: 17px; }
+.graph button.row { min-height: 48px; padding: 4px 10px; background: #eaf4ff; }
+.track { display: flex; align-items: center; gap: 8px; padding-right: 2em; border-left: 3px solid #2b1c50; min-height: 24px; }
+.mark { flex: none; height: 20px; border-radius: 0 4px 4px 0; background: #2f7fd6; }
+.track .n { margin-right: -2em; }
+.track:has(.signs) { padding-right: 0; }
+.signs { padding-left: 6px; letter-spacing: 3px; color: #1f66b5; }
+.squares { display: grid; grid-template-columns: 24px repeat(6, minmax(0, 46px)); justify-content: center; align-items: center; justify-items: center; gap: 3px; }
+#sheet .squares button { width: 100%; aspect-ratio: 1; min-height: 0; padding: 0; border-width: 2px; border-radius: 8px; box-shadow: none; background: #eaf4ff; font-size: 20px; line-height: 1; }
+#sheet .squares button.on { background: #ffd23f; border-width: 4px; }
+.nudge { display: flex; justify-content: center; gap: 14px; }
+.nudge button { min-width: 72px; min-height: 52px; background: #eaf4ff; }
 #popts .money { width: 56px; height: 56px; min-width: 0; min-height: 0; padding: 0; font-size: 17px; border-radius: 50%; border-width: 3px; background: radial-gradient(circle at 35% 30%, #fff, #c9ced8 70%); box-shadow: 0 3px 0 #2b1c50; }
 #popts .money.gold { background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 70%); }
 #popts .money.note { width: 78px; height: 48px; border-radius: 10px; font-size: 20px; }
@@ -154,6 +171,8 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 @keyframes step { 0% { background-position: 50% 0; } 50% { background-position: 75% 0; } }
 #bar { width: min(320px, 80vw); height: 26px; padding: 4px; border-radius: 14px; overflow: hidden; }
 #fill { height: 100%; width: 4%; border-radius: 8px; background: #ff6b9d; transition: width .25s; }
+@media (max-width: 560px) and (max-height: 860px) { #sheet:has(.graph) .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; } #sheet:has(.graph) .keys button { min-height: 48px; padding: 0; } }
+@media (max-width: 360px) { .graph .row { grid-template-columns: 5.3em 1fr; font-size: 16px; } .signs { letter-spacing: 0; } #sheet:has(.squares) p { margin-bottom: 6px; font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { #walk, #sheet { animation: none; } }
 @media (max-width: 560px) { #phead h2 { font-size: 20px; } #phead button { padding: 6px 10px; } #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .dot { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
 </style>

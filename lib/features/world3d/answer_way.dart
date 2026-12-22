@@ -7,6 +7,9 @@ final _time = RegExp(r'^(\d{1,2}):(\d\d)( [ap]m)?$');
 final _letters = RegExp(r'^[A-Za-z]{3,14}$');
 final _word = RegExp(r"[A-Za-z'’-]+");
 
+final _line = RegExp(r'^A number line goes from (.+) to (.+) in (\d+) equal '
+    r'steps\.\nWhich number is (\d+) steps? after ');
+
 /// Questions whose answer depends on the choices shown, so it cannot be typed.
 final _needsChoices =
     RegExp(r'\b(which|estimate|about|closest|could)\b', caseSensitive: false);
@@ -18,6 +21,51 @@ final _oneNumber = RegExp(
 /// out from the choices, so every question in the bank can use it and the
 /// practice screens can still show the same question as A to D.
 Map<String, Object> answerWay(BankQuestion q) {
+  final way = _way(q);
+  final chart = _chart(q.question);
+  if (chart == null) return way;
+  final labels = [for (final (label, _) in chart.rows) label];
+  return {
+    ...way,
+    // "Which has the most?" is answered by tapping the bar.
+    if (q.options.every(labels.contains)) 'kind': 'bars',
+    'ask': q.question.split('\n').last,
+    'chart': {
+      'title': chart.title,
+      'rows': [
+        for (final (label, value) in chart.rows) [label, value],
+      ],
+      'key': chart.key,
+    },
+  };
+}
+
+final _row = RegExp(r'^([A-Z]\w+): (\d+|■+|★+)$');
+
+/// The title, rows and key of a data question, so the world can draw it as a
+/// graph. Null when the question has no data of that shape.
+({String title, List<(String, Object)> rows, String key})? _chart(String text) {
+  final parts = text.split('\n\n');
+  if (parts.length != 2) return null;
+  final [title, ...lines] = parts.first.split('\n');
+  final key = lines.isNotEmpty && lines.last.startsWith('Key: ')
+      ? lines.removeLast()
+      : '';
+  final rows = [for (final l in lines) _row.firstMatch(l)];
+  if (rows.length < 2 || rows.contains(null)) return null;
+  return (
+    title: title,
+    rows: [
+      for (final r in rows) (r![1]!, int.tryParse(r[2]!) ?? r[2]!),
+    ],
+    key: key,
+  );
+}
+
+final _map =
+    RegExp(r'^A map has letters.* You are at ([A-F]\d)\. (You move.*)');
+
+Map<String, Object> _way(BankQuestion q) {
   final options = q.options;
   final right = options[q.correct];
 
@@ -28,6 +76,26 @@ Map<String, Object> answerWay(BankQuestion q) {
       'ask': e.ask,
       'sentences': e.sentences,
       'right': e.right,
+    };
+  }
+
+  if (_line.firstMatch(q.question) case final m?) {
+    return {
+      'kind': 'line',
+      'ask': 'Put $right on the number line.',
+      'from': m[1]!,
+      'to': m[2]!,
+      'steps': int.parse(m[3]!),
+      'at': int.parse(m[4]!),
+      'right': right,
+    };
+  }
+
+  if (_map.firstMatch(q.question) case final m?) {
+    return {
+      'kind': 'grid',
+      'ask': 'You are at ${m[1]}. ${m[2]}',
+      'at': m[1]!,
     };
   }
 

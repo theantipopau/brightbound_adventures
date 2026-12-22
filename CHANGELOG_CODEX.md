@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Number lines, graphs and maps
+
+- **Slide to the spot on a number line.** A new kind of question for every level: whole numbers, tens of thousands, decimals, fractions and numbers below zero. Drag the marker, press the arrow keys, or use the two step buttons.
+- **Read the graph.** Data questions are now drawn as a bar graph or a picture graph from the question's own numbers. "Which has the most?" is answered by tapping the bar.
+- **Move on the map.** Grid questions show a map with a star at the start. The child taps the square where they end up.
+- Mixed numbers have a wider gap, because 1 2/5 could be read as 12/5.
+- The number pad is shorter under a graph on a phone, so Check stays on the screen.
+
 ## 2026-12-23 - Dress up, show off, and pay for it with maths
 
 **Pretend money.** Every point of XP now earns 5c, the smallest Australian coin, so a good quest pays about $6. It is pretend money: nothing in the game can be bought with real money. Old saves keep their value and their purchases, because one star is now worth one 5c coin and no price went up. Coins on the paths used to do nothing. They now pay 5c each, up to 40 a day.

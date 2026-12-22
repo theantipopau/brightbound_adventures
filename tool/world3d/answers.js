@@ -231,6 +231,85 @@ function clock({ options }, { half, step }, give) {
   return { nodes: [row, button('Check', () => give(options.indexOf(text()), text()), 'go')], first: hs };
 }
 
+/** Slide the marker along a number line. */
+function line({ options }, { from, to, steps, at: goal, right }, give) {
+  const box = el('div', 'numline'), x = (k) => 24 + k / steps * 312;
+  let at = 0;
+  box.innerHTML = `<svg viewBox="0 0 360 112" tabindex="0" role="slider" aria-label="Number line from ${from} to ${to}" aria-valuemin="0" aria-valuemax="${steps}"><line x1="24" x2="336" y1="66" y2="66" stroke="#2b1c50" stroke-width="5" stroke-linecap="round"/>${
+    Array.from({ length: steps + 1 }, (_, k) => `<line x1="${x(k)}" x2="${x(k)}" y1="${k % steps ? 57 : 50}" y2="${k % steps ? 75 : 82}" stroke="#2b1c50" stroke-width="${k % steps ? 3 : 5}" stroke-linecap="round"/>`).join('')
+  }<text x="${from.length > 3 ? 4 : 24}" y="104" text-anchor="${from.length > 3 ? 'start' : 'middle'}">${from}</text><text x="${to.length > 3 ? 356 : 336}" y="104" text-anchor="${to.length > 3 ? 'end' : 'middle'}">${to}</text><path class="pin" d="M0 -5 L-13 -25 A15.5 15.5 0 1 1 13 -25 Z" fill="#ff6b9d" stroke="#2b1c50" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
+  const svg = box.firstChild;
+  const put = (k) => {
+    at = Math.min(steps, Math.max(0, k));
+    svg.querySelector('.pin').setAttribute('transform', `translate(${x(at)} 58)`);
+    svg.setAttribute('aria-valuenow', at);
+    svg.setAttribute('aria-valuetext', `${at} of ${steps} steps after ${from}`);
+  };
+  const drag = (e) => { const r = svg.getBoundingClientRect(); put(Math.round(((e.clientX - r.left) / r.width * 360 - 24) / 312 * steps)); };
+  svg.onpointerdown = (e) => { svg.setPointerCapture(e.pointerId); drag(e); };
+  svg.onpointermove = (e) => { if (svg.hasPointerCapture(e.pointerId)) drag(e); };
+  svg.onkeydown = (e) => {
+    const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, Home: -steps, End: steps }[e.key];
+    if (by) { e.preventDefault(); put(at + by); }
+  };
+  put(0);
+  const move = el('div', 'nudge');
+  move.append(button('◀', () => put(at - 1), '', 'One step back'), button('▶', () => put(at + 1), '', 'One step on'));
+  return { nodes: [box, move, button('Check', () => give(at === goal ? options.indexOf(right) : -1, 'that spot'), 'go')], first: svg };
+}
+
+/** A bar graph or picture graph. With [pick] each row is a button. */
+export function graph({ title, rows, key }, pick) {
+  const box = el('div', 'graph'), most = Math.max(...rows.map((r) => +r[1] || 0));
+  box.append(el('div', 'gtitle', title), ...rows.map(([label, n]) => {
+    const row = pick ? button('', (b) => pick(label, b), 'row', `${label}: ${n}`) : el('div', 'row');
+    const mark = el('span', typeof n === 'number' ? 'mark' : 'signs', typeof n === 'number' ? '' : n);
+    if (typeof n === 'number') mark.style.width = `${n / most * 100}%`;
+    const track = el('span', 'track');
+    track.append(mark, typeof n === 'number' ? el('span', 'n', n) : '');
+    row.append(el('span', 'label', label), track);
+    return row;
+  }), key ? el('div', 'gkey', key) : '');
+  return box;
+}
+
+/** Tap a row of the graph. */
+function bars({ options }, { chart }, give) {
+  const box = graph(chart, (label, b) => { b.disabled = true; b.classList.add('no'); give(options.indexOf(label), label); });
+  return { nodes: [box], first: box.querySelector('button') };
+}
+
+/** Tap a square on a map: letters across, numbers up. */
+function grid({ options }, { at: start }, give) {
+  const box = el('div', 'squares'), all = [];
+  let chosen = '';
+  const pick = (name) => {
+    chosen = name;
+    for (const b of all) { b.classList.toggle('on', b.name === name); b.setAttribute('aria-pressed', b.name === name); }
+    check.disabled = !name;
+  };
+  for (let up = 7; up; up--) {
+    box.append(el('span', '', up));
+    for (const c of 'ABCDEF') {
+      const name = c + up, b = button(name === start ? '★' : '', () => pick(name), 'sq', name === start ? `${name}, you are here` : name);
+      b.name = name;
+      b.tabIndex = name === start ? 0 : -1;
+      all.push(b);
+      box.append(b);
+    }
+  }
+  box.append(el('span'), ...[...'ABCDEF'].map((c) => el('span', '', c)));
+  box.onkeydown = (e) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -6, ArrowDown: 6 }[e.key], from = all.indexOf(document.activeElement), to = from + by;
+    if (!by || from < 0) return;
+    e.preventDefault();
+    if (all[to] && (Math.abs(by) > 1 || Math.floor(to / 6) === Math.floor(from / 6))) { all[from].tabIndex = -1; all[to].tabIndex = 0; all[to].focus(); }
+  };
+  const check = button('Check', () => give(options.indexOf(chosen), chosen), 'go');
+  pick('');
+  return { nodes: [box, check], first: all.find((b) => b.name === start), clear: () => pick('') };
+}
+
 const MONEY = [[5, '5c'], [10, '10c'], [20, '20c'], [50, '50c'], [100, '$1'], [200, '$2'], [500, '$5'], [1000, '$10'], [2000, '$20']];
 /** Count out Australian coins and notes. */
 function coins({ options }, _, give) {
@@ -253,8 +332,8 @@ function coins({ options }, _, give) {
   return { nodes: [row, bank, check], first: bank.firstChild, clear: () => { used = []; draw(); } };
 }
 
-const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', events: 'Tap what comes first, then what comes next', words: 'Tap words to build the sentence. Some do not belong', match: 'Tap a word, then its partner', fix: 'Tap a word, then a mark to add it or take it away', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money' };
-const WAYS = { type, spell: build, order: build, events: build, words: build, match, fix, tap, evidence, clock, coins };
+const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', events: 'Tap what comes first, then what comes next', words: 'Tap words to build the sentence. Some do not belong', match: 'Tap a word, then its partner', fix: 'Tap a word, then a mark to add it or take it away', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money', line: 'Slide the marker to the right spot', bars: 'Tap it on the graph', grid: 'Tap the square where you end up. The star is your start' };
+const WAYS = { type, spell: build, order: build, events: build, words: build, match, fix, tap, evidence, clock, coins, line, bars, grid };
 
 /** The controls for [q], or null when it is a plain A to D question. */
 export function answers(q, give) {

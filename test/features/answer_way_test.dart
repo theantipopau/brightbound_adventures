@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/language_forms.dart';
+import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/core/naplan/reading_evidence.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
@@ -40,6 +41,60 @@ void main() {
     expect(
         kind('Order.\n3, 1, 2', ['1, 2, 3', '3, 2, 1', '2, 1, 3', '1, 3, 2']),
         'order');
+  });
+
+  test('a number line is dragged to the named number', () {
+    for (final topic in ['number', 'fractions']) {
+      for (var level = 1; level <= maxLevel; level++) {
+        final deck = [
+          for (var seed = 0; seed < 300; seed++)
+            numeracyTopics[topic]!(level, Random(seed)),
+        ].where((i) => i.text.startsWith('A number line'));
+        expect(deck.length, greaterThan(20), reason: '$topic $level');
+        for (final item in deck) {
+          final way = answerWay(_ask(item.text, [item.right, ...item.wrong]));
+          expect(way['kind'], 'line', reason: item.text);
+          expect(way['ask'], 'Put ${item.right} on the number line.');
+          expect(way['at'], inExclusiveRange(0, way['steps']! as int));
+          expect(item.wrong, hasLength(3), reason: item.text);
+        }
+      }
+    }
+  });
+
+  test('data is drawn as a graph with every number in it', () {
+    var bars = 0, pictures = 0;
+    for (var level = 1; level <= 6; level++) {
+      for (var seed = 0; seed < 200; seed++) {
+        final item = numeracyTopics['data']!(level, Random(seed));
+        final way = answerWay(_ask(item.text, [item.right, ...item.wrong]));
+        if (way['chart'] case final Map<String, Object> chart) {
+          final rows = chart['rows']! as List<List<Object>>;
+          expect(rows, hasLength(4), reason: item.text);
+          expect(item.text, contains('${rows.last.first}: ${rows.last.last}'));
+          expect(item.text, endsWith('\n\n${way['ask']}'));
+          expect(way['kind'], anyOf('bars', 'type'));
+          if (way['kind'] == 'bars') bars++;
+          if (chart['key'] != '') pictures++;
+        } else {
+          expect(item.text, isNot(contains('\n\n')));
+        }
+      }
+    }
+    expect(bars, greaterThan(50));
+    expect(pictures, greaterThan(20));
+  });
+
+  test('a map move is tapped on the grid', () {
+    final way = answerWay(_ask(
+        'A map has letters across the bottom and numbers up the side. '
+        'You are at D2. You move 2 right and 3 up. Where are you?',
+        ['F5', 'F1', 'E5', 'D5']));
+    expect(way, {
+      'kind': 'grid',
+      'ask': 'You are at D2. You move 2 right and 3 up. Where are you?',
+      'at': 'D2',
+    });
   });
 
   test('grammar, marks and meanings are answered by doing', () {

@@ -50,6 +50,113 @@ String _frac(int top, int bottom) {
   return '${top ~/ g}/${bottom ~/ g}';
 }
 
+/// A place on a number line, named here and dragged to in the 3D world.
+/// Values are whole numbers that [show] turns into labels.
+Item _onLine(Random r, int from, int step, int steps, String Function(int) show,
+    [List<String> spare = const []]) {
+  int at;
+  do {
+    at = _in(r, 1, steps - 1);
+  } while (from + at * step == 0);
+  final right = show(from + at * step);
+  return _q(
+    'A number line goes from ${show(from)} to ${show(from + steps * step)} '
+        'in $steps equal steps.\n'
+        'Which number is $at ${at == 1 ? 'step' : 'steps'} after ${show(from)}?',
+    right,
+    [
+      for (final d in [1, -1, 2, -2, 3, -3])
+        if (at + d > 0 && at + d < steps) show(from + (at + d) * step),
+      ...spare,
+    ],
+    'Each step is worth ${show(step)}, so $at ${at == 1 ? 'step' : 'steps'} '
+        'from ${show(from)} makes $right.',
+  );
+}
+
+Item _numberLine(int level, Random r) {
+  int hundreds() => _in(r, 1, 8) * 100;
+  // From, step and number of steps. Decimals are counted in hundredths.
+  final (from, step, steps, show) = switch (level) {
+    1 => _pick(r, [
+        (0, 1, 10, spaced),
+        (0, 2, 10, spaced),
+        (0, 10, 10, spaced),
+        (_in(r, 1, 8) * 10, 1, 10, spaced),
+      ]),
+    2 => _pick(r, [
+        (hundreds(), 10, 10, spaced),
+        (0, 100, 10, spaced),
+        (_in(r, 0, 5) * 10, 5, 10, spaced),
+      ]),
+    3 => _pick(r, [
+        (_in(r, 1, 8) * 1000, 100, 10, spaced),
+        (0, 25, 8, spaced),
+        (0, 10, 10, _dec),
+      ]),
+    4 => _pick(r, [
+        (_in(r, 1, 8) * 10000, 1000, 10, spaced),
+        (_in(r, 1, 9) * 100, 10, 10, _dec),
+        (_in(r, 1, 5) * 100, 20, 5, _dec),
+      ]),
+    5 => _pick(r, [
+        (_in(r, 10, 89) * 10, 1, 10, _dec),
+        (-10, 2, 10, spaced),
+        (-5, 1, 10, spaced),
+      ]),
+    6 => _pick(r, [
+        (_in(r, 10, 89) * 10, 2, 5, _dec),
+        (-20, 5, 8, spaced),
+        (-50, 10, 10, spaced),
+      ]),
+    7 => _pick(r, [
+        (-100, 20, 10, _dec),
+        (-100, 25, 8, _dec),
+        (-_in(r, 2, 9) * 100, 10, 10, _dec),
+      ]),
+    _ => _pick(r, [
+        (-250, 50, 10, _dec),
+        (-50, 10, 10, _dec),
+        (-_in(r, 11, 89) * 10, 1, 10, _dec),
+      ]),
+  };
+  return _onLine(r, from, step, steps, show);
+}
+
+Item _fractionLine(int level, Random r) {
+  final d = _pick(
+      r,
+      switch (level) {
+        1 => [3, 4, 5],
+        2 => [5, 6, 8],
+        3 => [4, 6, 8, 10],
+        _ => [3, 4, 5, 6, 8],
+      });
+  // How many whole numbers the line covers, and where it starts.
+  final (from, wholes) = switch (level) {
+    1 || 2 => (0, 1),
+    3 => (_in(r, 0, 1), d < 6 ? 2 : 1),
+    4 => (_in(r, 0, 5), d < 6 ? 2 : 1),
+    5 || 6 => (_in(r, 2, 9), d < 6 ? 2 : 1),
+    7 => (-1, d < 6 ? 2 : 1),
+    _ => (-_in(r, 2, 6), d < 6 ? 2 : 1),
+  };
+  String show(int n) {
+    final sign = n < 0 ? '−' : '', whole = n.abs() ~/ d, part = n.abs() % d;
+    if (part == 0) return '$sign$whole';
+    final small = _frac(part, d);
+    return '$sign${whole == 0 ? small : _mixedNumber(whole, small)}';
+  }
+
+  return _onLine(r, from * d, 1, wholes * d, show, [
+    // The usual slips: counting the marks, or the wrong number of parts.
+    if (from == 0) ...['1/${d + 1}', '2/${d + 1}', '1/${d + 2}'],
+  ]);
+}
+
+/// A wide space, or 1 2/5 reads as twelve fifths.
+String _mixedNumber(int whole, String part) => '$whole\u2002$part';
+
 Item _biggest(Random r, List<int> n, String Function(int) show, String why) {
   final big = r.nextBool();
   final sorted = [...n]..sort();
@@ -703,8 +810,13 @@ Item _fractions2(int level, Random r) {
       final d = _in(r, 3, 8), w = _in(r, 2, 6), n = _in(r, 1, d - 1);
       return _q(
           'Write ${w * d + n}/$d as a mixed number.',
-          '$w $n/$d',
-          ['${w + 1} $n/$d', '$n $w/$d', '$w ${n + 1}/$d', '${w - 1} $n/$d'],
+          _mixedNumber(w, '$n/$d'),
+          [
+            _mixedNumber(w + 1, '$n/$d'),
+            _mixedNumber(n, '$w/$d'),
+            _mixedNumber(w, '${n + 1}/$d'),
+            _mixedNumber(w - 1, '$n/$d')
+          ],
           '$d goes into ${w * d + n} $w times with $n left over.');
     case 7:
       final from = _in(r, 2, 16) * 10, p = _pick(r, [10, 20, 30, 50]);

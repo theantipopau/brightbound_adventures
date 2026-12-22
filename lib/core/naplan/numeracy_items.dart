@@ -17,6 +17,10 @@ final numeracyTopics = <String, Item Function(int level, Random r)>{
     topic: (level, r) {
       // Now and then an easier one, from the lower half of the same year.
       final at = level.isEven && r.nextInt(5) == 0 ? level - 1 : level;
+      if (r.nextInt(5) == 0) {
+        if (topic == 'number' || topic == 'counting') return _numberLine(at, r);
+        if (topic == 'fractions') return _fractionLine(at, r);
+      }
       return (r.nextBool() ? make : _more[topic]!)(at, r);
     },
 };

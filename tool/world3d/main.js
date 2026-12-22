@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { answers, button } from './answers.js';
+import { answers, graph, button } from './answers.js';
 import { Battle } from './battle.js';
 import { FRIENDS } from './friends.js';
 import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
@@ -843,6 +843,7 @@ function pose(title, q, give) {
   if (!way) return;
   $('popts').className = 'does';
   $('pread').textContent = q.way.title ?? '';
+  if (q.way.chart && q.way.kind !== 'bars') $('pread').append(graph(q.way.chart));
   $('popts').replaceChildren(el('p', way.how), ...way.nodes);
   typing = way.key;
   way.first?.focus({ preventScroll: true });

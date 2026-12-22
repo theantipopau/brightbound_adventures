@@ -300,8 +300,10 @@ BankQuestion _ready(Item item, String topic, int level, Random r) {
     question: item.text,
     options: options,
     correct: options.indexOf(item.right),
-    hint:
-        _hints[topic] ?? 'Go back to the text and find the part it asks about.',
+    hint: item.text.startsWith('A number line')
+        ? 'Work out what one step is worth. Then count the steps.'
+        : _hints[topic] ??
+            'Go back to the text and find the part it asks about.',
     explanation: item.why,
   );
 }
