@@ -32,12 +32,12 @@ Children create a companion, walk around a 3D world of floating islands, practis
 
 ## Walk through the world
 
-On the web, the map is a real-time 3D world. Children tap anywhere to walk there, over as many bridges as it takes, drag to look around, and pinch to zoom. A stick, a jump button and the keyboard work too. There are eight floating islands with coins to collect, guardians to talk to, "?" blocks that ask a question, and a boss to win over on each one. Boss battles happen right there on the island: right answers throw stars, wrong ones bring ink back. Eleven animal friends live on the islands too. They tell jokes, high five, and will walk along with the hero if asked.
+On the web, the map is a real-time 3D world. Children tap anywhere to walk there, over as many bridges as it takes, drag to look around, and pinch to zoom. A stick, a jump button and the keyboard work too. There are eight floating islands with coins to collect, guardians to talk to, "?" blocks that ask a question, and a boss to win over on each one. Boss battles happen right there on the island: right answers throw stars, wrong ones bring ink back. Eleven animal friends live on the islands too. They tell jokes, high five, and will walk along with the hero if asked, and everyone's mouth moves with the words. Out at sea there are whales, dolphins and a sailing ship to spot.
 
 Guardians give quests. Five lost letters hide around the island, each with a question. Every one mends a piece of something broken, like a rocket or a rainbow gate, and the last job sets it going: fuel the rocket to an exact amount, put the story stones in order, or join a path of tiles. Bring them all back to spell the guardian's word and earn XP and stars. Each finished quest lights a shard of the island's crystal; three make it whole. Mixed-up muddlets wander about waiting for help, and every island has a treasure chest with a question lock. New islands and bridges open in front of the child. Stepping on the golden circle opens the zone page, with every skill. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
 
 <div align="center">
-  <img src="docs/images/world3d.webp" alt="Word Woods, a floating island with a giant tree, joined by a bridge to Number Nebula" width="560" />
+  <img src="docs/images/world3d.webp" alt="Word Woods, a floating island with a giant tree, with a lighthouse and a leaping whale out at sea" width="560" />
   <img src="docs/images/hero_creator.webp" alt="The hero creator, with a large bear preview beside a grid of animal heroes" width="560" />
 </div>
 

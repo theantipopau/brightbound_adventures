@@ -6,7 +6,7 @@ sprites: OUT_DIR/<name>_<layer>_<pose>.png. Layers are base (full render),
 skin and outfit (white clay, everything else held out) so the app can tint
 fur and clothes. Assemble with tool/blender/sheet.py.
 glb: OUT_DIR/<name>.glb with pivots named body, head, armL, armR, legL, legR,
-tail and materials named skin and outfit, animated in code by web/world3d.
+tail, earL, earR and materials named skin and outfit, animated in code by web/world3d.
 """
 import math
 import os
@@ -43,6 +43,11 @@ HEROES = {
 }
 
 HEAD = 1.55
+# Where each kind of ear joins the head: (front, side, above HEAD). It turns there.
+EARS = {
+    "round": (0, .42, .36), "tiny": (0, .50, .32), "huge": (0, .50, .22), "pointy": (0, .38, .40),
+    "long": (0, .20, .52), "leaf": (0, .52, .24), "tuft": (.08, .36, .44), "horns": (0, .50, .14),
+}
 PIVOTS = {
     "body": (0, 0, .5), "head": (0, 0, 1.12), "armL": (0, -.36, 1.0), "armR": (0, .36, 1.0),
     "legL": (0, -.18, .42), "legR": (0, .18, .42), "tail": (-.36, 0, .55),
@@ -91,6 +96,16 @@ def pivots():
         _piv[n].location = at(*PIVOTS[n]) - at(*PIVOTS["body"])
 
 
+def ear_pivots(kind):
+    f, s, z = EARS[kind]
+    for n, k in (("earL", -1), ("earR", 1)):
+        e = bpy.data.objects.new(n, None)
+        e.location = at(f, k * s, HEAD + z) - at(*PIVOTS["head"])
+        e.parent = _piv["head"]
+        bpy.context.scene.collection.objects.link(e)
+        _piv[n] = e
+
+
 def build(name):
     fur, ears, muzzle, tail, extras = HEROES[name]
     skin = named("skin", fur, rough=.6)
@@ -99,6 +114,8 @@ def build(name):
     face = white if name in ("panda", "penguin") else cream
     head_mat = white if name == "panda" else skin
     pivots()
+    if ears:
+        ear_pivots(ears)
 
     # body: tunic, belt, collar, backpack
     orb("body", cloth, .43, 0, 0, .80, (1, .88, 1.08))
@@ -173,26 +190,27 @@ def build(name):
             orb("head", dark, .028, .84, s * .08, HEAD - .055)
 
     for s in (-1, 1):
+        ear = "earL" if s < 0 else "earR"
         if ears in ("round", "tiny", "huge"):
             r = {"round": .235, "tiny": .13, "huge": .36}[ears]
             sp, up = {"round": (.47, .47), "tiny": (.55, .38), "huge": (.70, .28)}[ears]
-            orb("head", skin, r, 0, s * sp, HEAD + up, (1, .5, 1))
+            orb(ear, skin, r, 0, s * sp, HEAD + up, (1, .5, 1))
             inner = mat(PINK) if ears != "tiny" and name not in ("panda",) else skin
-            orb("head", inner, r * .62, r * .30, s * sp, HEAD + up - .01, (1, .5, 1))
+            orb(ear, inner, r * .62, r * .30, s * sp, HEAD + up - .01, (1, .5, 1))
         elif ears == "pointy":
-            rod("head", skin, .24, .03, (0, s * .36, HEAD + .38), (0, s * .52, HEAD + .92), .03)
-            rod("head", mat(PINK) if name == "cat" else dark, .13, .015, (.13, s * .375, HEAD + .44), (.07, s * .50, HEAD + .82), .02)
+            rod(ear, skin, .24, .03, (0, s * .36, HEAD + .38), (0, s * .52, HEAD + .92), .03)
+            rod(ear, mat(PINK) if name == "cat" else dark, .13, .015, (.13, s * .375, HEAD + .44), (.07, s * .50, HEAD + .82), .02)
         elif ears == "long":
-            orb("head", skin, .17, 0, s * .25, HEAD + .92, (1, .55, 2.7), (0, s * .20, YAW))
-            orb("head", mat(PINK), .10, .075, s * .25, HEAD + .92, (1, .45, 3.3), (0, s * .20, YAW))
+            orb(ear, skin, .17, 0, s * .25, HEAD + .92, (1, .55, 2.7), (0, s * .20, YAW))
+            orb(ear, mat(PINK), .10, .075, s * .25, HEAD + .92, (1, .45, 3.3), (0, s * .20, YAW))
         elif ears == "leaf":
-            orb("head", skin, .15, 0, s * .72, HEAD + .30, (1.8, .55, .85), (0, -s * .45, YAW))
-            orb("head", mat(PINK), .09, .06, s * .74, HEAD + .30, (1.8, .4, .8), (0, -s * .45, YAW))
+            orb(ear, skin, .15, 0, s * .72, HEAD + .30, (1.8, .55, .85), (0, -s * .45, YAW))
+            orb(ear, mat(PINK), .09, .06, s * .74, HEAD + .30, (1.8, .4, .8), (0, -s * .45, YAW))
         elif ears == "tuft":
-            rod("head", skin, .17, .02, (.08, s * .34, HEAD + .42), (.10, s * .56, HEAD + .86), .02)
+            rod(ear, skin, .17, .02, (.08, s * .34, HEAD + .42), (.10, s * .56, HEAD + .86), .02)
         elif ears == "horns":
             rod("head", cream, .12, .02, (-.02, s * .30, HEAD + .50), (-.16, s * .44, HEAD + 1.0), .02)
-            orb("head", skin, .14, -.02, s * .66, HEAD + .16, (1.7, .4, .8), (0, -s * .4, YAW))
+            orb(ear, skin, .14, -.02, s * .66, HEAD + .16, (1.7, .4, .8), (0, -s * .4, YAW))
         if "antlers" in extras:
             horn = mat((.62, .42, .22))
             rod("head", horn, .055, .035, (0, s * .22, HEAD + .52), (-.05, s * .42, HEAD + 1.0), .01)

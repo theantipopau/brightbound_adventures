@@ -41,7 +41,7 @@ Today a child walks through a lovely 3D world, then steps into flat menus and qu
 | Area | Good | Holding it back |
 |---|---|---|
 | Start | Age picker, quick to load | Every start shows a splash that is not part of the world |
-| Hero | 16 heroes, 22 wearables worn three at a time, colours, nine moves | Three poses, no faces, same body shape for all |
+| Hero | 16 heroes, 22 wearables worn three at a time, colours, nine moves | One body shape for all, and no choice of face yet |
 | World | 8 islands, tap to walk, guardians, bosses, blocks | Quests leave the world. About 100 draw calls and 145,000 triangles a frame, not yet measured on a real tablet |
 | Questions | Very large bank, Years 3 to 9, per subject | Nearly all are four choices. No pictures, number lines or dragging, apart from Story Springs ordering |
 | Zone screen | A training place: every skill open, next step first | Star labels only; no sign yet of which skills a review is due for |
@@ -94,6 +94,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [ ] **More heroes.** Eight more Australian animals (kangaroo, echidna, wombat, kookaburra, cockatoo, Tasmanian devil, frill-necked lizard, emu), all on one shared skeleton so every animation and outfit fits.
 - [ ] **Companions.** Befriended bosses and new creatures can follow the hero. Each grows by practising a subject and helps by giving a hint.
 - [ ] **Levels that mean something.** Each level gives a choice: more hearts, a new move, or a tool for finding secrets. No level is needed for school content.
+- [x] **Characters that talk.** Mouths, brows and hands move with the words, ears twitch, and everyone has things to do while waiting. *Files:* `tool/world3d/face.js`, `speech.js`.
 - [ ] **Story.** The Muddle has mixed up the islands. Each island has a short chapter in three parts, and choices the child makes appear later.
 - [ ] **Shop and home island.** Furniture, plants, paths and trophies for the child's own island. Aim for 80 items, every one earned with play. Nothing sold for real money. *62 items are in, paid for by counting money or working out change. The home island is not.*
 - [ ] **Profile.** The hero standing with their trophies, companions and a plain record of skills learned.

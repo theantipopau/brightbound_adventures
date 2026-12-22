@@ -144,7 +144,9 @@ export const friendsOf = once((id, count) => (id === 'word-woods'
   ? [[3.6, 4.4], [-8.4, .6], [8.2, .4]] // the first island: seen at once, not behind the tree
   : spread(id, count, [...taken(id), ...lettersOf(id)])));
 /** Where muddlets live. They wander, so they only need room to start. */
-export const muddletsOf = once((id) => spread(id, 3, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2)]));
+export const muddletsOf = once((id) => spread(id, 3, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2), bounceOf(id)]));
+/** A toadstool to bounce on, clear of everything else. */
+export const bounceOf = once((id) => spread(id, 1, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2), ...(siteOf(id) ? [siteOf(id)] : [])])[0]);
 const GAP = 4.4; // between the two in a battle
 /** In a battle, the clearest place to stand near the boss: to its left if possible. */
 export function standFor(id, count) {

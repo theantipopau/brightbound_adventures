@@ -2,6 +2,7 @@
 // muddlets, treasure chests and the crystal.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { grain } from './grain.js';
 import { centreOf, propsOf } from './layout.js';
 
 const colour = new THREE.Color();
@@ -16,7 +17,7 @@ export function part(geo, hex, x = 0, y = 0, z = 0, [sx, sy, sz] = [1, 1, 1], ti
 }
 export const ball = (r) => new THREE.IcosahedronGeometry(r, r < .3 ? 1 : 2);
 export const tube = (top, bottom, h, sides = 12) => new THREE.CylinderGeometry(top, bottom, h, sides);
-export const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 });
+export const paint = grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), 'prop');
 
 const tree = (trunk, a, b, c) => () => [part(tube(.24, .38, 2), trunk, 0, 1), part(ball(1.15), a, 0, 2.9), part(ball(.85), b, .75, 2.5, .2), part(ball(.8), c, -.7, 2.4, .1), part(ball(.75), c, .1, 3.7)];
 const TALL = {

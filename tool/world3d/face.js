@@ -1,0 +1,62 @@
+// Mouths and brows for every character. speech.js says how they move.
+import * as THREE from 'three';
+
+const TURN = Math.PI / 4, HEAD = .43; // models face between x and z; HEAD is the head's middle above its pivot
+const at = (f, s, y) => new THREE.Vector3((f + s) * Math.SQRT1_2, HEAD + y, (f - s) * Math.SQRT1_2);
+const mat = (color) => new THREE.MeshStandardMaterial({ color });
+const DARK = mat(0x3a0f1e), TONGUE = mat(0xff7d8e), BEAK = mat(0xf0901c), BILL = mat(0x5a7188), BROW = mat(0x2a1a2e);
+const oval = (material, sx, sy, sz, n = 12) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, n, Math.round(n * .66)), material);
+  m.scale.set(sx, sy, sz);
+  return m;
+};
+const FULL = { f: .655, y: -.262, w: .098 }, SMALL = { f: .6, y: -.25, w: .08 };
+const MOUTH = {
+  rabbit: SMALL, cat: SMALL, turtle: SMALL, koala: { f: .555, y: -.27, w: .1 },
+  penguin: { beak: true }, owl: { beak: true }, platypus: { bill: true },
+};
+
+/** Adds a mouth and two brows to a head. Returns the nodes that move. */
+export function addFace(head, name) {
+  const m = MOUTH[name] ?? FULL, node = (id, p) => {
+    const g = new THREE.Group();
+    g.name = id; g.position.copy(p); g.rotation.y = TURN;
+    head.add(g);
+    return g;
+  };
+  const mouth = node('mouth', m.beak ? at(.6, 0, -.17) : m.bill ? at(.7, 0, -.2) : at(m.f, 0, m.y));
+  if (m.beak) {
+    const jaw = new THREE.Mesh(new THREE.ConeGeometry(.095, .2, 12).rotateX(Math.PI / 2).translate(0, 0, .1), BEAK);
+    jaw.scale.y = .5;
+    mouth.add(jaw);
+  } else if (m.bill) {
+    const jaw = oval(BILL, .3, .055, .27, 16);
+    jaw.position.set(0, -.045, .03);
+    mouth.add(jaw);
+  } else {
+    const tongue = oval(TONGUE, m.w * .6, .042, .03, 8);
+    tongue.position.set(0, -.032, .03);
+    mouth.add(oval(DARK, m.w, .075, .055), tongue);
+  }
+  mouth.userData.jaw = !!(m.beak || m.bill);
+  const far = name === 'owl' || name === 'penguin' ? .6 : .535;
+  const brows = [-1, 1].map((s) => {
+    const b = node('brow', at(far, s * .235, .245));
+    b.userData = { side: s, y: b.position.y };
+    b.add(oval(BROW, .075, .017, .03, 8));
+    return b;
+  });
+  return { mouth, brows };
+}
+
+const A = new THREE.Quaternion(), B = new THREE.Quaternion();
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+/** [open] 0 to 1; [wide] is 1 for a smile and .5 for "oo"; [brow] lifts, [frown] tilts. */
+export function setFace({ mouth, brows }, open, wide, brow, frown) {
+  if (mouth.userData.jaw) mouth.quaternion.setFromAxisAngle(Y, TURN).multiply(A.setFromAxisAngle(X, open * .5));
+  else mouth.scale.set(wide, Math.max(.04, open), Math.min(1, .15 + open * 3));
+  for (const b of brows) {
+    b.position.y = b.userData.y + brow * .06;
+    b.quaternion.setFromAxisAngle(Y, TURN).multiply(B.setFromAxisAngle(Z, b.userData.side * (frown * .4 + .02)));
+  }
+}

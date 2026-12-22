@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Characters that talk, and a livelier sea
+
+**Mouths move with the words.** All 16 animals have a mouth, or a beak or bill that opens, and eyebrows. When a friend, guardian or boss speaks, the words appear as they say them and their lips take the shape of each letter: closed for m, b and p, wide for a, round for o. Read aloud moves the mouth with the voice. Tapping the card shows all the words at once, a screen reader always has the full text, and reduced motion shows everything straight away.
+
+**Nobody stands like a statue.** Characters look around, stretch, yawn, scratch, tap a foot, sway and hop while they wait, and each animal has a favourite: the otter spins, the panda naps, the platypus does the robot. Hands move while they talk, ears twitch and flop with a run or a jump, and blinks come in ones and twos. In a chat the two turn to face each other and the camera moves closer.
+
+**Texture.** Fur has a felt grain, ground is mottled lawn over bands of rock, and trees and stones have soft patches. It is drawn in code, so nothing extra is downloaded.
+
+**More to see and do.** A lighthouse, windmill, palm beaches and a rock arch stand in the sea. A ship sails past, dolphins swim by, gulls circle, and a whale leaps. Each island has a toadstool that bounces the hero into a somersault.
+
+**Speed.** Shadows are drawn every second frame. Word Woods now averages about 96 draw calls and 151,000 triangles a frame, against 90 and 158,000 before, with all of this added. It still needs measuring on a real tablet.
+
 ## 2026-12-23 - Three times as much to read
 
 **80 new reading texts, 400 new questions.** Each NAPLAN year now has 30 texts instead of 10: stories, two poems, science, speeches, debates, reviews, an interview, notices and opinion pieces. All are original and in Australian English. Science texts cover animals, the sea, space, the history of ideas and how to weigh evidence.

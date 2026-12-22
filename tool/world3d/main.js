@@ -4,8 +4,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { answers, graph, button } from './answers.js';
 import { Battle } from './battle.js';
+import { Speech } from './speech.js';
+import { addFace, setFace } from './face.js';
 import { FRIENDS } from './friends.js';
-import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn, siteOf } from './layout.js';
+import { grain } from './grain.js';
+import { bouncer, horizon } from './horizon.js';
+import { BODY, DOOR, RADIUS, S, SOLID, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn, siteOf } from './layout.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
@@ -43,6 +47,7 @@ try {
 }
 document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false; // drawn every second frame: half the cost, and nobody can tell
 renderer.toneMapping = THREE.NeutralToneMapping; // keeps toy colours bright
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -129,16 +134,17 @@ function fuse(body, moving) {
   body.visible = false;
   return mesh;
 }
-const FUR = clay(0xffffff, { vertexColors: true, roughness: .55 });
+const FUR = grain(clay(0xffffff, { vertexColors: true, roughness: .55 }), 'fur');
+const LAND = grain(clay(0xffffff, { vertexColors: true, roughness: .75 }), 'land');
 
 class Actor {
   static async make(name, look = {}) {
     const worn = [look.accessory ?? []].flat();
     const [node, ...hats] = await Promise.all([model(name), ...worn.map((w) => model(w).catch(() => null))]);
-    return new Actor(node, look, hats);
+    return new Actor(node, look, hats, name);
   }
 
-  constructor(node, { skin, outfit, shadow }, hats) {
+  constructor(node, { skin, outfit, shadow }, hats, name) {
     this.root = new THREE.Group();
     const body = node.clone(true);
     body.rotation.y = -Math.PI / 4; // Blender "front" to +Z
@@ -146,7 +152,7 @@ class Actor {
     this.part = {};
     this.eyes = [];
     body.traverse((o) => {
-      if (/^(body|head|armL|armR|legL|legR|tail)$/.test(o.name)) this.part[o.name] = o;
+      if (/^(body|head|armL|armR|legL|legR|tail|earL|earR)$/.test(o.name)) this.part[o.name] = o;
       if (o.name.startsWith('eye')) { this.eyes.push(o); o.userData.y = o.scale.y; }
       if (!o.isMesh) return;
       if (shadow) { o.material = o.material.clone(); o.material.color.lerp(SHADOW, .72); return; }
@@ -158,7 +164,12 @@ class Actor {
       const thing = hat?.getObjectByName(`${on}Mesh`);
       if (thing) this.part[on]?.add(thing.clone(true));
     }
-    this.root.add(fuse(body, [...Object.values(this.part), ...this.eyes]));
+    this.face = addFace(this.part.head, name);
+    this.root.add(fuse(body, [...Object.values(this.part), ...this.eyes, this.face.mouth, ...this.face.brows]));
+    this.voice = VOICES[name] ?? 1;
+    this.habit = HABITS[name]; // a favourite thing to do while waiting
+    this.speech = null; // what they are saying
+    this.fidget = 3 + Math.random() * 6; // seconds until they do something while waiting
     this.phase = Math.random() * 9;
     this.age = this.phase; // idle clock: keeps blinks and breaths apart
     this.cheer = this.wave = this.land = 0; // seconds left of each
@@ -167,8 +178,11 @@ class Actor {
     this.body = body;
     this.rest = body.quaternion.clone();
     this.act = null; // a move being done: { name, at }
-    this.pose = { split: 0, legL: 0, legR: 0, swingL: 0, swingR: 0, liftL: 0, liftR: 0, nod: 0, tip: 0, turn: 0, lean: 0, bob: 0, squash: 0 };
+    this.pose = { split: 0, legL: 0, legR: 0, swingL: 0, swingR: 0, liftL: 0, liftR: 0, nod: 0, tip: 0, turn: 0, lean: 0, bob: 0, squash: 0, ears: 0, open: 0, wide: 1, brow: 0, frown: 0 };
   }
+
+  /** Says [text] with moving lips. [each] hears how many letters are out. */
+  say(text, each) { this.speech = new Speech(text, each); return this.speech; }
 
   /**
    * Works out where every part should be, then eases there, so one movement
@@ -186,18 +200,37 @@ class Actor {
       legL: step * (.35 + run * .65) * Math.min(run * 4, 1), legR: 0, swingL: Math.sin(t * 2.2) * .06, swingR: -Math.sin(t * 2.2) * .06,
       liftL: 0, liftR: 0, nod: 0, tip: Math.sin(t * 1.1) * .05, turn: this.stare, lean: run * .2,
       bob: run > .05 ? Math.abs(step) * (.04 + run * .1) : Math.sin(t * 2.2) * .02, squash: run > .05 ? 0 : Math.sin(t * 2.2) * .012,
+      ears: run > .05 ? -.35 - Math.abs(step) * .25 : Math.max(0, Math.sin(t * .9) - .93) * 7 * Math.sin(t * 26), open: 0, wide: 1, brow: 0, frown: 0,
     };
     w.legR = -w.legL;
     if (run > .05) { w.swingL = -w.legL * .9; w.swingR = w.legL * .9; }
     let quick = 16;
-    if (airborne) Object.assign(w, { legL: .75, legR: -.55, liftL: -1.9, liftR: 1.9, swingL: 0, swingR: 0, lean: .12, squash: .07, bob: 0 });
+    if (airborne) Object.assign(w, { legL: .75, legR: -.55, liftL: -1.9, liftR: 1.9, swingL: 0, swingR: 0, lean: .12, squash: .07, bob: 0, ears: .5, open: .55, wide: .6, brow: 1 });
     else if (this.cheer) {
       const hop = Math.abs(Math.sin(t * 9));
-      Object.assign(w, { liftL: -1.75 + Math.sin(t * 18) * .3, liftR: 1.75 - Math.sin(t * 18) * .3, nod: -.18, bob: hop * .3, squash: hop * .08 - .03 });
-    } else if (this.wave) Object.assign(w, { liftR: 1.65 + Math.sin(t * 13) * .4, swingR: 0, tip: -.16 });
-    else if (this.think && run < .05) Object.assign(w, { swingR: -1.9, liftR: 0, tip: .22, nod: Math.sin(t * 1.6) * .06 - .08 });
+      Object.assign(w, { liftL: -1.75 + Math.sin(t * 18) * .3, liftR: 1.75 - Math.sin(t * 18) * .3, nod: -.18, bob: hop * .3, squash: hop * .08 - .03, ears: hop * .5, open: .75 + hop * .25, wide: 1.15, brow: .8 });
+    } else if (this.wave) Object.assign(w, { liftR: 1.65 + Math.sin(t * 13) * .4, swingR: 0, tip: -.16, open: .3 + Math.max(0, Math.sin(t * 9)) * .35, wide: 1.1, brow: .7 });
+    else if (this.think && run < .05) Object.assign(w, { swingR: -1.9, liftR: 0, tip: .22, nod: Math.sin(t * 1.6) * .06 - .08, wide: .6, brow: .5, frown: .5 });
+    const s = this.speech;
+    if (this.act?.idle && (s || this.cheer || this.wave || this.think)) this.act = null;
+    if (s) {
+      const from = s.at;
+      [w.open, w.wide] = s.step(dt);
+      if (Math.floor(from / 4) !== Math.floor(s.at / 4) && !s.aloud && w.open > .1) babble(this.voice);
+      if (run < .05 && !this.cheer && !this.wave) { // hands talk too
+        w.liftL = -.25 - Math.max(0, Math.sin(t * 2.6)) * .55; w.liftR = .25 + Math.max(0, Math.sin(t * 2.6 + 2.4)) * .55;
+        w.swingL = w.swingR = -.55; w.nod = Math.sin(t * 5.2) * .05; w.tip = Math.sin(t * 1.9) * .1; w.brow = .4 + Math.sin(t * 2.3) * .5;
+      }
+      if (s.done) this.speech = null;
+    }
+    // Nobody stands like a statue: now and then they stretch, look round or play.
+    if (run > .05 || airborne || s || this.act || this.think || this.cheer || this.wave) this.fidget = Math.max(this.fidget, 3);
+    else if (!cfg.reduceMotion && (this.fidget -= dt) < 0) {
+      this.fidget = 6 + Math.random() * 8;
+      this.act = { name: this.habit && Math.random() < .4 ? this.habit : WAITING[Math.floor(Math.random() * WAITING.length)], at: 0, idle: true };
+    }
     let spin = 0, flip = 0, up = 0, nap = false;
-    if (this.act && (run > .05 || airborne || (this.act.at += dt) >= MOVES[this.act.name][0])) this.act = null;
+    if (this.act && ((run > .05 || airborne) && !this.act.air || (this.act.at += dt) >= MOVES[this.act.name][0])) this.act = null;
     if (this.act) {
       const [long, move] = MOVES[this.act.name];
       ({ spin = 0, flip = 0, up = 0, nap = false } = move(w, this.act.at / long, this.act.at) ?? {});
@@ -212,6 +245,9 @@ class Actor {
     set('armR', QA.setFromAxisAngle(FRONT, p.liftR).multiply(QB.setFromAxisAngle(SIDE, p.swingR)));
     set('head', QA.setFromAxisAngle(UP, p.turn).multiply(QB.setFromAxisAngle(FRONT, p.tip)).multiply(QC.setFromAxisAngle(SIDE, p.nod)));
     set('tail', QA.setFromAxisAngle(UP, Math.sin(run > .05 ? this.phase : t * (this.cheer || this.wave ? 12 : 3.4)) * .35));
+    set('earL', QA.setFromAxisAngle(SIDE, -p.ears * .5).multiply(QB.setFromAxisAngle(FRONT, -p.ears * .35)));
+    set('earR', QA.setFromAxisAngle(SIDE, -p.ears * .5).multiply(QB.setFromAxisAngle(FRONT, p.ears * .35)));
+    setFace(this.face, p.open, p.wide, p.brow, p.frown);
     this.body.quaternion.setFromAxisAngle(UP, spin).multiply(this.rest).multiply(QB.setFromAxisAngle(SIDE, p.lean + flip));
     // A flip goes round the hero's middle, not their feet.
     this.body.position.set(0, flip ? 1.1 : 0, 0);
@@ -219,16 +255,29 @@ class Actor {
     this.body.position.y += up;
     this.body.scale.set(1 - p.squash * .5, 1 + p.squash, 1 - p.squash * .5);
     if (this.part.body) this.part.body.position.y = this.base + p.bob;
-    const shut = nap || t % 4.1 < .14;
-    for (const e of this.eyes) e.scale.y = e.userData.y * (shut ? .15 : 1);
+    const beat = t % 9.3, shut = nap || beat < .14 || beat > 4 && beat < 4.12 || beat > 4.24 && beat < 4.36; // one blink, then a quick pair
+    const lid = shut ? .15 : this.cheer ? .5 : 1 + p.brow * .08;
+    for (const e of this.eyes) e.scale.y = e.userData.y * lid;
   }
 }
 const wavy = (u) => Math.sin(u * Math.PI);
 /** Moves the player can do: how long each lasts, and what it does to the pose. */
+const VOICES = { bear: .75, wolf: .85, tiger: .85, dragon: .8, deer: 1.2, fox: 1.15, rabbit: 1.5, cat: 1.4, penguin: 1.3, koala: .95, panda: .9, owl: 1, otter: 1.35, quokka: 1.55, platypus: 1.1, turtle: .7 };
+const HABITS = { fox: 'spin', deer: 'dance', cat: 'nap', wolf: 'star_jump', dragon: 'flip', penguin: 'dance', otter: 'spin', panda: 'nap', rabbit: 'star_jump', tiger: 'stretch', quokka: 'dance', koala: 'nap', owl: 'bow', platypus: 'robot', turtle: 'yawn', bear: 'dance' };
+const babble = (pitch) => { if (cfg.sound) try { parent.BBSounds.voice(pitch); } catch (_) { /* no audio */ } };
+const swell = (u) => Math.min(1, u * 5, (1 - u) * 5);
+const WAITING = ['look', 'look', 'stretch', 'yawn', 'scratch', 'tap', 'sway', 'hop'];
 const MOVES = {
+  look: [3.2, (w, u, t) => { const k = Math.sin(u * Math.PI * 2); Object.assign(w, { turn: k * .85, tip: 0, brow: Math.abs(k) * .8, ears: Math.abs(k) * .4 }); }],
+  stretch: [2.6, (w, u, t) => { const k = swell(u); Object.assign(w, { liftL: -2.7 * k, liftR: 2.7 * k, nod: -.25 * k, squash: .09 * k, tip: Math.sin(t * 3) * .1 * k, brow: k }); }],
+  yawn: [2.8, (w, u) => { const k = swell(u); Object.assign(w, { swingR: -2 * k, nod: -.22 * k, open: k, wide: .8, brow: k, ears: -.6 * k, squash: .04 * k }); return { nap: k > .9 }; }],
+  scratch: [2.2, (w, u, t) => { const k = swell(u); Object.assign(w, { liftR: 2.45 * k, swingR: Math.sin(t * 26) * .22 * k, tip: .28 * k, wide: 1.15, frown: -.3 * k }); }],
+  tap: [2.4, (w, u, t) => { Object.assign(w, { legR: -Math.max(0, Math.sin(t * 13)) * .32, liftL: -.45 * swell(u), liftR: .45 * swell(u), turn: .3 * swell(u) }); }],
+  sway: [3.6, (w, u, t) => { const k = Math.sin(t * 3.5) * swell(u); Object.assign(w, { tip: k * .24, liftL: -.35 - k * .35, liftR: .35 - k * .35, wide: 1.15, brow: .4 }); return { spin: k * .18 }; }],
+  hop: [1.2, (w, u) => { const o = Math.abs(Math.sin(u * Math.PI * 2)); Object.assign(w, { liftL: -o, liftR: o, open: o * .5, wide: 1.1, brow: o, ears: .6 - o }); return { up: o * .45 }; }],
   bow: [1.7, (w, u) => { Object.assign(w, { lean: wavy(u) * .42, nod: wavy(u) * .3, swingR: -1.1, liftR: -.5 }); }],
   spin: [1.3, (w, u) => { Object.assign(w, { liftL: -1.3, liftR: 1.3, bob: .06 }); return { spin: (u * u * (3 - 2 * u)) * Math.PI * 4 }; }],
-  nap: [4.5, (w, u, t) => { Object.assign(w, { legL: -1.45, legR: -1.45, tip: .42, nod: .3 + Math.sin(t * 2) * .05, swingL: -.5, swingR: -.5, squash: Math.sin(t * 2) * .03 }); return { up: -.3 * Math.min(1, u * 9, (1 - u) * 9), nap: true }; }],
+  nap: [4.5, (w, u, t) => { Object.assign(w, { legL: -1.45, legR: -1.45, tip: .42, nod: .3 + Math.sin(t * 2) * .05, swingL: -.5, swingR: -.5, squash: Math.sin(t * 2) * .03, open: .25 + Math.sin(t * 2) * .2, wide: .6, ears: -.8 }); return { up: -.3 * Math.min(1, u * 9, (1 - u) * 9), nap: true }; }],
   star_jump: [2.1, (w, u, t) => { const o = Math.abs(Math.sin(t * Math.PI / .7)); Object.assign(w, { liftL: -2 * o, liftR: 2 * o, split: .6 * o, swingL: 0, swingR: 0 }); return { up: o * .75 }; }],
   dance: [4.2, (w, u, t) => { const b = Math.sin(t * 7.5); Object.assign(w, { tip: b * .25, liftL: -.9 - b * .9, liftR: .9 - b * .9, legL: Math.max(0, b) * -.7, legR: Math.max(0, -b) * -.7, bob: Math.abs(b) * .14, squash: Math.abs(b) * .05 }); return { spin: Math.sin(t * 3.75) * .5 * Math.min(1, u * 9, (1 - u) * 9) }; }],
   robot: [3.6, (w, u, t) => { const k = Math.floor(t / .45), odd = k % 2; Object.assign(w, { swingL: odd ? -1.57 : 0, swingR: odd ? 0 : -1.57, turn: [-.6, 0, .6, 0][k % 4], tip: 0, legL: odd ? -.4 : 0, legR: odd ? 0 : -.4, squash: 0, bob: 0 }); }],
@@ -265,6 +314,7 @@ function notice(n) {
   const to = Math.atan2(x, z) - n.a.root.rotation.y;
   n.a.stare = near ? THREE.MathUtils.clamp(Math.atan2(Math.sin(to), Math.cos(to)), -.9, .9) : 0;
   if (near && !n.near && !n.boss && !battle) n.a.wave = 1.5;
+  if (talking && n.at === talking.at) n.a.stare *= .25; // the camera sees both faces
   n.near = near;
 }
 
@@ -279,7 +329,8 @@ const shade = (o) => { o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiv
 const centre = (i) => new THREE.Vector3(...centreOf(i));
 const bridges = []; // {a, b, dir, len, open, group}
 const lands = [], coins = [], blocks = [], npcs = [], spinners = [];
-let islands = [], hero, trail = null, clouds, alive;
+let islands = [], hero, trail = null, clouds, alive, beyond;
+const springs = []; // toadstools to bounce on
 const vel = new THREE.Vector3(), pos = new THREE.Vector3();
 let ground = true, facing = 0, here = -1, action = null;
 
@@ -418,7 +469,7 @@ async function buildIsland(i) {
   g.updateMatrixWorld(true);
   const plain = [];
   g.traverse((m) => { if (m.isMesh && !m.material.transparent && !m.material.metalness && !m.material.emissive.getHex()) plain.push(m); });
-  const land = new THREE.Mesh(melt(plain, [g]), FUR);
+  const land = new THREE.Mesh(melt(plain, [g]), LAND);
   plain.forEach((m) => m.removeFromParent());
   g.add(land);
   shade(g);
@@ -457,6 +508,7 @@ const finds = []; // muddlets to help and chests to open
 function addFinds(i) {
   const z = cfg.zones[i], c = centre(i), place = (m, [x, y]) => { m.position.set(c.x + x, 0, c.z + y); scene.add(m); return m; };
   z.gem = place(crystal(z.color, z.crystal ?? 0), crystalOf(z.id));
+  springs.push(place(bouncer(0xff5c93), bounceOf(z.id)));
   if (siteOf(z.id)) z.site = new Site(z.id, [c.x + siteOf(z.id)[0], c.z + siteOf(z.id)[1]], scene, z.crystal ? 5 : 0);
   muddletsOf(z.id).forEach((home, k) => {
     const id = `muddlet-${i}-${k}`, done = cfg.done.includes(id);
@@ -492,7 +544,7 @@ function stepFinds(dt, t) {
     } else if (f.to) {
       const dx = f.to[0] - p.x, dz = f.to[1] - p.z, d = Math.hypot(dx, dz), go = dt * (f.done ? 2.4 : 1.4);
       const x = p.x + dx / d * go, z = p.z + dz / d * go;
-      if (d < .2 || !free(cfg.zones[f.zone].id, x - c.x, z - c.z, .7)) { f.to = null; f.wait = 1 + Math.random() * 2; } else { p.x = x; p.z = z; }
+      if (d < .2 || !free(cfg.zones[f.zone].id, x - c.x, z - c.z, .7) || Math.hypot(x - springs[f.zone].position.x, z - springs[f.zone].position.z) < 1.9) { f.to = null; f.wait = 1 + Math.random() * 2; } else { p.x = x; p.z = z; }
       want = Math.atan2(dx, dz);
       hop = Math.abs(Math.sin(t * 7 + f.zone)) * (f.done ? .5 : .28);
     } else if ((f.wait -= dt) < 0 && !cfg.reduceMotion) {
@@ -630,6 +682,7 @@ function chat(name) {
       : ['Come with me!', () => { pal = n; crumbs.length = 0; n.a.cheer = 1.5; close(); }],
     ['See you later', close],
   ]);
+  converse(n.a, line);
 }
 function walkPal(dt) {
   if (!pal) return;
@@ -899,11 +952,44 @@ function words(text) {
   $('pread').textContent = cut < 0 ? '' : text.slice(0, cut).trim();
   $('ptext').textContent = text.slice(Math.max(cut, 0)).trim();
 }
-const hush = () => window.speechSynthesis?.cancel();
-function speak(text) {
+let reading = null; // what is being read aloud
+function hush() {
+  reading = null;
+  window.speechSynthesis?.cancel();
+  for (const a of [hero, ...npcs.map((n) => n.a)]) if (a) a.speech = null;
+}
+/** Words appear as [who] says them. All of them are there at once for a screen reader, and a tap shows them. */
+function converse(who, text) {
+  const node = [$('pread'), $('ptext')].find((p) => p.textContent.startsWith(text.split('\n')[0]) && p.textContent);
+  if (!who || !node) return;
+  const all = node.textContent, rest = document.createElement('span'), said = document.createTextNode('');
+  $('say').hidden = !window.speechSynthesis;
+  $('say').onclick = () => speak(text, who);
+  if (cfg.reduceMotion) return;
+  rest.className = 'unsaid';
+  node.replaceChildren(said, rest);
+  let shown = -1;
+  const speech = who.say(text, (n) => {
+    if (n === shown) return;
+    shown = n;
+    const at = n >= text.length ? all.length : n;
+    said.data = all.slice(0, at);
+    rest.textContent = all.slice(at);
+  });
+  $('sheet').onclick = () => speech.finish();
+}
+function speak(text, who) {
+  who?.speech?.finish();
   hush();
   const say = new SpeechSynthesisUtterance(text);
   say.lang = 'en-AU'; say.rate = .9;
+  if (who) { // lips follow the voice, and catch up at every word
+    say.pitch = Math.min(1.6, .6 + who.voice * .5);
+    reading = say;
+    say.onstart = () => { if (reading === say) who.say(text).aloud = true; };
+    say.onboundary = (e) => { if (reading === say && who.speech) { who.speech.at = e.charIndex; who.speech.wait = 0; } };
+    say.onend = () => { if (reading === say) who.speech = null; };
+  }
   speechSynthesis.speak(say);
 }
 const panelOpen = () => $('panel').classList.contains('on') || shopping();
@@ -935,6 +1021,7 @@ function open(title, text, options, canClose = true) {
   keys.clear();
   hush();
   $('say').hidden = $('tip').hidden = true;
+  $('sheet').onclick = null;
   $('phint').textContent = '';
   $('popts').className = 'opts';
   typing = null;
@@ -966,11 +1053,13 @@ function talk(i) {
   const on = quest?.zone === z.id, left = on ? quest.letters.length : 0;
   const fresh = cfg.place && z.guardian.quests && !on;
   const start = (trail) => (b) => { b.disabled = true; send('quest', { zone: z.id, trail }); };
-  open(`${z.guardian.name}, ${z.guardian.title}`, fresh ? 'Hello, explorer! Shall we find your trail first? Then I can pick quests that fit you just right.' : on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : z.guardian.says, [
+  const says = fresh ? 'Hello, explorer! Shall we find your trail first? Then I can pick quests that fit you just right.' : on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : z.guardian.says;
+  open(`${z.guardian.name}, ${z.guardian.title}`, says, [
     ...(on ? [['Keep looking', close, 'go']] : z.guardian.quests ? [...(fresh ? [['Find my trail', start(true), 'go']] : []), ['Start a quest', start(false), fresh ? '' : 'go']] : []),
     ['Practise any skill', () => enter(i), on || z.guardian.quests ? '' : 'go'],
     ...(on ? [] : [['Keep exploring', close]]),
   ]);
+  converse(who.a, says);
 }
 
 function begin(q) {
@@ -985,7 +1074,10 @@ function questReply(q) {
   sfx('unlock');
   $('hint').style.opacity = 0;
   const s = cfg.zones.find((z) => z.id === q.zone).site;
-  open(`Quest: ${q.skill}`, q.trail ? `${s.broken}\n\nFind five tall lights. Each one has two questions. Some are easy and some are hard, so do your best!` : `${s.broken}\n\nFind five lost letters by their tall lights. Each question you answer wins a ${s.piece}.`, [["Let's go!", close, 'go']]);
+  const what = q.trail ? 'Find five tall lights. Each one has two questions. Some are easy and some are hard, so do your best!' : `Find five lost letters by their tall lights. Each question you answer wins a ${s.piece}.`;
+  open(`Quest: ${q.skill}`, `${s.broken}\n\n${what}`, [["Let's go!", close, 'go']]);
+  const z = cfg.zones.find((v) => v.id === q.zone);
+  if (talking) converse(npcs.find((n) => n.text === `Talk to ${z.guardian?.name}`)?.a, s.broken);
 }
 function reward(d) {
   const i = cfg.zones.findIndex((z) => z.id === d.zone);
@@ -1048,6 +1140,7 @@ function fight(d) {
       }, 'go'],
       ['Not now', leaveBattle],
     ], false);
+    converse(npc.a, d.taunt);
     return;
   }
   if (!battle) return;
@@ -1087,6 +1180,7 @@ function bossQuestion(q) {
     $('popts').querySelectorAll('button').forEach((b) => { b.disabled = true; });
     send('bossAnswer', { choice: i });
   });
+  if (!cfg.reduceMotion) battle.npc.a.say(q.question.slice(-90)); // the lips move; the words are all there at once
 }
 /** The shadow lifts, and a troublemaker turns into a friend. */
 async function victory(d, i) {
@@ -1105,7 +1199,7 @@ async function victory(d, i) {
   sfx('levelup');
   later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}"\n\n${d.prize}`, [
     ['Back to the adventure', leaveBattle, 'go'],
-    ['Play again', (v) => { v.disabled = true; send('boss', { zone: z.id }); }]], false));
+    ['Play again', (v) => { v.disabled = true; send('boss', { zone: z.id }); }]], false) ?? converse(b.npc.a, `${z.boss.name}: "${d.farewell}"`));
 }
 
 let asking = null;
@@ -1228,6 +1322,13 @@ function step(dt) {
   pos.addScaledVector(vel, dt);
   if (pos.y <= 0) { if (!ground) burst(pos.x, .1, pos.z, [0xffffff], 5, 3); pos.y = 0; vel.y = 0; ground = true; }
   confine(pos, prev);
+  for (const s of springs) {
+    if (vel.y > 0 || pos.y > .9 || Math.hypot(s.position.x - pos.x, s.position.z - pos.z) > 1.05) continue;
+    vel.y = 23; ground = false; s.squash = 1;
+    if (!cfg.reduceMotion) hero.act = { name: 'flip', at: 0, air: true };
+    burst(s.position.x, 1.1, s.position.z, [0xffffff, 0xffd23f, 0xff6b9d], 22, 6);
+    sfx('popup');
+  }
   blocked = path.length && Math.hypot(pos.x - prev.x, pos.z - prev.z) < SPEED * dt * .1 ? blocked + dt : 0;
   if (blocked > .5) halt();
   if (l > .1) {
@@ -1312,9 +1413,9 @@ function follow(k) {
   const wish = mending && gazing > 0 ? (narrow ? 24 : 15) : (narrow ? 34 : 20) * zoom, room = Math.max(4.6, blocker(pos, yaw, 1.1) - .5) / Math.cos(pitch);
   reach += (Math.min(wish, room) - reach) * k;
   const tilt = mix(pitch + Math.max(0, 7 - reach) * .12, .24); // and looks down when it is close
-  const far = mix(reach, shot?.shop ? narrow ? 13 : 9 : narrow ? 21 : 13), flat = Math.cos(tilt) * far;
+  const far = mix(reach, shot?.shop ? narrow ? 13 : 9 : battle ? narrow ? 21 : 13 : narrow ? 17 : 9.5), flat = Math.cos(tilt) * far;
   if (shot?.shop) eye.copy(shot.mid).setY(1.5);
-  else if (shot) eye.copy(shot.mid).setY(narrow ? -2.4 : -1.1);
+  else if (shot) eye.copy(shot.mid).setY(battle ? narrow ? -2.4 : -1.1 : narrow ? -1.6 : -.35);
   else if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, 2.2 + pos.y * .3, pos.z);
   look.lerp(eye, k);
   camera.position.set(look.x + Math.sin(turn) * flat, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * flat);
@@ -1329,6 +1430,7 @@ function follow(k) {
 }
 function frame(now) {
   timer.update(now);
+  renderer.shadowMap.needsUpdate = !(renderer.info.render.frame & 1);
   const dt = Math.min(timer.getDelta(), .05), t = timer.getElapsed();
   if (!paused) step(dt); else { vel.x = vel.z = 0; if (!ground) { pos.y = Math.max(0, pos.y - 9 * dt); ground = pos.y === 0; } }
   hero.root.position.copy(pos);
@@ -1336,6 +1438,14 @@ function frame(now) {
     facing = battle.facing - .65; // both turn a little to the camera, so their faces show
     battle.npc.a.root.rotation.y = battle.facing + Math.PI + .65;
     battle.animate(dt, hero, pos);
+  }
+  document.body.classList.toggle('talking', !!talking && !talking.shop && !battle);
+  if (talking && !talking.shop && !battle) { // each looks at the other, and a little to the camera
+    const turn = (from, to) => { const a = Math.atan2(to.x - from.x, to.z - from.z), d = talking.yaw - a; return a + THREE.MathUtils.clamp(Math.atan2(Math.sin(d), Math.cos(d)), -.85, .85); };
+    const ease = (now, want) => now + Math.atan2(Math.sin(want - now), Math.cos(want - now)) * (1 - Math.exp(-dt * 8));
+    const n = npcs.find((v) => v.at === talking.at);
+    if (n) n.a.root.rotation.y = ease(n.a.root.rotation.y, turn(n.at, pos));
+    facing = ease(facing, turn(pos, talking.at));
   }
   if (talking?.shop) facing = talking.yaw + (cfg.reduceMotion || hero.act ? .3 : Math.sin(t * .8) * .6);
   hero.root.rotation.y = facing;
@@ -1355,18 +1465,21 @@ function frame(now) {
     n.l.visible = !battle && !talking && n.l.position.distanceTo(camera.position) > 7;
   }
   for (const f of finds) f.m.visible = Math.abs(f.m.position.x - pos.x) < 60 && !clear(f.m.position);
-  for (const c of coins) c.visible = !clear(c.position);
+  for (const c of [...coins, ...springs]) c.visible = !clear(c.position);
   cfg.zones.forEach((z, i) => {
+    if (z.gem) z.gem.visible = !clear(z.gem.position);
     if (z.site) z.site.group.visible = !clear(z.site.group.position);
     if (z.sign) z.sign.visible = i !== here; // the banner has said where we are
   });
   for (const n of npcs) if (n.name) n.l.visible &&= Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
   for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
+  for (const s of springs) if (s.squash > 0) { s.squash = Math.max(0, s.squash - dt * 1.6); s.scale.y = 1 - Math.sin(s.squash * 14) * s.squash * .45; }
   for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
   if (!cfg.reduceMotion) {
     clock.value = t;
     alive(t);
+    beyond(t, pos.x);
     clouds.position.x = Math.sin(t * .03) * 9;
   }
   ringLife = Math.max(0, ringLife - dt * (path.length ? .4 : 2));
@@ -1502,6 +1615,8 @@ async function start(data) {
   scene.add(plants(cfg.zones), props(cfg.zones));
   alive = life(scene, cfg.zones.length);
   alive(0);
+  beyond = horizon(scene, cfg.zones.length);
+  beyond(3, centre(0).x);
   const at = Math.max(0, cfg.zones.findIndex((z) => z.id === (cfg.at || first) && z.unlocked));
   pos.set(centre(at).x + 1.3, 0, centre(at).z + 5);
   resize();
@@ -1540,4 +1655,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { scene, chat, quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k],  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
