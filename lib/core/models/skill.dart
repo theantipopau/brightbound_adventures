@@ -1,8 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 enum SkillState {
-  locked, // Not yet available
-  introduced, // First exposure to skill
+  introduced, // New, or not yet going well
   practising, // Active practice
   mastered, // Consistently high performance
 }
@@ -26,7 +25,7 @@ class Skill extends Equatable {
     required this.description,
     required this.strand,
     this.naplanArea,
-    this.state = SkillState.locked,
+    this.state = SkillState.introduced,
     this.accuracy = 0.0,
     this.attempts = 0,
     this.hintsUsed = 0,
@@ -46,7 +45,6 @@ class Skill extends Equatable {
 
   // Progression logic
   SkillState getNextState() {
-    if (state == SkillState.locked) return SkillState.introduced;
     if (state == SkillState.introduced && accuracy >= 0.60) {
       return SkillState.practising;
     }

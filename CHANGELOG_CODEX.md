@@ -2,6 +2,16 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - A training place with no locks
+
+- **Every skill is open.** The old zone page showed a new child one open skill and up to thirteen locked ones. It is now a training place: the guardian says hello, the next step and the boss come first, then every skill as a big button with up to three stars.
+- **Quests move on.** Locked skills only opened if a child practised them, and they could not be practised, so quests on an island kept returning to the same few skills. Quests now work through all of an island's skills, moving to a new one after mastery or three goes. Reviews still bring old ones back.
+- **Lesson order fixed.** Saved skills came back in alphabetical order, which changed what was suggested next. They now stay in lesson order, and skills added in an update appear in old saves.
+- **Safer loading.** If saved progress cannot be read, the app no longer writes a fresh start over it.
+- The parent page counts skills as "Not started" instead of "Locked".
+
+Old saves need no changes: skills marked locked open with their progress kept, and a test covers it. Checked in the real app at phone, tablet and laptop sizes.
+
 ## 2026-12-23 - A camera that knows where to stand
 
 - **Conversations are framed** - talking to a guardian, friend or boss swings the camera side on, so both faces show above the panel. Anyone standing in the way steps out of the shot.

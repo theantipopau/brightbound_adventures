@@ -173,7 +173,8 @@ class LocalStorageService {
         naplanArea: data['naplanArea'],
         state: SkillState.values.firstWhere(
           (e) => e.toString() == data['state'],
-          orElse: () => SkillState.locked,
+          // Saves from before skills were all open say "locked".
+          orElse: () => SkillState.introduced,
         ),
         accuracy: (data['accuracy'] as num).toDouble(),
         attempts: data['attempts'] ?? 0,

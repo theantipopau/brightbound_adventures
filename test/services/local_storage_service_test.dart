@@ -17,7 +17,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
+import 'package:brightbound_adventures/core/models/skill_database.dart';
 import 'package:brightbound_adventures/core/services/local_storage_service.dart';
+import 'package:brightbound_adventures/core/services/skill_provider.dart';
 
 void main() {
   late Directory tempDir;
@@ -28,6 +30,7 @@ void main() {
     Hive.init(tempDir.path);
     storage = LocalStorageService();
     await Hive.openBox(LocalStorageService.avatarBoxName);
+    await Hive.openBox(LocalStorageService.skillsBoxName);
   });
 
   tearDown(() async {
@@ -35,6 +38,28 @@ void main() {
     if (tempDir.existsSync()) {
       tempDir.deleteSync(recursive: true);
     }
+  });
+
+  test('older saves with locked skills open, keep progress and lesson order',
+      () async {
+    final zone = SkillDatabase.getZoneSkills('word_woods');
+    final box = Hive.box(LocalStorageService.skillsBoxName);
+    for (final skill in zone.skip(1)) {
+      await storage.saveSkill(skill.copyWith(accuracy: 0.9, attempts: 4));
+      await box.put(skill.id, {
+        ...box.get(skill.id) as Map,
+        'state': 'SkillState.locked',
+      });
+    }
+
+    final provider = SkillProvider(storage);
+    await provider.initializeSkills();
+    final loaded = provider.getZoneSkills('word_woods');
+
+    expect([for (final s in loaded) s.id], [for (final s in zone) s.id]);
+    expect(loaded[3].state, SkillState.introduced);
+    expect(loaded[3].attempts, 4);
+    expect(loaded.first.attempts, 0, reason: 'a skill missing from the save');
   });
 
   group('LocalStorageService.getAvatar', () {

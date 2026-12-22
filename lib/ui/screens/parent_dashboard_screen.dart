@@ -1087,7 +1087,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     final total = stats.mastered +
         stats.practising +
         stats.introduced +
-        stats.locked as int;
+        stats.notStarted as int;
     final pct = total > 0 ? (stats.mastered * 100 ~/ total) : 0;
 
     return Container(
@@ -1112,7 +1112,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
               mastered: stats.mastered as int,
               practising: stats.practising as int,
               introduced: stats.introduced as int,
-              locked: stats.locked as int,
+              notStarted: stats.notStarted as int,
             ),
           ),
           const SizedBox(width: 20),
@@ -1134,10 +1134,10 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                 _legendRow(const Color(0xFF2196F3), 'Practising',
                     stats.practising as int),
                 const SizedBox(height: 6),
-                _legendRow(
-                    Colors.orange, 'Introduced', stats.introduced as int),
+                _legendRow(Colors.orange, 'Started', stats.introduced as int),
                 const SizedBox(height: 6),
-                _legendRow(Colors.grey.shade400, 'Locked', stats.locked as int),
+                _legendRow(Colors.grey.shade400, 'Not started',
+                    stats.notStarted as int),
               ],
             ),
           ),
@@ -1473,13 +1473,13 @@ class _SkillDonutChart extends StatefulWidget {
   final int mastered;
   final int practising;
   final int introduced;
-  final int locked;
+  final int notStarted;
 
   const _SkillDonutChart({
     required this.mastered,
     required this.practising,
     required this.introduced,
-    required this.locked,
+    required this.notStarted,
   });
 
   @override
@@ -1508,8 +1508,10 @@ class _SkillDonutChartState extends State<_SkillDonutChart>
 
   @override
   Widget build(BuildContext context) {
-    final total =
-        widget.mastered + widget.practising + widget.introduced + widget.locked;
+    final total = widget.mastered +
+        widget.practising +
+        widget.introduced +
+        widget.notStarted;
     final pct = total > 0 ? (widget.mastered * 100 ~/ total) : 0;
 
     return AnimatedBuilder(
@@ -1523,7 +1525,7 @@ class _SkillDonutChartState extends State<_SkillDonutChart>
                 mastered: widget.mastered,
                 practising: widget.practising,
                 introduced: widget.introduced,
-                locked: widget.locked,
+                notStarted: widget.notStarted,
                 animValue: _anim.value,
               ),
             ),
@@ -1554,14 +1556,14 @@ class _DonutPainter extends CustomPainter {
   final int mastered;
   final int practising;
   final int introduced;
-  final int locked;
+  final int notStarted;
   final double animValue;
 
   _DonutPainter({
     required this.mastered,
     required this.practising,
     required this.introduced,
-    required this.locked,
+    required this.notStarted,
     required this.animValue,
   });
 
@@ -1569,12 +1571,12 @@ class _DonutPainter extends CustomPainter {
     Color(0xFF4CAF50), // mastered – green
     Color(0xFF2196F3), // practising – blue
     Color(0xFFFF9800), // introduced – orange
-    Color(0xFFE0E0E0), // locked – grey
+    Color(0xFFE0E0E0), // notStarted – grey
   ];
 
   @override
   void paint(Canvas canvas, Size size) {
-    final total = mastered + practising + introduced + locked;
+    final total = mastered + practising + introduced + notStarted;
     if (total == 0) return;
 
     final center = Offset(size.width / 2, size.height / 2);
@@ -1592,7 +1594,7 @@ class _DonutPainter extends CustomPainter {
 
     // Colored segments
     double startAngle = -math.pi / 2;
-    final counts = [mastered, practising, introduced, locked];
+    final counts = [mastered, practising, introduced, notStarted];
 
     for (int i = 0; i < 4; i++) {
       if (counts[i] == 0) continue;

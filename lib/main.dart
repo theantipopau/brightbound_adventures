@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/index.dart';
@@ -122,59 +123,8 @@ class BrightBoundApp extends StatelessWidget {
               '/shop': (_) => const ShopScreen(),
               '/profile-stats': (_) => const ProfileStatsScreen(),
               '/parent-dashboard': (_) => const ParentDashboardScreen(),
-              '/word-woods': (_) => const ZoneDetailScreen(
-                    zoneId: 'word_woods',
-                    zoneName: '🌲 Word Woods',
-                    zoneDescription:
-                        'Explore literacy, reading, and communication skills',
-                    zoneColor: AppColors.wordWoodsColor,
-                  ),
-              '/number-nebula': (_) => const ZoneDetailScreen(
-                    zoneId: 'number_nebula',
-                    zoneName: '🌌 Number Nebula',
-                    zoneDescription:
-                        'Master numeracy, maths, and problem solving',
-                    zoneColor: AppColors.numberNebulaColor,
-                  ),
-              '/math-facts': (_) => const ZoneDetailScreen(
-                    zoneId: 'math_facts',
-                    zoneName: '⚡ Maths Facts',
-                    zoneDescription: 'Speed rounds, combos, and fact mastery',
-                    zoneColor: AppColors.numberNebulaColor,
-                  ),
-              '/puzzle-peaks': (_) => const ZoneDetailScreen(
-                    zoneId: 'puzzle_peaks',
-                    zoneName: '🧠 Puzzle Peaks',
-                    zoneDescription:
-                        'Challenge your logic, patterns, and reasoning',
-                    zoneColor: AppColors.puzzlePeaksColor,
-                  ),
-              '/story-springs': (_) => const ZoneDetailScreen(
-                    zoneId: 'story_springs',
-                    zoneName: '📖 Story Springs',
-                    zoneDescription:
-                        'Create stories, express emotions, develop characters',
-                    zoneColor: AppColors.storyspringsColor,
-                  ),
-              '/adventure-arena': (_) => const ZoneDetailScreen(
-                    zoneId: 'adventure_arena',
-                    zoneName: '🏟️ Adventure Arena',
-                    zoneDescription:
-                        'Improve hand-eye coordination and motor skills',
-                    zoneColor: AppColors.adventureArenaColor,
-                  ),
-              '/science-explorers': (_) => const ZoneDetailScreen(
-                    zoneId: 'science_explorers',
-                    zoneName: '🔬 Science Explorers',
-                    zoneDescription: 'Discover the world around you!',
-                    zoneColor: Color(0xFF4DB6AC),
-                  ),
-              '/creative-corner': (_) => const ZoneDetailScreen(
-                    zoneId: 'creative_corner',
-                    zoneName: '🎨 Creative Corner',
-                    zoneDescription: 'Express yourself with art and music',
-                    zoneColor: Color(0xFFFFB74D),
-                  ),
+              for (final zone in ZoneCatalog.zones)
+                '/${zone.id}': (_) => ZoneDetailScreen(zone: zone),
             };
             final builder = routes[settings.name];
             if (builder != null) {

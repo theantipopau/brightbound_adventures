@@ -1,1115 +1,454 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
+import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
-import 'package:brightbound_adventures/ui/themes/index.dart';
-import 'package:brightbound_adventures/ui/widgets/index.dart';
 import 'package:brightbound_adventures/features/literacy/screens/skill_practice_screen.dart';
-import 'package:brightbound_adventures/features/numeracy/screens/numeracy_practice_screen.dart';
-import 'package:brightbound_adventures/features/storytelling/screens/story_practice_screen.dart';
 import 'package:brightbound_adventures/features/logic/screens/logic_practice_screen.dart';
 import 'package:brightbound_adventures/features/motor/screens/motor_practice_screen.dart';
+import 'package:brightbound_adventures/features/numeracy/screens/numeracy_practice_screen.dart';
 import 'package:brightbound_adventures/features/science/screens/science_practice_screen.dart';
+import 'package:brightbound_adventures/features/storytelling/screens/story_practice_screen.dart';
+import 'package:brightbound_adventures/features/world_map/services/recommendation_service.dart';
+import 'package:brightbound_adventures/ui/components/pressable.dart';
 import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
+import 'package:brightbound_adventures/ui/themes/index.dart';
+import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
+import 'package:brightbound_adventures/ui/widgets/index.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+/// An island's training place: every skill it teaches, all open. Quests pick
+/// the next skill for the child; here the child picks.
 class ZoneDetailScreen extends StatefulWidget {
-  final String zoneId;
-  final String zoneName;
-  final String zoneDescription;
-  final Color zoneColor;
+  const ZoneDetailScreen({super.key, required this.zone});
 
-  const ZoneDetailScreen({
-    super.key,
-    required this.zoneId,
-    required this.zoneName,
-    required this.zoneDescription,
-    required this.zoneColor,
-  });
+  final ZoneData zone;
 
   @override
   State<ZoneDetailScreen> createState() => _ZoneDetailScreenState();
 }
 
 class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
-  String _selectedFilter = 'all';
-  String _selectedSort = 'recommended';
+  ZoneData get _zone => widget.zone;
+  WorldTokens get _world => WorldTokens.fromZoneId(_zone.id);
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) context.read<SkillProvider>().initializeSkills();
+    });
+    AudioManager().playZoneMusic(_zone.skillZoneId);
+  }
 
   @override
   void dispose() {
-    // Leaving the zone fades out its ambient loop (A4 requirement).
     AudioManager().stopMusic();
     super.dispose();
   }
 
   @override
-  void initState() {
-    super.initState();
-    // Trigger lazy initialization of skills when zone is first entered
-    Future.microtask(() {
-      if (mounted) {
-        context.read<SkillProvider>().initializeSkills();
-      }
-    });
-
-    // A4: zone ambience starts on entry and stops on exit. ids differ by
-    // case ('word-woods' vs 'word_woods' assets) so normalise.
-    AudioManager().playZoneMusic(widget.zoneId.replaceAll('-', '_'));
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final worldTokens = WorldTokens.fromZoneId(widget.zoneId);
-    // Single-header layout: the pinned SliverAppBar below owns the only
-    // back button + collapsed title. An outer AppBar here used to stack a
-    // second back chevron above the sliver's, reading as "multiple backs".
+    final provider = context.watch<SkillProvider>();
+    final ink = InkTokens.on(_world.primaryColor);
     return Scaffold(
-      backgroundColor: worldTokens.primaryColor.withValues(alpha: 0.06),
-      body: Consumer<SkillProvider>(
-        builder: (context, skillProvider, _) {
-          if (!skillProvider.isInitialized) {
-            return const BrightBoundLoading(
-              message: 'Loading skills...',
-            );
-          }
-
-          final boss = bossForZone(widget.zoneId);
-          final zoneSkills = skillProvider.getZoneSkills(widget.zoneId);
-          final zoneStats = skillProvider.getZoneStats(widget.zoneId);
-          final filteredSkills = _applySkillFilter(zoneSkills);
-          final sortedSkills = _sortSkills(filteredSkills);
-          final recommendedSkill = _findRecommendedSkill(zoneSkills);
-
-          if (zoneSkills.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.school, size: 64, color: Colors.grey),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No skills in this zone yet',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ],
-              ),
-            );
-          }
-
-          return CustomScrollView(
-            slivers: [
-              // Enhanced zone header with animated character
-              SliverAppBar(
-                automaticallyImplyLeading: false,
-                expandedHeight: 200,
-                floating: false,
-                pinned: true,
-                centerTitle: true,
-                title: Text(
-                  widget.zoneName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                leading: IconButton(
-                  tooltip: 'Back',
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
-                ),
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Consumer<AvatarProvider>(
-                    builder: (context, avatarProvider, _) {
-                      return EnhancedZoneHeader(
-                        zoneId: widget.zoneId,
-                        zoneName: widget.zoneName,
-                        zoneDescription: widget.zoneDescription,
-                        zoneColor: widget.zoneColor,
-                        avatar: avatarProvider.avatar,
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              // Zone stats
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: ZoneProgressCard(
-                    zoneId: widget.zoneId,
-                    zoneName: widget.zoneName,
-                    masteredSkills: zoneStats.masteredSkills,
-                    totalSkills: zoneStats.totalSkills,
-                    averageAccuracy: zoneStats.averageAccuracy,
-                  ),
-                ),
-              ),
-
-              // Breadcrumb strip
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: worldTokens.primaryColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: worldTokens.primaryColor.withValues(alpha: 0.2),
-                        width: 1.2,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: Image.asset('assets/images/icon.webp',
-                              cacheWidth: 128, fit: BoxFit.contain),
-                        ),
-                        const SizedBox(width: 6),
-                        const Icon(Icons.chevron_right,
-                            size: 16, color: Colors.black38),
-                        const SizedBox(width: 4),
-                        Text(
-                          widget.zoneName,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: InkTokens.onTint(worldTokens.primaryColor),
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const Spacer(),
-                        ZoneBadge(
-                          asset: worldTokens.badgeAsset,
-                          emoji: worldTokens.emoji,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 6),
-                        SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: Image.asset(
-                              'assets/images/questsandtasks.webp',
-                              cacheWidth: 128,
-                              fit: BoxFit.contain),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                  child: _buildZoneHeroCard(
-                    context,
-                    worldTokens,
-                    zoneStats,
-                    zoneSkills.length,
-                  ),
-                ),
-              ),
-
-              if (recommendedSkill != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                    child: _buildRecommendedSkillCard(
-                      context,
-                      worldTokens,
-                      recommendedSkill,
-                    ),
-                  ),
-                ),
-
-              // This zone's boss
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      leading: HeroSprite(
-                        character: boss.model,
-                        accessoryId: boss.accessoryId,
-                        size: 64,
-                      ),
-                      title: Text('Boss battle: ${boss.name}'),
-                      subtitle: Text(
-                          'First win each day: ${boss.stars} stars to spend'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.push(
-                        context,
-                        ZoneEntryRoute(
-                          context: context,
-                          builder: (context) =>
-                              BossBattleScreen(zoneId: widget.zoneId),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Zone guardian NPC banner
-              SliverToBoxAdapter(
-                child: ZoneGuardianBanner(
-                  zoneId: widget.zoneId,
-                  themeColor: widget.zoneColor,
-                ),
-              ),
-
-              // Filter/sort options
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${filteredSkills.length} Skills',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      PopupMenuButton<String>(
-                        initialValue: _selectedFilter,
-                        onSelected: (value) {
-                          setState(() {
-                            _selectedFilter = value;
-                          });
-                        },
-                        tooltip: 'Filter skills',
-                        icon: const Icon(Icons.filter_list_rounded),
-                        itemBuilder: (context) => [
-                          const PopupMenuItem(
-                            value: 'all',
-                            child: Text('All Skills'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'locked',
-                            child: Text('Locked'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'available',
-                            child: Text('Available'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'mastered',
-                            child: Text('Mastered'),
-                          ),
-                        ],
-                      ),
-                      PopupMenuButton<String>(
-                        initialValue: _selectedSort,
-                        onSelected: (value) {
-                          setState(() {
-                            _selectedSort = value;
-                          });
-                        },
-                        tooltip: 'Sort skills',
-                        icon: const Icon(Icons.sort_rounded),
-                        itemBuilder: (context) => [
-                          const PopupMenuItem(
-                            value: 'recommended',
-                            child: Text('Recommended'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'progress',
-                            child: Text('Progress'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'difficulty',
-                            child: Text('Difficulty'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'attempts',
-                            child: Text('Fewest Attempts'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Skills list
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: sortedSkills.isEmpty
-                    ? SliverToBoxAdapter(
-                        child: _buildEmptyFilterCard(context, worldTokens),
-                      )
-                    : SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final skill = sortedSkills[index];
-                            final isLocked = skill.state == SkillState.locked;
-
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: SkillCard(
-                                skill: skill,
-                                onTap: isLocked
-                                    ? null
-                                    : () {
-                                        _showSkillDetail(context, skill);
-                                      },
-                                showLockOverlay: isLocked,
-                              ),
-                            );
-                          },
-                          childCount: sortedSkills.length,
-                        ),
-                      ),
-              ),
-
-              // Bottom padding
-              const SliverPadding(padding: EdgeInsets.only(bottom: 32)),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  List<Skill> _applySkillFilter(List<Skill> skills) {
-    switch (_selectedFilter) {
-      case 'locked':
-        return skills
-            .where((skill) => skill.state == SkillState.locked)
-            .toList(growable: false);
-      case 'available':
-        return skills
-            .where((skill) => skill.state != SkillState.locked)
-            .toList(growable: false);
-      case 'mastered':
-        return skills
-            .where((skill) => skill.state == SkillState.mastered)
-            .toList(growable: false);
-      case 'all':
-      default:
-        return skills;
-    }
-  }
-
-  List<Skill> _sortSkills(List<Skill> skills) {
-    final sorted = List<Skill>.of(skills);
-    sorted.sort((a, b) {
-      final lockedCompare = _lockedSortRank(a).compareTo(_lockedSortRank(b));
-      if (lockedCompare != 0) return lockedCompare;
-
-      switch (_selectedSort) {
-        case 'progress':
-          final accuracyCompare = b.accuracy.compareTo(a.accuracy);
-          if (accuracyCompare != 0) return accuracyCompare;
-          return b.attempts.compareTo(a.attempts);
-        case 'difficulty':
-          final difficultyCompare = a.difficulty.compareTo(b.difficulty);
-          if (difficultyCompare != 0) return difficultyCompare;
-          return a.name.compareTo(b.name);
-        case 'attempts':
-          final attemptsCompare = a.attempts.compareTo(b.attempts);
-          if (attemptsCompare != 0) return attemptsCompare;
-          return a.accuracy.compareTo(b.accuracy);
-        case 'recommended':
-        default:
-          final stateCompare = _learningSortRank(a).compareTo(
-            _learningSortRank(b),
-          );
-          if (stateCompare != 0) return stateCompare;
-
-          final attemptsCompare = a.attempts.compareTo(b.attempts);
-          if (attemptsCompare != 0) return attemptsCompare;
-
-          final accuracyCompare = a.accuracy.compareTo(b.accuracy);
-          if (accuracyCompare != 0) return accuracyCompare;
-
-          return a.difficulty.compareTo(b.difficulty);
-      }
-    });
-    return sorted;
-  }
-
-  Skill? _findRecommendedSkill(List<Skill> skills) {
-    final candidates = skills
-        .where(
-          (skill) =>
-              skill.state != SkillState.locked &&
-              skill.state != SkillState.mastered,
-        )
-        .toList();
-
-    if (candidates.isEmpty) {
-      final unlocked =
-          skills.where((skill) => skill.state != SkillState.locked).toList();
-      if (unlocked.isEmpty) return null;
-      unlocked.sort((a, b) => a.name.compareTo(b.name));
-      return unlocked.first;
-    }
-
-    candidates.sort((a, b) {
-      final stateCompare = _learningSortRank(a).compareTo(_learningSortRank(b));
-      if (stateCompare != 0) return stateCompare;
-
-      final attemptsCompare = a.attempts.compareTo(b.attempts);
-      if (attemptsCompare != 0) return attemptsCompare;
-
-      final accuracyCompare = a.accuracy.compareTo(b.accuracy);
-      if (accuracyCompare != 0) return accuracyCompare;
-
-      return a.difficulty.compareTo(b.difficulty);
-    });
-
-    return candidates.first;
-  }
-
-  int _lockedSortRank(Skill skill) {
-    return skill.state == SkillState.locked ? 1 : 0;
-  }
-
-  int _learningSortRank(Skill skill) {
-    switch (skill.state) {
-      case SkillState.introduced:
-        return 0;
-      case SkillState.practising:
-        return 1;
-      case SkillState.mastered:
-        return 2;
-      case SkillState.locked:
-        return 3;
-    }
-  }
-
-  void _showSkillDetail(BuildContext context, Skill skill) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => SingleChildScrollView(
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Skill header
-              Row(
-                children: [
-                  BrightBoundGraphics.buildMasteryBadge(skill.state),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          skill.name,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          skill.description,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Stats grid
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
-                children: [
-                  _buildStatTile(
-                    context,
-                    'Accuracy',
-                    '${(skill.accuracy * 100).toStringAsFixed(0)}%',
-                    AppColors.secondary,
-                  ),
-                  _buildStatTile(
-                    context,
-                    'Attempts',
-                    skill.attempts.toString(),
-                    AppColors.tertiary,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Mastery indicators
-              if (skill.state != SkillState.locked) ...[
-                Text(
-                  'Progress to Next Level',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                _buildMasteryGuideline(context, skill),
-                const SizedBox(height: 24),
-              ],
-
-              // Action button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _launchSkillPractice(context, skill);
-                  },
-                  child: const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: Text('Practice Skill'),
-                  ),
-                ),
-              ),
-            ],
-          ),
+      appBar: AppBar(
+        backgroundColor: _world.primaryColor,
+        foregroundColor: ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
         ),
+        title: Text(_zone.name),
+        centerTitle: true,
       ),
+      body: provider.isInitialized
+          ? _page(provider.getZoneSkills(_zone.skillZoneId))
+          : const BrightBoundLoading(message: 'Loading skills...'),
     );
   }
 
-  Widget _buildStatTile(
-    BuildContext context,
-    String label,
-    String value,
-    Color color,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
+  Widget _page(List<Skill> skills) {
+    final next = const RecommendationService().recommend(
+      zoneId: _zone.skillZoneId,
+      zoneName: _zone.name,
+      zoneSkills: skills,
+      recentSessions:
+          context.watch<QuestSessionHistoryService>().recentSessions(limit: 40),
+      dueSkillIds: context.watch<SpacedRepetitionService>().dueSkillIds.toSet(),
+    );
+    final nextSkill = skills.where((s) => s.id == next.skillId).firstOrNull;
+    final boss = bossForZone(_zone.id);
+    final colors = context.semanticColors;
+
+    return SingleChildScrollView(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: InkTokens.onTint(color),
-                  fontWeight: FontWeight.bold,
+          _header(),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _columns(minWidth: 380, max: 2, [
+                      if (nextSkill != null)
+                        _Tile(
+                          accent: _world.primaryColor,
+                          strong: true,
+                          label: 'Next for you: ${nextSkill.name}. '
+                              '${next.childReason}',
+                          title: nextSkill.name,
+                          above: 'Next for you',
+                          body: next.childReason,
+                          onPressed: () => _practise(nextSkill),
+                        ),
+                      _Tile(
+                        accent: _world.primaryColor,
+                        label: 'Boss battle: ${boss.name}. '
+                            'First win each day: ${boss.stars} stars to spend',
+                        above: 'Boss battle',
+                        title: boss.name,
+                        body: 'First win each day: '
+                            '${boss.stars} stars to spend',
+                        leading: HeroSprite(
+                          character: boss.model,
+                          accessoryId: boss.accessoryId,
+                          size: 72,
+                        ),
+                        onPressed: () =>
+                            _open(BossBattleScreen(zoneId: _zone.skillZoneId)),
+                      ),
+                    ]),
+                    const SizedBox(height: 28),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Practise any skill',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(color: colors.textPrimary),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _columns(minWidth: 300, max: 3, [
+                      for (final skill in skills) _skillTile(skill),
+                    ]),
+                  ],
                 ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: InkTokens.onTint(color),
-                ),
-            textAlign: TextAlign.center,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildRecommendedSkillCard(
-    BuildContext context,
-    WorldTokens worldTokens,
-    Skill skill,
-  ) {
-    final progressText = skill.attempts == 0
-        ? 'New challenge'
-        : '${(skill.accuracy * 100).toStringAsFixed(0)}% accuracy';
-
+  Widget _header() {
+    final ink = InkTokens.on(_world.primaryColor);
+    final guardian = guardianForZone(_zone.id)!;
+    final (model, wears) = guardianModels[_zone.id]!;
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 560;
-        final art = Container(
-          width: isWide ? 118 : 88,
-          height: isWide ? 118 : 88,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.18),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.32),
-              width: 1.5,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Image.asset(
-              skill.state == SkillState.mastered
-                  ? 'assets/images/goldkey.webp'
-                  : 'assets/images/potion.webp',
-              // ≤88 dp circle: decode capped to keep small icons cheap.
-              cacheWidth: 192,
-              fit: BoxFit.contain,
-            ),
-          ),
-        );
-
-        final content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Recommended Next',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: InkTokens.on(worldTokens.primaryColor),
-                    fontWeight: FontWeight.w900,
-                  ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              skill.name,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: InkTokens.on(worldTokens.primaryColor),
-                    fontWeight: FontWeight.w900,
-                    height: 1.05,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              skill.description,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: InkTokens.on(worldTokens.primaryColor),
-                    height: 1.35,
-                  ),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _buildRecommendedBadge(
-                  Icons.insights_rounded,
-                  progressText,
-                ),
-                _buildRecommendedBadge(
-                  Icons.repeat_rounded,
-                  '${skill.attempts} attempts',
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: () => _launchSkillPractice(context, skill),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Start Skill'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: InkTokens.onTint(worldTokens.primaryColor),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _showSkillDetail(context, skill),
-                  icon: const Icon(Icons.info_outline_rounded),
-                  label: const Text('Details'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: InkTokens.on(worldTokens.primaryColor),
-                    side: BorderSide(
-                      color: InkTokens.on(worldTokens.primaryColor),
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-
+      builder: (context, box) {
+        final wide = box.maxWidth >= 600;
         return Container(
-          padding: const EdgeInsets.all(20),
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           decoration: BoxDecoration(
             gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
               colors: [
-                worldTokens.primaryColor,
-                worldTokens.secondaryColor,
+                _world.primaryColor,
+                InkTokens.lerpWithinInkFloor(
+                  _world.primaryColor,
+                  _world.secondaryColor,
+                ),
               ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: worldTokens.primaryColor.withValues(alpha: 0.28),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
+            borderRadius:
+                const BorderRadius.vertical(bottom: Radius.circular(28)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (wide)
+                Image.asset(
+                  'assets/images/zones/${_zone.id}/island.webp',
+                  width: 190,
+                  height: 190,
+                  excludeFromSemantics: true,
+                ),
+              HeroSprite(
+                character: model,
+                accessoryId: _wearableId(wears),
+                size: wide ? 132 : 96,
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Text(
+                    '${guardian.name} says: Welcome to my training place! '
+                    'Every skill is open, so pick any one you like.',
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyLarge
+                        ?.copyWith(color: ink, fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
             ],
           ),
-          child: isWide
-              ? Row(
-                  children: [
-                    Expanded(child: content),
-                    const SizedBox(width: 18),
-                    art,
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    art,
-                    const SizedBox(height: 14),
-                    content,
-                  ],
-                ),
         );
       },
     );
   }
 
-  Widget _buildRecommendedBadge(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  /// [HeroSprite] takes shop ids; the guardians are listed by wearable.
+  String _wearableId(String wears) => HeroSprite.wearables.entries
+      .firstWhere((e) => e.value == wears, orElse: () => const MapEntry('', ''))
+      .key;
 
-  Widget _buildEmptyFilterCard(
-    BuildContext context,
-    WorldTokens worldTokens,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: worldTokens.primaryColor.withValues(alpha: 0.16),
-        ),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.filter_alt_off_rounded,
-            size: 42,
-            color: worldTokens.primaryColor,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'No skills match this filter',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Try another view to keep exploring this zone.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                  height: 1.35,
-                ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 14),
-          TextButton.icon(
-            onPressed: () {
-              setState(() {
-                _selectedFilter = 'all';
-              });
-            },
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Show All Skills'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildZoneHeroCard(
-    BuildContext context,
-    WorldTokens worldTokens,
-    dynamic zoneStats,
-    int totalSkills,
-  ) {
-    final mastered = zoneStats.masteredSkills as int;
-    final averageAccuracy = zoneStats.averageAccuracy as double;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.white,
-            worldTokens.primaryColor.withValues(alpha: 0.06),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: worldTokens.primaryColor.withValues(alpha: 0.18),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: worldTokens.primaryColor.withValues(alpha: 0.14),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      worldTokens.primaryColor,
-                      // Capped at the InkTokens luminance floor where the card
-                      // ink flips: red/deep-orange secondaries dip below it and
-                      // would drop the black ink under 4.5:1 (measured 3.9:1).
-                      InkTokens.lerpWithinInkFloor(
-                        worldTokens.primaryColor,
-                        worldTokens.secondaryColor,
-                      ),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: ZoneBadge(
-                    asset: worldTokens.badgeAsset,
-                    emoji: worldTokens.emoji,
-                    size: 46,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.zoneName,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                            color: InkTokens.onTint(worldTokens.primaryColor),
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.zoneDescription,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppColors.textSecondary,
-                            height: 1.3,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildZoneBadge(
-                icon: Icons.auto_graph_rounded,
-                label: '$totalSkills skills',
-                color: worldTokens.primaryColor,
-              ),
-              _buildZoneBadge(
-                icon: Icons.emoji_events_rounded,
-                label: '$mastered mastered',
-                color: AppColors.reward,
-              ),
-              _buildZoneBadge(
-                icon: Icons.insights_rounded,
-                label:
-                    '${(averageAccuracy * 100).toStringAsFixed(0)}% accuracy',
-                color: AppColors.info,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(
-              minHeight: 10,
-              value: totalSkills > 0 ? mastered / totalSkills : 0,
-              backgroundColor: worldTokens.primaryColor.withValues(alpha: 0.10),
-              valueColor:
-                  AlwaysStoppedAnimation<Color>(worldTokens.primaryColor),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Progress is saved locally and your next challenge gets smarter as you improve.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                  height: 1.35,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildZoneBadge({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: InkTokens.onTint(color),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMasteryGuideline(BuildContext context, Skill skill) {
-    final nextState = skill.getNextState();
-    final nextStateText = switch (nextState) {
-      SkillState.introduced => 'Reach 60% accuracy to practise',
-      SkillState.practising => 'Reach 80% accuracy to master',
-      SkillState.mastered => '✓ Mastered!',
-      _ => 'Continue practising',
+  Widget _skillTile(Skill skill) {
+    final (stars, label) = switch (skill.state) {
+      _ when skill.attempts == 0 => (0, 'New'),
+      SkillState.introduced => (1, 'Started'),
+      SkillState.practising => (2, 'Getting strong'),
+      SkillState.mastered => (3, 'Mastered'),
     };
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.info.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.info.withValues(alpha: 0.3)),
-      ),
-      child: Row(
+    final colors = context.semanticColors;
+    return _Tile(
+      accent: _world.primaryColor,
+      label: '${skill.name}. ${skill.description}. $label',
+      title: skill.name,
+      body: skill.description,
+      below: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Icon(Icons.info, color: AppColors.info, size: 20),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              nextStateText,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.info,
-                  ),
+          for (var i = 0; i < 3; i++)
+            Icon(
+              i < stars ? Icons.star_rounded : Icons.star_outline_rounded,
+              size: 24,
+              color: i < stars ? colors.warning : colors.textSecondary,
             ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: colors.textSecondary,
+                ),
           ),
         ],
       ),
+      onPressed: () => _practise(skill),
     );
   }
 
-  void _launchSkillPractice(BuildContext context, Skill skill) {
-    // Choose the appropriate practice screen based on zone
-    Widget practiceScreen;
-    final zoneId = SkillProvider.normalizeZoneId(widget.zoneId);
-    final zoneColor = WorldTokens.fromZoneId(zoneId).primaryColor;
+  /// Equal columns whose rows share a height, so long text never clips.
+  Widget _columns(
+    List<Widget> tiles, {
+    required double minWidth,
+    required int max,
+  }) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final count = (box.maxWidth / minWidth).floor().clamp(1, max);
+        return Column(
+          children: [
+            for (var i = 0; i < tiles.length; i += count)
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 14),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var j = i; j < i + count; j++) ...[
+                        if (j > i) const SizedBox(width: 14),
+                        Expanded(
+                          child: j < tiles.length ? tiles[j] : const SizedBox(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 
-    if (zoneId == 'number_nebula' || zoneId == 'math_facts') {
-      practiceScreen = NumeracyPracticeScreen(
-        skill: skill,
-        themeColor: zoneColor,
-        zoneId: zoneId,
-        zoneName: widget.zoneName,
+  void _open(Widget screen) => Navigator.push(
+        context,
+        ZoneEntryRoute(context: context, builder: (_) => screen),
       );
-    } else if (zoneId == 'story_springs') {
-      practiceScreen = StoryPracticeScreen(
-        skillId: skill.id,
-        skillName: skill.name,
-        zoneId: zoneId,
-        zoneName: widget.zoneName,
-      );
-    } else if (zoneId == 'puzzle_peaks') {
-      practiceScreen = LogicPracticeScreen(
-        skillId: skill.id,
-        skillName: skill.name,
-        zoneId: zoneId,
-        zoneName: widget.zoneName,
-      );
-    } else if (zoneId == 'adventure_arena') {
-      practiceScreen = MotorPracticeScreen(
-        skillId: skill.id,
-        skillName: skill.name,
-        zoneId: zoneId,
-        zoneName: widget.zoneName,
-      );
-    } else if (zoneId == 'science_explorers') {
-      practiceScreen = SciencePracticeScreen(
-        skillId: skill.id,
-        skillName: skill.name,
-        zoneId: zoneId,
-        zoneName: widget.zoneName,
-      );
-    } else {
+
+  void _practise(Skill skill) {
+    final id = _zone.skillZoneId;
+    final name = '${_zone.emoji} ${_zone.name}';
+    _open(switch (id) {
+      'number_nebula' || 'math_facts' => NumeracyPracticeScreen(
+          skill: skill,
+          themeColor: _world.primaryColor,
+          zoneId: id,
+          zoneName: name,
+        ),
+      'story_springs' => StoryPracticeScreen(
+          skillId: skill.id,
+          skillName: skill.name,
+          zoneId: id,
+          zoneName: name,
+        ),
+      'puzzle_peaks' => LogicPracticeScreen(
+          skillId: skill.id,
+          skillName: skill.name,
+          zoneId: id,
+          zoneName: name,
+        ),
+      'adventure_arena' => MotorPracticeScreen(
+          skillId: skill.id,
+          skillName: skill.name,
+          zoneId: id,
+          zoneName: name,
+        ),
+      'science_explorers' => SciencePracticeScreen(
+          skillId: skill.id,
+          skillName: skill.name,
+          zoneId: id,
+          zoneName: name,
+        ),
       // Word Woods and Creative Corner both use the literacy-style quiz shell.
-      practiceScreen = SkillPracticeScreen(
-        skill: skill,
-        themeColor: zoneColor,
-        zoneId: zoneId,
-        zoneName: widget.zoneName,
-      );
-    }
+      _ => SkillPracticeScreen(
+          skill: skill,
+          themeColor: _world.primaryColor,
+          zoneId: id,
+          zoneName: name,
+        ),
+    });
+  }
+}
 
-    Navigator.push(
-      context,
-      ZoneEntryRoute(context: context, builder: (context) => practiceScreen),
+/// A chunky, outlined button with a title and a play mark, like the panels in
+/// the 3D world.
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.accent,
+    required this.label,
+    required this.title,
+    required this.body,
+    required this.onPressed,
+    this.above,
+    this.leading,
+    this.below,
+    this.strong = false,
+  });
+
+  final Color accent;
+
+  /// What a screen reader says for the whole tile.
+  final String label;
+  final String title;
+  final String body;
+  final VoidCallback onPressed;
+  final String? above;
+  final Widget? leading;
+  final Widget? below;
+
+  /// Filled with the island's colour: the one thing to press first.
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.semanticColors;
+    final text = Theme.of(context).textTheme;
+    final surface = strong ? accent : Theme.of(context).colorScheme.surface;
+    final ink = strong ? InkTokens.on(accent) : colors.textPrimary;
+    final quiet = strong ? ink : colors.textSecondary;
+    final edge = Color.lerp(accent, colors.textPrimary, 0.35)!;
+
+    return Pressable(
+      semanticLabel: label,
+      onPressed: onPressed,
+      builder: (context, state, _) => Transform.scale(
+        scale: state.scale,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: state.isFocused ? colors.info : edge,
+              width: state.isFocused || state.isHovered ? 4 : 2.5,
+              strokeAlign: BorderSide.strokeAlignOutside,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: edge,
+                spreadRadius: 2.5,
+                offset: Offset(0, state.isPressed ? 1 : 5),
+              ),
+            ],
+          ),
+          child: ExcludeSemantics(
+            child: Row(
+              children: [
+                if (leading != null) ...[leading!, const SizedBox(width: 12)],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (above != null)
+                        Text(
+                          above!,
+                          style: text.labelLarge?.copyWith(color: quiet),
+                        ),
+                      Text(
+                        title,
+                        style: text.titleMedium?.copyWith(
+                          color: ink,
+                          fontSize: strong ? 24 : 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        body,
+                        style: text.bodyMedium?.copyWith(color: quiet),
+                      ),
+                      if (below != null) ...[
+                        const SizedBox(height: 8),
+                        below!,
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: colors.reward,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: edge, width: 2.5),
+                  ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    size: strong ? 34 : 24,
+                    color: colors.onReward,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

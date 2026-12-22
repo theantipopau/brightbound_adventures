@@ -17,18 +17,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Which hero model stands in for each zone's guardian.
-const _guardianModels = {
-  'word-woods': ('owl', 'glasses'),
-  'number-nebula': ('rabbit', 'star'),
-  'math-facts': ('quokka', 'headphones'),
-  'story-springs': ('turtle', 'explorer_hat'),
-  'science-explorers': ('platypus', 'glasses'),
-  'creative-corner': ('koala', 'bow'),
-  'puzzle-peaks': ('bear', 'explorer_hat'),
-  'adventure-arena': ('tiger', 'crown'),
-};
-
 /// The walkable 3D overworld (web only). Flutter keeps every rule and every
 /// saved value; the frame only draws, moves the hero and reports events.
 class World3DView extends StatefulWidget {
@@ -385,8 +373,8 @@ class _World3DViewState extends State<World3DView> {
                 'title': guardian.title,
                 'says': guardian.questHook,
                 'quests': WorldQuest.words.containsKey(zone.id),
-                'model': _guardianModels[zone.id]!.$1,
-                'wears': _guardianModels[zone.id]!.$2,
+                'model': guardianModels[zone.id]!.$1,
+                'wears': guardianModels[zone.id]!.$2,
               },
           },
       ],

@@ -39,21 +39,18 @@ class WorldQuest {
     Random? random,
   }) {
     final taught = skills.where((s) => skillTopics.containsKey(s.id)).toList();
-    var open = taught.where((s) => s.state != SkillState.locked).toList();
-    // An open island always has a quest, even before its skills are open.
-    if (open.isEmpty) open = taught.take(1).toList();
-    if (!words.containsKey(zone.id) || open.isEmpty) return null;
+    if (!words.containsKey(zone.id) || taught.isEmpty) return null;
     final next = const RecommendationService().recommend(
       zoneId: zone.skillZoneId,
       zoneName: zone.name,
-      zoneSkills: open,
+      zoneSkills: taught,
       recentSessions: recentSessions,
       dueSkillIds: dueSkillIds,
     );
     // No skill id means "try the boss"; a quest still needs a skill.
-    final skill = open.firstWhere(
+    final skill = taught.firstWhere(
       (s) => s.id == next.skillId,
-      orElse: () => open.reduce((a, b) => b.accuracy < a.accuracy ? b : a),
+      orElse: () => taught.reduce((a, b) => b.accuracy < a.accuracy ? b : a),
     );
     return WorldQuest(
       zone: zone,

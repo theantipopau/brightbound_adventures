@@ -44,7 +44,7 @@ Today a child walks through a lovely 3D world, then steps into flat menus and qu
 | Hero | 16 heroes, 8 wearables, colours | Three poses, no faces, same body shape for all |
 | World | 8 islands, tap to walk, guardians, bosses, blocks | Quests leave the world. About 240 draw calls and 278,000 triangles a frame, not yet measured on a real tablet |
 | Questions | Very large bank, Years 3 to 9, per subject | Nearly all are four choices. No pictures, number lines or dragging, apart from Story Springs ordering |
-| Zone screen | Clear next step | A new child sees one open skill and thirteen locked ones |
+| Zone screen | A training place: every skill open, next step first | Star labels only; no sign yet of which skills a review is due for |
 | Quiz screen | Teaches after an answer | Shows the question number twice and four labels before the question. The hint button covers the corner of an answer on a phone |
 | Mini games | Six playable | They do not use the bank or the child's level |
 | Rewards | One safe transaction, shop works | Shop has 19 items, so stars soon mean little |
@@ -59,7 +59,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Crystals.** Each finished quest lights part of the island's crystal. Islands and bridges open live, without reloading the world. *Three quests light the whole crystal, and it is saved.*
 - [x] **Bigger islands with more to find.** The land is 1.7 times wider, with trees, rocks and planets around the edge. Each island has three muddlets to help and a chest with a question lock, new every day. *Files:* `tool/world3d/layout.js`, `tool/world3d/things.js`, `lib/features/world3d/world_finds.dart`.
 - [x] **Boss battles in the world.** `BossFight` keeps the rules. The world adds attacks, reactions and a victory scene. The Flutter screen stays for the native apps and the zone page. *Files:* `tool/world3d/battle.js`, `lib/features/world3d/world_boss.dart`.
-- [ ] **No page of locks.** The zone list becomes a training place where any skill can be practised. Quests choose the next skill for the child.
+- [x] **No page of locks.** The zone list becomes a training place where any skill can be practised. Quests choose the next skill for the child.
 - [x] **Quiet question card.** One header line, the question, the answers. Hint sits in the header, never over an answer.
 - [x] **Hero that moves well.** Real walk, run, jump, land, think, cheer and wave animations, blended. Camera that eases, frames conversations, and never passes through scenery.
 - [ ] **Speed budget.** *Characters are now one draw call each: Word Woods went from 415 calls and 490,000 triangles to 114 and 212,000 with the same cast. With the bigger islands, each island's plain parts are one draw call too: 86 to 125 calls, 208,000 to 272,000 triangles. Triangles are still over.* At most 120 draw calls and 150,000 triangles in view. Aim for a steady 30 frames a second on a school tablet and 60 on a laptop. Merge or instance repeated scenery, drop far detail, reuse objects between frames.
@@ -158,4 +158,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** the training place.
+**Start here:** the speed budget, then Release 2.

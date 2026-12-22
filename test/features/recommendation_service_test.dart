@@ -177,30 +177,33 @@ void main() {
       expect(rec.parentReason, contains('below the 70% confidence threshold'));
     });
 
-    test('locked skills are never recommended', () {
-      final rec = service.recommend(
-        zoneId: 'word-woods',
-        zoneName: 'Word Woods',
-        zoneSkills: [
-          _skill('skill_locked', state: SkillState.locked),
-          _skill('skill_open'),
-        ],
-      );
+    test('moves on to a new skill after three goes at one', () {
+      String? next(int attempts) => service.recommend(
+            zoneId: 'word-woods',
+            zoneName: 'Word Woods',
+            zoneSkills: [
+              _skill('skill_a',
+                  accuracy: 0.75,
+                  attempts: attempts,
+                  state: SkillState.practising),
+              _skill('skill_b'),
+            ],
+          ).skillId;
 
-      expect(rec.skillId, 'skill_open');
+      expect(next(2), 'skill_a');
+      expect(next(3), 'skill_b');
     });
 
-    test('a zone with nothing unlocked says so instead of inventing advice',
-        () {
+    test('a zone with no skills says so instead of inventing advice', () {
       final rec = service.recommend(
         zoneId: 'word-woods',
         zoneName: 'Word Woods',
-        zoneSkills: [_skill('skill_locked', state: SkillState.locked)],
+        zoneSkills: const [],
       );
 
       expect(rec.kind, QuestRecommendationKind.freshStart);
       expect(rec.hasActivity, isFalse);
-      expect(rec.parentReason, contains('No unlocked skills'));
+      expect(rec.parentReason, contains('No skills'));
       expect(rec.childReason, contains('Word Woods'));
     });
 

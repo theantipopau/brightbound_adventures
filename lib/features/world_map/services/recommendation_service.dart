@@ -12,10 +12,10 @@ enum QuestRecommendationKind {
   /// The zone is close to mastery; the boss challenge is the right next step.
   challenge,
 
-  /// A fresh, unlocked skill has never been practised.
+  /// A skill that has never been practised.
   newSkill,
 
-  /// No stronger signal exists — fall back to the first unlocked skill.
+  /// No stronger signal exists — fall back to the first skill.
   freshStart,
 }
 
@@ -99,9 +99,7 @@ class RecommendationService {
     Set<String> dueSkillIds = const {},
     String? justCompletedSkillId,
   }) {
-    final playable =
-        zoneSkills.where((s) => s.state != SkillState.locked).toList();
-
+    final playable = zoneSkills;
     // Input order is curriculum order, so "new skill" suggestions follow the
     // syllabus rather than an alphabetical accident of id. Ties elsewhere
     // break on this same order, keeping results deterministic.
@@ -118,7 +116,7 @@ class RecommendationService {
         zoneId: zoneId,
         childReason: '$zoneName is getting ready for you. Check back soon!',
         parentReason:
-            'No unlocked skills are available in $zoneName, so no activity can be recommended yet.',
+            'No skills are available in $zoneName, so no activity can be recommended yet.',
       );
     }
 
@@ -152,10 +150,14 @@ class RecommendationService {
     }
 
     // 3. Continue — already started, weakest first, skipping the skill the
-    //    learner just finished so "next" really means next.
+    //    learner just finished so "next" really means next. After three goes
+    //    a new skill comes first, so nobody is stuck on one; reviews bring
+    //    the old one back.
+    final untouched = playable.where((s) => s.attempts == 0).toList();
     final started = playable
         .where((s) =>
             s.attempts > 0 &&
+            (s.attempts < 3 || untouched.isEmpty) &&
             s.state != SkillState.mastered &&
             s.id != justCompletedSkillId)
         .toList()
@@ -183,7 +185,6 @@ class RecommendationService {
     }
 
     // 4. New — never practised, in curriculum order.
-    final untouched = playable.where((s) => s.attempts == 0).toList();
     if (untouched.isNotEmpty) {
       final skill = untouched.first;
       return QuestRecommendation(
@@ -193,7 +194,7 @@ class RecommendationService {
         zoneId: zoneId,
         childReason: 'A new skill is waiting for you: ${skill.name}.',
         parentReason:
-            'Recommended because ${skill.name} has not been practised yet and is already unlocked.',
+            'Recommended because ${skill.name} has not been practised yet.',
         zoneProgress: progress,
       );
     }

@@ -37,56 +37,34 @@ class SkillProvider extends ChangeNotifier {
     _isInitializing = true;
     notifyListeners();
 
+    var saved = const <String, Skill>{};
     try {
-      // Try to load existing skills from storage
-      final existingSkills = await _storageService.getAllSkills();
-      if (existingSkills.isNotEmpty) {
-        for (final skill in existingSkills) {
-          // Progress is the child's; names and descriptions are ours, so
-          // saves from older versions pick up new wording.
-          final current = SkillDatabase.getSkillById(skill.id);
-          _skills[skill.id] = skill.copyWith(
-            name: current?.name,
-            description: current?.description,
-          );
-        }
-      } else {
-        // First time - seed with all skills from database
-        await _seedSkillsFromDatabase();
-      }
-      _isInitialized = true;
+      saved = {for (final s in await _storageService.getAllSkills()) s.id: s};
     } catch (e) {
-      debugPrint('Error initializing skills: $e');
-      // Error loading - seed with defaults
-      await _seedSkillsFromDatabase();
-      _isInitialized = true;
-    } finally {
-      _isInitializing = false;
-      notifyListeners();
+      // Nothing is written back here, so an unreadable save is not replaced.
+      debugPrint('Error loading skills: $e');
     }
+    // Progress is the child's; names, descriptions and order are ours, so
+    // saves from older versions pick up new wording and new skills.
+    for (final skill in SkillDatabase.getAllSkills()) {
+      _skills[skill.id] = saved[skill.id]?.copyWith(
+            name: skill.name,
+            description: skill.description,
+          ) ??
+          skill;
+    }
+    _isInitialized = true;
+    _isInitializing = false;
+    notifyListeners();
   }
 
-  /// Seed skills from the curriculum database
-  Future<void> _seedSkillsFromDatabase() async {
-    final allSkills = SkillDatabase.getAllSkills();
-    for (final skill in allSkills) {
-      _skills[skill.id] = skill;
-      await _storageService.saveSkill(skill);
-    }
-  }
-
-  /// Get skills for a specific zone
+  /// Skills for a zone, in curriculum order
   List<Skill> getZoneSkills(String zoneId) {
     final normalizedZoneId = normalizeZoneId(zoneId);
-    final zoneSkillIds = SkillDatabase.getZoneSkills(normalizedZoneId)
-        .map((skill) => skill.id)
-        .toSet();
-
-    if (zoneSkillIds.isEmpty) return [];
-
-    return _skills.values
-        .where((skill) => zoneSkillIds.contains(skill.id))
-        .toList();
+    return [
+      for (final skill in SkillDatabase.getZoneSkills(normalizedZoneId))
+        if (_skills[skill.id] case final mine?) mine,
+    ];
   }
 
   /// Get all skills for a strand
@@ -124,7 +102,7 @@ class SkillProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Get skills available for practice (not locked/mastered)
+  /// Get skills available for practice (not mastered)
   List<Skill> getAvailableSkills() {
     return ProgressionEngine.getAvailableSkills(_skills.values.toList());
   }
@@ -141,9 +119,10 @@ class SkillProvider extends ChangeNotifier {
 
     return SkillProgressionStats(
       totalSkills: allSkills.length,
-      locked: allSkills.where((s) => s.state == SkillState.locked).length,
-      introduced:
-          allSkills.where((s) => s.state == SkillState.introduced).length,
+      notStarted: allSkills.where((s) => s.attempts == 0).length,
+      introduced: allSkills
+          .where((s) => s.state == SkillState.introduced && s.attempts > 0)
+          .length,
       practising:
           allSkills.where((s) => s.state == SkillState.practising).length,
       mastered: allSkills.where((s) => s.state == SkillState.mastered).length,
@@ -173,28 +152,12 @@ class SkillProvider extends ChangeNotifier {
       ),
     );
   }
-
-  /// Reset all skills (for testing)
-  Future<void> resetAllSkills() async {
-    for (final skill in _skills.values) {
-      final reset = skill.copyWith(
-        state: SkillState.locked,
-        accuracy: 0.0,
-        attempts: 0,
-        hintsUsed: 0,
-        difficulty: 1,
-      );
-      _skills[skill.id] = reset;
-      await _storageService.saveSkill(reset);
-    }
-    notifyListeners();
-  }
 }
 
 /// Statistics about overall skill progression
 class SkillProgressionStats {
   final int totalSkills;
-  final int locked;
+  final int notStarted;
   final int introduced;
   final int practising;
   final int mastered;
@@ -202,20 +165,15 @@ class SkillProgressionStats {
 
   SkillProgressionStats({
     required this.totalSkills,
-    required this.locked,
+    required this.notStarted,
     required this.introduced,
     required this.practising,
     required this.mastered,
     required this.averageAccuracy,
   });
 
-  int get unlockedSkills => introduced + practising + mastered;
-
   double get masteryPercentage =>
       totalSkills > 0 ? (mastered / totalSkills) * 100 : 0.0;
-
-  double get progressPercentage =>
-      totalSkills > 0 ? (unlockedSkills / totalSkills) * 100 : 0.0;
 }
 
 /// Statistics for a specific zone

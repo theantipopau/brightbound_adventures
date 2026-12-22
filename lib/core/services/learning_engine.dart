@@ -126,11 +126,8 @@ class ProgressionEngine {
 
   /// Determines which skills should be available for practice
   static List<Skill> getAvailableSkills(List<Skill> allSkills) {
-    // Filter to locked, introduced, and practising skills
     return allSkills
-        .where((skill) =>
-            skill.state != SkillState.locked &&
-            skill.state != SkillState.mastered)
+        .where((skill) => skill.state != SkillState.mastered)
         .toList();
   }
 

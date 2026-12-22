@@ -254,3 +254,15 @@ ZoneGuardian? guardianForZone(String zoneId) {
   final key = zoneId.replaceAll('-', '_').toLowerCase();
   return zoneGuardians[key];
 }
+
+/// Which hero model stands in for each zone's guardian.
+const guardianModels = {
+  'word-woods': ('owl', 'glasses'),
+  'number-nebula': ('rabbit', 'star'),
+  'math-facts': ('quokka', 'headphones'),
+  'story-springs': ('turtle', 'explorer_hat'),
+  'science-explorers': ('platypus', 'glasses'),
+  'creative-corner': ('koala', 'bow'),
+  'puzzle-peaks': ('bear', 'explorer_hat'),
+  'adventure-arena': ('tiger', 'crown'),
+};

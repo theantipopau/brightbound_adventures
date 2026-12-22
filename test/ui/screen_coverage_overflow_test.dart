@@ -26,6 +26,7 @@ import 'package:brightbound_adventures/features/storytelling/widgets/story_resul
 import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
 import 'package:brightbound_adventures/ui/screens/mini_games_screen.dart';
 import 'package:brightbound_adventures/ui/screens/shop_screen.dart';
+import 'package:brightbound_adventures/ui/screens/zone_detail_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/zone_mastered_celebration.dart';
 
 class _SeededStorage extends LocalStorageService {
@@ -107,6 +108,7 @@ Future<void> _probe(
   Widget screen, {
   required Size size,
   double scale = 1.0,
+  void Function()? check,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -148,6 +150,7 @@ Future<void> _probe(
   collect('initial');
   await tester.pump(const Duration(seconds: 1));
   collect('after-async');
+  check?.call();
   expect(
     errors,
     isEmpty,
@@ -353,6 +356,17 @@ void main() {
         const ShopScreen(),
         size: size,
         scale: scale,
+      );
+    });
+
+    testWidgets('training place opens every skill, no overflow — $label',
+        (tester) async {
+      await _probe(
+        tester,
+        ZoneDetailScreen(zone: ZoneCatalog.zones.first),
+        size: size,
+        scale: scale,
+        check: () => expect(find.text('New'), findsNWidgets(14)),
       );
     });
 

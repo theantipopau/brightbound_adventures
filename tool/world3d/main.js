@@ -817,7 +817,7 @@ function talk(i) {
   const on = quest?.zone === z.id, left = on ? quest.letters.length : 0;
   open(`${z.guardian.name}, ${z.guardian.title}`, on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : z.guardian.says, [
     ...(on ? [['Keep looking', close, 'go']] : z.guardian.quests ? [['Start a quest', (b) => { b.disabled = true; send('quest', { zone: z.id }); }, 'go']] : []),
-    [`Go into ${z.name}`, () => enter(i), on || z.guardian.quests ? '' : 'go'],
+    ['Practise any skill', () => enter(i), on || z.guardian.quests ? '' : 'go'],
     ...(on ? [] : [['Keep exploring', close]]),
   ]);
 }
@@ -1090,7 +1090,7 @@ function step(dt) {
     here = i;
     const zone = cfg.zones[i];
     const n = npcs.find((v) => v !== pal && v.zone === i && Math.hypot(pos.x - v.at.x, pos.z - v.at.z) < v.range);
-    if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: `Go into ${zone.name}`, run: () => enter(i) };
+    if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: 'Practise any skill', run: () => enter(i) };
     else if (n) action = n;
     else if (!action && zone.gem && Math.hypot(pos.x - zone.gem.position.x, pos.z - zone.gem.position.z) < 2.9) action = { text: 'Look at the crystal', run: () => lookAtCrystal(i) };
     else if (pal && !action && Math.hypot(vel.x, vel.z) < .5) action = pal;
