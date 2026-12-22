@@ -3,9 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FRIENDS } from './friends.js';
-import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, friendsOf, guardianOf, padOf, pathOn } from './layout.js';
+import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
 import { Quest, tiles } from './quest.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
+import { chest, crystal, muddlet, props } from './things.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (type, data = {}) => parent.postMessage({ bb: type, ...data }, location.origin);
@@ -78,14 +79,8 @@ const add = (geo, mat, x, y, z, to = scene) => {
 
 const SHADOW = new THREE.Color(0x4a2a8a); // bosses, until they are friends
 
-/**
- * Fuses a character's 20-odd pieces into one skinned mesh, so it costs one
- * draw call. The old nodes stay, hidden, as its bones.
- */
-function fuse(body, moving) {
-  body.updateMatrixWorld(true);
-  const bones = [body, ...moving], meshes = [];
-  body.traverse((o) => { if (o.isMesh) meshes.push(o); });
+/** Many coloured pieces as one shape, each point tied to the bone that moves it. */
+function melt(meshes, bones) {
   const total = (name) => meshes.reduce((n, m) => n + (name ? m.geometry.attributes[name] : m.geometry.index).count, 0);
   const n = total('position'), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
   const joint = new Uint8Array(n * 4), weight = new Uint8Array(n * 4), index = new Uint32Array(total());
@@ -107,8 +102,20 @@ function fuse(body, moving) {
   }
   const g = new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(index, 1));
   const set = (name, array, size, norm) => g.setAttribute(name, new THREE.BufferAttribute(array, size, norm));
-  set('position', pos, 3); set('normal', nor, 3); set('color', col, 3); set('skinIndex', joint, 4); set('skinWeight', weight, 4, true);
-  const mesh = new THREE.SkinnedMesh(g, FUR);
+  set('position', pos, 3); set('normal', nor, 3); set('color', col, 3);
+  if (bones.length > 1) { set('skinIndex', joint, 4); set('skinWeight', weight, 4, true); }
+  return g;
+}
+
+/**
+ * Fuses a character's 20-odd pieces into one skinned mesh, so it costs one
+ * draw call. The old nodes stay, hidden, as its bones.
+ */
+function fuse(body, moving) {
+  body.updateMatrixWorld(true);
+  const bones = [body, ...moving], meshes = [];
+  body.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const mesh = new THREE.SkinnedMesh(melt(meshes, bones), FUR);
   mesh.bind(new THREE.Skeleton(bones), new THREE.Matrix4());
   mesh.computeBoundingSphere();
   mesh.boundingSphere.radius *= 1.3; // room for raised arms
@@ -223,15 +230,15 @@ function sky(id) {
   const m = new THREE.Matrix4();
   for (let i = 0; i < n; i++) {
     const cluster = Math.floor(i / 5), rx = Math.sin(cluster * 12.99) * .5 + .5;
-    if (night) m.makeScale(.18, .18, .18).setPosition(Math.random() * 230 - 20, Math.random() * 60 - 30, -30 - Math.random() * 40);
+    if (night) m.makeScale(.18, .18, .18).setPosition(Math.random() * 310 - 20, Math.random() * 60 - 30, -30 - Math.random() * 40);
     else m.makeScale(3.4 - (i % 5) * .35, 2 - (i % 5) * .18, 2.2).setPosition(
-      cluster * 14 - 10 + ((i % 5) - 2) * 2.4, (cluster % 2 ? -13 : 9) + (i % 3) * .7 + rx * 4, -34 - rx * 14);
+      cluster * 20 - 12 + ((i % 5) - 2) * 2.4, (cluster % 2 ? -13 : 9) + (i % 3) * .7 + rx * 4, -42 - rx * 14);
     puff.setMatrixAt(i, m);
   }
   scene.add(puff);
   if (id === 'bg_rainbow') TRAILS.effect_rainbow.forEach((c, i) => {
     const arc = new THREE.Mesh(new THREE.TorusGeometry(46 - i * 2.1, 1.05, 8, 60, Math.PI), new THREE.MeshBasicMaterial({ color: c, fog: false }));
-    arc.position.set(80, -16, -60);
+    arc.position.set(130, -16, -60);
     scene.add(arc);
   });
   if (!night) scene.add(sea(top, low));
@@ -307,25 +314,33 @@ function bridge(i) {
 
 async function buildIsland(i) {
   const z = cfg.zones[i], c = centre(i);
-  const g = shade((await model(z.id)).clone(true));
-  g.rotation.y = -Math.PI / 4;
-  g.scale.setScalar(S);
-  g.position.copy(c).setY(-.11 * S);
-  scene.add(g);
-  lands.push(g);
+  const g = (await model(z.id)).clone(true);
   if (!z.unlocked) g.traverse((m) => {
     if (!m.isMesh) return;
     m.material = m.material.clone();
     const h = m.material.color.getHSL({}, THREE.SRGBColorSpace);
     m.material.color.setHSL(h.h, h.s * .4, h.l * .85 + .06, THREE.SRGBColorSpace);
   });
+  // Plain clay parts become one draw call; glass, gold and lights stay apart.
+  g.updateMatrixWorld(true);
+  const plain = [];
+  g.traverse((m) => { if (m.isMesh && !m.material.transparent && !m.material.metalness && !m.material.emissive.getHex()) plain.push(m); });
+  const land = new THREE.Mesh(melt(plain, [g]), FUR);
+  plain.forEach((m) => m.removeFromParent());
+  g.add(land);
+  shade(g);
+  g.rotation.y = -Math.PI / 4;
+  g.scale.setScalar(S);
+  g.position.set(c.x, -.11 * S, c.z - S); // the landmark stands towards the back
+  scene.add(g);
+  lands.push(g);
   if (z.id === 'story-springs') {
-    const fall = waterfall();
-    fall.position.set(c.x + 1.2, 0, c.z + RADIUS);
+    const fall = waterfall(RADIUS - 2);
+    fall.position.set(c.x, 0, c.z + RADIUS);
     scene.add(fall);
   }
   const l = label(z.name, '#fff', z.color, 9);
-  l.position.set(c.x, 14.6, c.z);
+  l.position.set(c.x, 14.6, c.z - S);
   scene.add(l);
   z.parts = [g, l];
   if (!z.unlocked) return;
@@ -335,10 +350,71 @@ async function buildIsland(i) {
   const light = beam(0xffe27a);
   light.position.copy(pad.position);
   scene.add(light);
-  for (let k = 0; k < 5; k++) {
-    const a = Math.PI * (.12 + k * .19);
-    if (Math.abs(Math.cos(a)) > .25) coin(c.x + Math.cos(a) * 5.7, 1.2, c.z + Math.sin(a) * 5.7);
+  for (let k = 0; k < 16; k++) {
+    const a = k * Math.PI / 8 + .2, x = Math.cos(a) * 9.6, y = Math.sin(a) * 9.6;
+    if (free(z.id, x, y)) coin(c.x + x, 1.2, c.z + y);
   }
+  addFinds(i);
+}
+
+// ---- things to find --------------------------------------------------------
+
+const finds = []; // muddlets to help and chests to open
+function addFinds(i) {
+  const z = cfg.zones[i], c = centre(i), place = (m, [x, y]) => { m.position.set(c.x + x, 0, c.z + y); scene.add(m); return m; };
+  z.gem = place(crystal(z.color, z.crystal ?? 0), crystalOf(z.id));
+  muddletsOf(z.id).forEach((home, k) => {
+    const id = `muddlet-${i}-${k}`, done = cfg.done.includes(id);
+    finds.push({
+      id, zone: i, done, home, wait: k, m: place(muddlet(k, done), home), walks: true,
+      text: 'Help the muddlet', title: 'This muddlet is all mixed up', won: 'The muddlet is happy again!',
+      win() {
+        scene.remove(this.m);
+        this.m = place(muddlet(k, true), [this.m.position.x - c.x, this.m.position.z - c.z]);
+        this.cheer = 2;
+      },
+    });
+  });
+  const id = `chest-${i}`, done = cfg.done.includes(id), m = place(chest(done), chestOf(z.id));
+  finds.push({
+    id, zone: i, done, m, text: 'Open the chest', title: 'The chest has a question lock', won: 'Click! +2 stars to spend', pays: 2,
+    win() { this.opening = true; burst(m.position.x, 1.4, m.position.z, [0xffd23f, 0xfff3b0], 50, 10); },
+  });
+}
+/** Muddlets potter about near home, and stop to look at the hero. */
+function stepFinds(dt, t) {
+  for (const f of finds) {
+    f.m.visible = Math.abs(f.m.position.x - pos.x) < 60;
+    if (f.opening && f.m.lid.rotation.x > -1.9) f.m.lid.rotation.x -= dt * 5;
+    const p = f.m.position;
+    if (!f.walks || Math.abs(p.x - pos.x) > 34) continue;
+    const c = centre(f.zone), near = Math.hypot(pos.x - p.x, pos.z - p.z);
+    f.cheer = Math.max(0, (f.cheer ?? 0) - dt);
+    let want = null, hop = 0;
+    if (near < 4.5 && !f.done || f.cheer) {
+      want = Math.atan2(pos.x - p.x, pos.z - p.z);
+      hop = f.cheer ? Math.abs(Math.sin(t * 9)) * .9 : 0;
+      f.to = null;
+    } else if (f.to) {
+      const dx = f.to[0] - p.x, dz = f.to[1] - p.z, d = Math.hypot(dx, dz), go = dt * (f.done ? 2.4 : 1.4);
+      const x = p.x + dx / d * go, z = p.z + dz / d * go;
+      if (d < .2 || !free(cfg.zones[f.zone].id, x - c.x, z - c.z, .7)) { f.to = null; f.wait = 1 + Math.random() * 2; } else { p.x = x; p.z = z; }
+      want = Math.atan2(dx, dz);
+      hop = Math.abs(Math.sin(t * 7 + f.zone)) * (f.done ? .5 : .28);
+    } else if ((f.wait -= dt) < 0 && !cfg.reduceMotion) {
+      const a = Math.random() * 6.3, r = 1 + Math.random() * 3;
+      f.to = [c.x + f.home[0] + Math.cos(a) * r, c.z + f.home[1] + Math.sin(a) * r];
+    }
+    p.y = cfg.reduceMotion ? 0 : hop;
+    if (want !== null) { const turn = want - f.m.rotation.y; f.m.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 8)); }
+    f.m.scale.y = 1 + (cfg.reduceMotion ? 0 : Math.sin(t * 4 + f.home[0]) * .04);
+  }
+}
+function lookAtCrystal(i) {
+  const z = cfg.zones[i], n = z.crystal ?? 0, who = z.guardian?.name;
+  open(`The ${z.name} crystal`, n >= 3 ? 'All three shards are shining. You did that!'
+    : z.guardian?.quests ? `${n} of 3 shards are lit. Finish a quest for ${who} to light the next one.`
+      : 'This crystal sleeps for now.', [['Keep exploring', close, 'go']]);
 }
 
 async function addNpc(i, who, [x, z], { text, run, range, boss, ...look }) {
@@ -438,11 +514,22 @@ function walkPal(dt) {
   pal.speed = speed;
 }
 
-let progress = null, prize = null;
+let progress = null, prize = null, shine = null;
 /** What Flutter sent while a panel was open waits its turn. */
 function next() {
   if (!drawing || panelOpen()) return;
   if (prize) { const p = prize; prize = null; reward(p); return; }
+  if (shine) {
+    const { z, n } = shine, at = z.gem.position;
+    shine = null;
+    z.gem.light(z.crystal = n);
+    if (!cfg.reduceMotion) { gaze.copy(at); gazing = 2.4; }
+    burst(at.x, 2.6, at.z, [z.color, 0xffffff, 0xffd23f], 60, 11);
+    sfx('unlock');
+    banner(n >= 3 ? 'The crystal is whole!' : 'A crystal shard lights up!', `${n} of 3 in ${z.name}`, z.color, 3200);
+    setTimeout(next, 3000);
+    return;
+  }
   const p = progress;
   progress = null;
   if (!p) return;
@@ -571,6 +658,7 @@ function tap(px, py) {
   const use = [
     ...npcs.map((n) => [n.at, 1.5, () => goTo(n.at.x, n.at.z + 1.3, () => { facing = Math.PI; n.run(); })]),
     ...(quest?.letters ?? []).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => ask(b))]),
+    ...finds.filter((f) => !f.done).map((f) => [f.m.position, .8, () => goTo(f.m.position.x, f.m.position.z + 1, () => ask(f))]),
     ...blocks.filter((b) => !b.done).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => { wantJump = .2; })]),
     ...cfg.zones.flatMap((z, i) => (z.pad ? [[z.pad, .4, () => goTo(z.pad.x, z.pad.z, () => enter(i))]] : [])),
     [pos, 1.3, () => { hero.cheer = 1.2; wantJump = .12; sfx('popup'); }],
@@ -586,7 +674,7 @@ function tap(px, py) {
   ray.setFromCamera(tmpV.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, 0), camera);
   const hit = ray.intersectObjects(lands, true)[0];
   if (hit && hit.point.y > .8) { // poke the scenery: it sheds a few sparkles
-    const c = hit.object.material.color?.getHex() ?? 0xffffff;
+    const c = cfg.zones[nearest(hit.point.x, hit.point.z)].color;
     burst(hit.point.x, hit.point.y, hit.point.z, [c, 0xffffff, c], 14, 6);
     sfx('click');
   }
@@ -693,6 +781,7 @@ function reward(d) {
     open('Your reward got stuck', 'Your answers are safe. Try again.', [['Try again', (b) => { b.disabled = true; $('panel').classList.remove('on'); send('claim'); }, 'go']], false);
     return;
   }
+  if (d.crystal > (cfg.zones[i].crystal ?? 0)) shine = { z: cfg.zones[i], n: d.crystal };
   const word = quest?.word ?? '';
   quest?.end();
   quest = null;
@@ -732,7 +821,7 @@ function question(q) {
   let tries = 0, helped = false;
   const hint = () => { $('phint').textContent = `Hint: ${q.hint}`; $('tip').hidden = true; };
   const last = b.letter && quest.letters.length === 1;
-  open(b.letter ? `Letter ${quest.found.length + 1} of ${quest.word.length}` : 'Question block', q.question, q.options.map((o, i) => [o, (el) => {
+  open(b.letter ? `Letter ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Question block', q.question, q.options.map((o, i) => [o, (el) => {
     if (el.disabled) return;
     if (!tries) send('answered', { block: b.id, right: i === q.correct, hint: helped });
     if (i !== q.correct) {
@@ -748,10 +837,12 @@ function question(q) {
     if (pal) pal.a.cheer = 1.6;
     sfx('correct');
     const at = b.m.position;
-    burst(at.x, b.letter ? 1.8 : 4.6, at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 40, 9);
-    if (b.letter) quest.take(b); else { spend(b); $('purse').textContent = ++cfg.purse; }
+    burst(at.x, b.letter ? 1.8 : b.win ? 1.2 : 4.6, at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 40, 9);
+    if (b.letter) quest.take(b);
+    else if (b.win) { b.done = true; b.win(); $('purse').textContent = cfg.purse += b.pays ?? 0; }
+    else { spend(b); $('purse').textContent = ++cfg.purse; }
     send('solved', { block: b.id });
-    open(b.letter ? `You found the ${b.letter}!` : 'You got it! +1 star to spend', q.explanation || `The answer is ${o}.`, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
+    open(b.letter ? `You found the ${b.letter}!` : b.won ?? 'You got it! +1 star to spend', q.explanation || `The answer is ${o}.`, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
   }]), false);
   $('tip').hidden = !q.hint;
   $('tip').onclick = () => { if (!tries) helped = true; hint(); };
@@ -783,8 +874,8 @@ function confine(p, from) {
   if (!ok) { if (best && bestD < 3) { p.x = best[0]; p.z = best[1]; } else p.copy(from); }
   islands.forEach((c, i) => {
     if (Math.abs(p.x - c.x) > RADIUS) return;
-    for (const [f, s, r] of SOLID[cfg.zones[i].id] ?? []) {
-      const dx = p.x - c.x - s * S, dz = p.z - c.z - f * S, d = Math.hypot(dx, dz) || .01, R = r * S + BODY;
+    for (const [x, z, r] of SOLID[cfg.zones[i].id] ?? []) {
+      const dx = p.x - c.x - x, dz = p.z - c.z - z, d = Math.hypot(dx, dz) || .01, R = r + BODY;
       if (d < R) { p.x += dx / d * (R - d); p.z += dz / d * (R - d); }
     }
   });
@@ -839,6 +930,7 @@ function step(dt) {
     if (near < 1.5 && vel.y > 0 && pos.y + 2.5 > 4.25) { vel.y = 0; ask(b); }
     else if (near < 2.6) action = { text: 'Open the ? block', run: () => ask(b) };
   }
+  for (const f of finds) if (!f.done && Math.hypot(f.m.position.x - pos.x, f.m.position.z - pos.z) < 2.1) action = { text: f.text, run: () => ask(f) };
   for (const b of quest?.letters ?? []) {
     if (Math.hypot(b.m.position.x - pos.x, b.m.position.z - pos.z) < 1.25 && pos.y < 2) { halt(); ask(b); break; }
   }
@@ -850,6 +942,7 @@ function step(dt) {
     const n = npcs.find((v) => v !== pal && v.zone === i && Math.hypot(pos.x - v.at.x, pos.z - v.at.z) < v.range);
     if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: `Go into ${zone.name}`, run: () => enter(i) };
     else if (n) action = n;
+    else if (!action && zone.gem && Math.hypot(pos.x - zone.gem.position.x, pos.z - zone.gem.position.z) < 2.9) action = { text: 'Look at the crystal', run: () => lookAtCrystal(i) };
     else if (pal && !action && Math.hypot(vel.x, vel.z) < .5) action = pal;
   });
 
@@ -900,6 +993,7 @@ function frame(now) {
   hero.root.position.copy(pos);
   hero.root.rotation.y = facing;
   hero.animate(dt, paused ? 0 : Math.hypot(vel.x, vel.z), !ground);
+  for (const n of npcs) n.a.root.visible = Math.abs(n.at.x - pos.x) < 60;
   for (const n of npcs) if (n.name) n.l.visible = Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
   for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
@@ -913,7 +1007,7 @@ function frame(now) {
   ring.visible = ringLife > 0;
   ring.material.opacity = Math.min(1, ringLife * 2);
   ring.scale.setScalar(1 + Math.sin(t * 8) * .1);
-  if (!paused) { gazing -= dt; walkPal(dt); }
+  if (!paused) { gazing -= dt; walkPal(dt); stepFinds(dt, t); }
   quest?.animate(dt, t, yaw, pos, cfg.reduceMotion);
   stepBits(dt);
   hud();
@@ -963,13 +1057,19 @@ async function start(data) {
   sky(cfg.sky);
   await Promise.all([tick(Actor.make(cfg.hero, { skin: cfg.skin, outfit: cfg.outfit, accessory: cfg.accessory }).then((a) => { hero = a; })), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
   for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
-  scene.add(plants(cfg.zones));
+  scene.add(plants(cfg.zones), props(cfg.zones));
   alive = life(scene, cfg.zones.length);
   alive(0);
   scene.add(hero.root);
+  // Behind a tree, the hero still shows as a plain shape.
+  const body = hero.root.children.find((o) => o.isSkinnedMesh);
+  const ghost = new THREE.SkinnedMesh(body.geometry, new THREE.MeshBasicMaterial({ color: 0x6f5fb8, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false }));
+  ghost.bind(body.skeleton, body.bindMatrix);
+  ghost.renderOrder = 1; body.renderOrder = 2;
+  hero.root.add(ghost);
   trail = TRAILS[cfg.trail] ?? null;
   const at = Math.max(0, cfg.zones.findIndex((z) => z.id === (cfg.at || first) && z.unlocked));
-  pos.set(centre(at).x + 1.3, 0, centre(at).z + 6.1);
+  pos.set(centre(at).x + 1.3, 0, centre(at).z + 5);
   resize();
   follow(1);
   await renderer.compileAsync(scene, camera);
@@ -1010,4 +1110,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { chat, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { scene, chat, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, coinCount, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

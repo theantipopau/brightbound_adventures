@@ -1,19 +1,22 @@
 // Where things stand on each island. Run `npm test` after changing it.
-export const S = 3; // island scale: Blender radius 2.4 becomes 7.2
-export const RADIUS = 2.2 * S; // edge of the walkable top
+export const S = 3; // Blender units to world units
+const GROW = 1.7, BACK = 1; // as in tool/blender/islands.py: wide land, landmark towards the back
+export const RADIUS = 2.4 * GROW * S - .6; // edge of the walkable top
 export const DOOR = RADIUS - .15; // where paths step between island and bridge
 export const BODY = .45; // hero's collision radius
 
-export const centreOf = (i) => [i * 25, 0, i % 2 ? -8 : 0];
-/** [x, z] from the island's centre; the arena's gate tower is in the way. */
-export const guardianOf = (id) => (id === 'adventure-arena' ? [-2.3, 5.6] : [-3.1, 5.1]);
-/** Where the boss waits, on the other side of the step. */
-export const bossOf = (id) => ({ 'word-woods': [5.5, 2.6], 'number-nebula': [5.1, 3.3], 'math-facts': [4.7, 4.5], 'adventure-arena': [2.3, 5.6] })[id] ?? [4.4, 4.2];
+export const centreOf = (i) => [i * 37, 0, i % 2 ? -12 : 0];
+/** [x, z] from the island's centre. */
+export const guardianOf = () => [-4.4, 3.6];
+/** Where the boss waits, on the other side. */
+export const bossOf = () => [7, 3.8];
 /** The golden step that opens a zone, beside the pool in Story Springs. */
-export const padOf = (id) => (id === 'story-springs' ? [-5.2, 2.6] : [0, 5.3]);
+export const padOf = (id) => (id === 'story-springs' ? [-6, 0] : [0, 3]);
+/** The crystal that finished quests light up. */
+export const crystalOf = () => [-7.6, 4.6];
 
 // Solid scenery as [front, side, radius] in Blender island units (see islands.py).
-export const SOLID = {
+const LANDMARK = {
   'word-woods': [[0, 0, 1.05], [1.15, 1.2, .42], [1.2, -1.15, .22]],
   'number-nebula': [[-.4, .55, 1.0], [.35, -1.2, .5], [1.45, 1.03, .5]],
   'math-facts': [[-.45, -1.1, .4], [-.45, -.4, .4], [-.45, .4, .4], [-.45, 1.1, .4], [1.0, -1.15, .34], [1.35, -.35, .34], [1.05, .6, .34], [.95, 1.35, .34]],
@@ -26,9 +29,44 @@ export const SOLID = {
       .map((a) => [Math.cos(a) * 1.75, Math.sin(a) * 1.75, .17])],
 };
 
+const IDS = Object.keys(LANDMARK);
+const gapTo = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+/** Where the bridges on either side land. */
+export function doorsOf(id) {
+  const i = IDS.indexOf(id), [cx, , cz] = centreOf(i);
+  return [i - 1, i + 1].filter((j) => IDS[j]).map((j) => {
+    const [x, , z] = centreOf(j), d = Math.hypot(x - cx, z - cz);
+    return [(x - cx) / d * DOOR, (z - cz) / d * DOOR];
+  });
+}
+
+/** Scenery round the edge: tall behind, low in front, never on a path. */
+function placeProps(id) {
+  const busy = [guardianOf(id), bossOf(id), padOf(id), crystalOf(id)], doors = doorsOf(id), out = [];
+  for (let k = 0; k < 90 && out.length < 15; k++) {
+    const a = k * 2.39996, d = 7.6 + (k * 5 % 8) * .4, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const low = z > -1, p = [x, z];
+    if (z > -1 && (z < 6 || out.filter((q) => q.low).length > 4)) continue;
+    if (doors.some((q) => gapTo(p, q) < 4 || gapTo(p, [q[0] * .7, q[1] * .7]) < 3) || busy.some((q) => gapTo(p, q) < 2.6)) continue;
+    if (id === 'story-springs' && z > 0 && Math.abs(x) < 3) continue; // the river
+    if (out.some((q) => gapTo(p, [q.x, q.z]) < 3) || LANDMARK[id].some(([f, s, r]) => gapTo(p, [s * S, (f - BACK) * S]) < r * S + 2)) continue;
+    out.push({ x, z, low });
+  }
+  return out;
+}
+const PROPS = Object.fromEntries(IDS.map((id) => [id, placeProps(id)]));
+export const propsOf = (id) => PROPS[id];
+
+/** Everything solid, as [x, z, radius] from the island's centre. */
+export const SOLID = Object.fromEntries(IDS.map((id) => [id, [
+  ...LANDMARK[id].map(([f, s, r]) => [s * S, (f - BACK) * S, r * S]),
+  ...PROPS[id].map(({ x, z, low }) => [x, z, low ? .75 : .6]),
+  [...crystalOf(id), 1.4],
+]]));
+
 /** Can the hero stand at [x, z] from the island's centre? */
 export const free = (id, x, z, gap = BODY) => Math.hypot(x, z) <= RADIUS &&
-  SOLID[id].every(([f, s, r]) => Math.hypot(x - s * S, z - f * S) >= r * S + gap);
+  SOLID[id].every(([sx, sz, r]) => Math.hypot(x - sx, z - sz) >= r + gap);
 
 const CELL = .3, NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 /**
@@ -66,27 +104,39 @@ export function pathOn(id, from, to) {
   return out;
 }
 
-/** [count] spots that are spread out, reachable and clear of scenery. */
-function spread(id, count, busy) {
-  const spots = [];
-  const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-  for (let x = -6; x <= 6; x += .4) for (let z = -6; z <= 6; z += .4) {
-    if (Math.hypot(x, z) < RADIUS - .6 && free(id, x, z, .6) && busy.every((b) => apart(b, [x, z]) > 1.5)) {
-      const end = pathOn(id, guardianOf(id), [x, z]).at(-1);
-      if (end && apart(end, [x, z]) < .01) spots.push([x, z]);
-    }
+/** Open spots that can be walked to, about one a step apart. */
+const OPEN = {};
+function openSpots(id) {
+  if (OPEN[id]) return OPEN[id];
+  const at = (c) => c * CELL, first = guardianOf(id).map((v) => Math.round(v / CELL));
+  const seen = new Set([first.join()]), queue = [first];
+  for (const c of queue) for (const [dx, dz] of NEXT) {
+    const n = [c[0] + dx, c[1] + dz], k = n.join();
+    if (!seen.has(k) && free(id, at(n[0]), at(n[1]))) { seen.add(k); queue.push(n); }
   }
-  const out = [];
+  return (OPEN[id] = queue.filter(([a, b]) => a % 2 === 0 && b % 2 === 0).map((c) => c.map(at))
+    .filter(([x, z]) => Math.hypot(x, z) < RADIUS - .8 && free(id, x, z, .7)));
+}
+/** [count] spots as far from each other and from [busy] as they can be. */
+function spread(id, count, busy) {
+  // Never straight behind the landmark, where nobody can see them.
+  const out = [], spots = openSpots(id).filter((p) => (p[1] > -4 || Math.abs(p[0]) > 5) && busy.every((b) => gapTo(b, p) > 1.8));
   while (out.length < count && spots.length) {
-    const room = (p) => Math.min(...busy.map((q) => apart(p, q)), ...out.map((q) => apart(p, q)));
+    const room = (p) => Math.min(...[...busy, ...out].map((q) => gapTo(p, q)));
     out.push(spots.reduce((a, b) => (room(b) > room(a) ? b : a)));
   }
   return out;
 }
-const taken = (id) => [guardianOf(id), bossOf(id), padOf(id), [DOOR, 0], [-DOOR, 0]];
+const taken = (id) => [guardianOf(id), bossOf(id), padOf(id), crystalOf(id), chestOf(id), ...doorsOf(id)];
+/** The treasure chest waits in a back corner, where it shows past the landmark. */
+export const chestOf = (id) => openSpots(id).filter((p) => Math.abs(p[0]) > 6 && doorsOf(id).every((d) => gapTo(d, p) > 4))
+  .reduce((a, b) => (b[1] < a[1] ? b : a));
+const once = (make) => { const kept = {}; return (id, n) => (kept[`${id} ${n}`] ??= make(id, n)); };
 /** Where a quest's five lost letters hide. */
-export const lettersOf = (id) => spread(id, 5, taken(id));
+export const lettersOf = once((id) => spread(id, 5, taken(id)));
 /** Where the island's friends stand, clear of the letters. */
-export const friendsOf = (id, count) => (id === 'word-woods'
-  ? [[3.1, 5.4], [-5.6, 2.8], [5.2, -2.9]] // the first island: seen at once, not behind the tree
-  : spread(id, count, [...taken(id), ...lettersOf(id)]));
+export const friendsOf = once((id, count) => (id === 'word-woods'
+  ? [[3.6, 4.4], [-8.4, .6], [8.2, .4]] // the first island: seen at once, not behind the tree
+  : spread(id, count, [...taken(id), ...lettersOf(id)])));
+/** Where muddlets live. They wander, so they only need room to start. */
+export const muddletsOf = once((id) => spread(id, 3, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2)]));

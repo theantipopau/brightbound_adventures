@@ -1,19 +1,18 @@
 // Walks every island: bridges, golden step, guardian and boss must all connect.
 import assert from 'node:assert';
 import { FRIENDS } from './friends.js';
-import { DOOR, SOLID, bossOf, centreOf, free, friendsOf, guardianOf, lettersOf, padOf, pathOn } from './layout.js';
+import { SOLID, bossOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf } from './layout.js';
 
 const ids = Object.keys(SOLID);
 assert.equal(ids.length, 8);
 ids.forEach((id, i) => {
-  const [cx, , cz] = centreOf(i);
-  const door = (j) => {
-    const [x, , z] = centreOf(j), d = Math.hypot(x - cx, z - cz);
-    return [(x - cx) / d * DOOR, (z - cz) / d * DOOR];
-  };
-  const goals = { pad: padOf(id), guardian: guardianOf(id), boss: bossOf(id) };
-  if (i > 0) goals.back = door(i - 1);
-  if (i < ids.length - 1) goals.next = door(i + 1);
+  const goals = { pad: padOf(id), guardian: guardianOf(id), boss: bossOf(id), chest: chestOf(id) };
+  const doors = doorsOf(id);
+  assert.equal(doors.length, i && i < ids.length - 1 ? 2 : 1);
+  doors.forEach((p, k) => { goals[`bridge ${k}`] = p; });
+  assert(propsOf(id).length > 7, `${id}: looks bare`);
+  muddletsOf(id).forEach((p, k) => { goals[`muddlet ${k}`] = p; });
+  assert(goals['muddlet 2'], `${id}: no room for muddlets`);
   const letters = lettersOf(id);
   assert.equal(letters.length, 5, `${id}: no room for five letters`);
   letters.forEach((p, k) => {

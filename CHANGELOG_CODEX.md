@@ -2,6 +2,20 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Bigger islands with more to do
+
+**What landed:**
+
+- **Bigger islands** - the land is 1.7 times wider, with the landmark at the back and open ground in front. Trees, ringed planets, block towers, mushrooms, crayons, pines and flags ring the edges, and a river crosses Story Springs.
+- **Crystals** - every island has a sleeping crystal. Each finished quest lights one of its three shards while the camera watches. Progress is saved.
+- **Muddlets** - three small mixed-up creatures wander each island and stop to look at the hero. A right answer cheers one up for the day. They pay XP.
+- **Treasure chests** - one in the back corner of each island, with a question lock. Two stars to spend, once a day.
+- **Behind things** - when a tree or tower hides the hero, their shape shows through it.
+- **Speed** - the plain parts of each island are fused into one shape. At eight places checked, a frame takes 86 to 125 draw calls and 208,000 to 272,000 triangles. The triangle target of 150,000 is not met yet.
+- README and website pictures show the new islands.
+
+**Tests:** 313 pass, format and analysis are clean, and the release web build succeeds. `node tool/world3d/check.mjs` proves that every letter, friend, muddlet, chest and bridge can be walked to. Frame rate on a real tablet is not measured yet.
+
 ## 2026-12-22 - New logo, new icon and a new website
 
 **What landed:**

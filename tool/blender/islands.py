@@ -19,10 +19,16 @@ WHITE, STONE, GLOW = (.90, .90, .92), (.55, .50, .44), (1, .62, .18)
 TEAL, ORANGE, GREEN, PINK = (.03, .42, .40), (.95, .30, .03), (.18, .50, .10), (.90, .22, .42)
 
 
+# The 3D world has room to explore, so its land is wider than the picture's
+# and the landmark stands towards the back. Keep in step with GROW and BACK in
+# tool/world3d/layout.js.
+GROW, BACK = (1.7, 1.0) if os.environ.get("GLB") else (1.0, 0.0)
+
+
 def base(top, soil=EARTH, rock=ROCK):
-    blob(mat(soil), 2.35, (0, 0, -.95), .40)
-    blob(mat(rock), 1.5, (.1, 0, -1.55), .75, .2)
-    cone(mat(top), 2.45, 2.4, .42, (0, 0, -.1), bevel=.18, v=64)
+    blob(mat(soil), 2.35 * GROW, at(BACK, 0, -.95), .40 / GROW ** .5)
+    blob(mat(rock), 1.5 * GROW, at(BACK, .1, -1.55), .75 / GROW ** .5, .2)
+    cone(mat(top), 2.4 * GROW + .05, 2.4 * GROW, .42, at(BACK, 0, -.1), bevel=.18, v=96)
 
 
 def steps(n=3):

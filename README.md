@@ -34,7 +34,7 @@ Children create a companion, walk around a 3D world of floating islands, practis
 
 On the web, the map is a real-time 3D world. Children tap anywhere to walk there, over as many bridges as it takes, drag to look around, and pinch to zoom. A stick, a jump button and the keyboard work too. There are eight floating islands with coins to collect, guardians to talk to, "?" blocks that ask a question, and a boss to win over on each one. Eleven animal friends live on the islands too. They tell jokes, high five, and will walk along with the hero if asked.
 
-Guardians give quests. Five lost letters hide around the island, each with a question. Bring them all back to spell the guardian's word and earn XP and stars. New islands and bridges open in front of the child. Stepping on the golden circle opens the zone page, with every skill. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
+Guardians give quests. Five lost letters hide around the island, each with a question. Bring them all back to spell the guardian's word and earn XP and stars. Each finished quest lights a shard of the island's crystal; three make it whole. Mixed-up muddlets wander about waiting for help, and every island has a treasure chest with a question lock. New islands and bridges open in front of the child. Stepping on the golden circle opens the zone page, with every skill. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
 
 <div align="center">
   <img src="docs/images/world3d.webp" alt="Word Woods, a floating island with a giant tree, joined by a bridge to Number Nebula" width="560" />

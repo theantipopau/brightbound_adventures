@@ -1,7 +1,7 @@
 // Decoration only: sea, plants, butterflies, balloons and light. Nothing here
 // affects where the hero can go. Repeated things are instanced (one draw each).
 import * as THREE from 'three';
-import { RADIUS, S, bossOf, centreOf, free, guardianOf, padOf } from './layout.js';
+import { RADIUS, bossOf, centreOf, doorsOf, free, guardianOf, padOf } from './layout.js';
 
 /** Seconds, shared by every moving shader. */
 export const clock = { value: 0 };
@@ -18,7 +18,7 @@ const paint = (vertexShader, fragmentShader, extra) => new THREE.ShaderMaterial(
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), V = new THREE.Vector3(), E = new THREE.Euler();
 
 export function sea(top, low) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(620, 420), paint(
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(800, 460), paint(
     'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
     `varying vec3 w; uniform vec3 top, low; uniform float t;
     void main(){
@@ -31,7 +31,7 @@ export function sea(top, low) {
       #include <colorspace_fragment>
     }`, { uniforms: { top: { value: top }, low: { value: low }, t: clock } }));
   m.rotation.x = -Math.PI / 2;
-  m.position.set(87, -15, 0);
+  m.position.set(130, -15, 0);
   return m;
 }
 
@@ -39,12 +39,13 @@ export function sea(top, low) {
 export function plants(zones) {
   const tufts = [], flowers = [];
   zones.forEach((z, i) => {
-    const [cx, , cz] = centreOf(i), keep = [padOf(z.id), guardianOf(z.id), bossOf(z.id)];
+    const [cx, , cz] = centreOf(i), doors = doorsOf(z.id);
+    const keep = [padOf(z.id), guardianOf(z.id), bossOf(z.id), ...doors, ...doors.map((d) => d.map((v) => v * .85))];
     const [leaf, bloom] = PLANTS[z.id] ?? PLANTS['word-woods'];
-    for (let k = 0; k < 170; k++) {
-      const a = k * 2.39996, r = RADIUS * Math.sqrt((k + .5) / 170) * 1.02;
+    for (let k = 0; k < 420; k++) {
+      const a = k * 2.39996, r = RADIUS * Math.sqrt((k + .5) / 420) * 1.02;
       const x = Math.cos(a) * r, y = Math.sin(a) * r;
-      if (!free(z.id, x, y, .15) || Math.abs(y) < 2 && Math.abs(x) > 5 || keep.some((p) => Math.hypot(x - p[0], y - p[1]) < 1.6)) continue;
+      if (!free(z.id, x, y, .15) || z.id === 'story-springs' && y > 0 && Math.abs(x) < 1.7 || keep.some((p) => Math.hypot(x - p[0], y - p[1]) < 1.6)) continue;
       (k % 4 ? tufts : flowers).push([cx + x, cz + y, k, z.unlocked ? (k % 4 ? leaf : bloom) : 0x9c96a3]);
     }
   });
@@ -67,6 +68,7 @@ export function plants(zones) {
       mesh.setColorAt(n, c.set(colour).offsetHSL(0, 0, ((k % 5) - 2) * .025));
     });
     mesh.receiveShadow = true;
+    mesh.renderOrder = 3; // after the hero, so grass never counts as hiding them
     return mesh;
   };
   const blade = [];
@@ -99,16 +101,9 @@ export function beam(colour) {
   return m;
 }
 
-/** Water pouring off the front of Story Springs into the sea. */
-export function waterfall() {
-  const geo = new THREE.PlaneGeometry(2.6, 1, 6, 24), p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const d = .5 - p.getY(i); // 0 at the lip, 1 at the sea
-    const out = Math.min(d * 9, 1);
-    p.setXYZ(i, p.getX(i) * (1 + d * .5), d < .06 ? .06 : .06 - (d - .06) * 16, -1.2 + out * 1.9 + d * .8);
-  }
-  geo.computeVertexNormals();
-  return new THREE.Mesh(geo, paint(
+/** The river through Story Springs, then over the edge into the sea. */
+export function waterfall(length) {
+  const flow = paint(
     'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     `varying vec2 u; uniform float t;
     void main(){
@@ -116,7 +111,16 @@ export function waterfall() {
       float edge = smoothstep(0., .12, u.x) * smoothstep(1., .88, u.x);
       gl_FragColor = vec4(mix(vec3(.25, .68, .95), vec3(1.), smoothstep(.1, .9, s) * .8 + (1. - u.y) * .25), edge * .9);
       #include <colorspace_fragment>
-    }`, { uniforms: { t: clock }, transparent: true, side: THREE.DoubleSide, forceSinglePass: true }));
+    }`, { uniforms: { t: clock }, transparent: true, side: THREE.DoubleSide, forceSinglePass: true });
+  const geo = new THREE.PlaneGeometry(2.6, 1, 6, 24), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const d = .5 - p.getY(i); // 0 at the lip, 1 at the sea
+    const out = Math.min(d * 9, 1);
+    p.setXYZ(i, p.getX(i) * (1 + d * .5), d < .06 ? .06 : .06 - (d - .06) * 16, -.6 + out * 1.9 + d * .8);
+  }
+  geo.computeVertexNormals();
+  const river = new THREE.Mesh(new THREE.PlaneGeometry(2.6, length).rotateX(-Math.PI / 2).translate(0, .05, -length / 2 - .5), flow);
+  return new THREE.Group().add(new THREE.Mesh(geo, flow), river);
 }
 
 /** Butterflies and balloons. Returns a function to call each frame. */
@@ -146,14 +150,14 @@ export function life(scene, count) {
       rope.rotation.z = s * -.18;
       g.add(rope);
     }
-    g.position.set(14 + i * 46, 9 + (i % 2) * 7, -26 - (i % 2) * 8);
+    g.position.set(20 + i * 70, 9 + (i % 2) * 7, -36 - (i % 2) * 8);
     scene.add(g);
     return g;
   });
 
   return (t) => {
     for (let i = 0; i < N; i++) {
-      const [x, , z] = centreOf(i >> 2), a = t * .35 + i * 1.7, r = 3.4 + Math.sin(t * .4 + i) * 1.8;
+      const [x, , z] = centreOf(i >> 2), a = t * .35 + i * 1.7, r = 6 + Math.sin(t * .4 + i) * 3;
       P.set(x + Math.cos(a) * r, 1.6 + Math.sin(t * 1.3 + i * 2) * .6, z + 2 + Math.sin(a) * r);
       for (const side of [0, 1]) {
         const flap = Math.sin(t * 16 + i) * .9 + .3;

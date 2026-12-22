@@ -6,6 +6,7 @@ import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
+import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
 import 'package:brightbound_adventures/ui/components/session_completion.dart';
@@ -100,8 +101,9 @@ class _World3DViewState extends State<World3DView> {
       case 'ready':
         final done = await _solvedToday();
         final beaten = await BossBattleScreen.beaten();
+        final shards = await crystalShards();
         if (!mounted) return;
-        reply('init', _initData(done, beaten));
+        reply('init', _initData(done, beaten, shards));
         if (_quest?.done ?? false) await _finishQuest(reply);
       case 'playing':
         _watchdog?.cancel();
@@ -211,7 +213,8 @@ class _World3DViewState extends State<World3DView> {
         final prefs = await SharedPreferences.getInstance();
         // Saved before paying, so a reload can never pay twice.
         await prefs.setStringList(_solvedKey, [_today, ...done, block]);
-        await shop.addStars(1);
+        final stars = starsForFind(block);
+        if (stars > 0) await shop.addStars(stars);
         await avatars.addExperience(5);
     }
   }
@@ -249,6 +252,7 @@ class _World3DViewState extends State<World3DView> {
             .getDifficultyForSkill(quest.skill.id)),
       );
       _quest = null;
+      final crystal = await lightShard(quest.zone.id);
       if (!mounted) return;
       context
           .read<DailyChallengeService>()
@@ -268,6 +272,7 @@ class _World3DViewState extends State<World3DView> {
         'level': reward.leveledUp ? reward.newLevel : null,
         'unlocks': result.unlockNames,
         'purse': result.starBalance,
+        'crystal': crystal,
       });
       reply('progress', _progress());
     } catch (e) {
@@ -293,7 +298,8 @@ class _World3DViewState extends State<World3DView> {
     };
   }
 
-  Map<String, Object?> _initData(List<String> done, List<String> beaten) {
+  Map<String, Object?> _initData(
+      List<String> done, List<String> beaten, List<String> shards) {
     final avatar = context.read<AvatarProvider>().avatar!;
     final skills = context.read<SkillProvider>();
     final shop = context.read<ShopService>();
@@ -327,6 +333,7 @@ class _World3DViewState extends State<World3DView> {
             'required': zone.requiredStars,
             'mastered': skills.getZoneStats(zone.skillZoneId).masteredSkills,
             'total': skills.getZoneStats(zone.skillZoneId).totalSkills,
+            'crystal': shards.where((id) => id == zone.id).length,
             'boss': {
               'name': bossForZone(zone.id).name,
               'model': bossForZone(zone.id).model,

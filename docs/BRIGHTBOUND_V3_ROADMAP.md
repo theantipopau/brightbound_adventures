@@ -56,12 +56,13 @@ Today a child walks through a lovely 3D world, then steps into flat menus and qu
 The learning moves into the 3D world. Everything else builds on this, so it comes first.
 
 - [x] **Quests in the world.** (seven islands; Adventure Arena teaches movement, so it has none) Talking to a guardian starts a quest of five questions placed around the island. Uses the same question list and the same reward path as today. *Files:* `tool/world3d/main.js`, new `tool/world3d/quest.js`, `world3d_view.dart`, `session_completion.dart`.
-- [ ] **Crystals.** Each finished quest lights part of the island's crystal. Islands and bridges open live, without reloading the world. *Done: islands and bridges open live. To do: the crystal.*
+- [x] **Crystals.** Each finished quest lights part of the island's crystal. Islands and bridges open live, without reloading the world. *Three quests light the whole crystal, and it is saved.*
+- [x] **Bigger islands with more to find.** The land is 1.7 times wider, with trees, rocks and planets around the edge. Each island has three muddlets to help and a chest with a question lock, new every day. *Files:* `tool/world3d/layout.js`, `tool/world3d/things.js`, `lib/features/world3d/world_finds.dart`.
 - [ ] **Boss battles in the world.** `BossFight` keeps the rules. The world adds attacks, reactions and a victory scene. The Flutter screen stays for the native apps.
 - [ ] **No page of locks.** The zone list becomes a training place where any skill can be practised. Quests choose the next skill for the child.
 - [x] **Quiet question card.** One header line, the question, the answers. Hint sits in the header, never over an answer.
 - [ ] **Hero that moves well.** Real walk, run, jump, land, think, cheer and wave animations, blended. Camera that eases, frames conversations, and never passes through scenery.
-- [ ] **Speed budget.** *Characters are now one draw call each: Word Woods went from 415 calls and 490,000 triangles to 114 and 212,000 with the same cast. Triangles are still over.* At most 120 draw calls and 150,000 triangles in view. Aim for a steady 30 frames a second on a school tablet and 60 on a laptop. Merge or instance repeated scenery, drop far detail, reuse objects between frames.
+- [ ] **Speed budget.** *Characters are now one draw call each: Word Woods went from 415 calls and 490,000 triangles to 114 and 212,000 with the same cast. With the bigger islands, each island's plain parts are one draw call too: 86 to 125 calls, 208,000 to 272,000 triangles. Triangles are still over.* At most 120 draw calls and 150,000 triangles in view. Aim for a steady 30 frames a second on a school tablet and 60 on a laptop. Merge or instance repeated scenery, drop far detail, reuse objects between frames.
 - [ ] **Real device check.** One phone, one school tablet, one touchscreen laptop, including pinch to zoom.
 
 **Done when** a new player can go from start to a beaten first boss without seeing a flat menu, and all saved progress from today still loads.
@@ -157,4 +158,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** crystals, then boss battles in the world, then better hero animation.
+**Start here:** boss battles in the world, then better hero animation.
