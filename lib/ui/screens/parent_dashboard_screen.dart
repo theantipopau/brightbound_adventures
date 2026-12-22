@@ -22,7 +22,15 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
   bool _isUnlocked = false;
   final _pinController = TextEditingController();
   String _currentPin = '';
-  String _storedPin = '1234';
+
+  /// Null until a parent has made one: there is no default PIN to guess.
+  String? _storedPin;
+  bool _pinLoaded = false;
+
+  /// The product a grown-up types before making or resetting a PIN.
+  int? _gate;
+  late int _gateLeft, _gateRight;
+  String? _firstPin;
 
   static const String _pinPrefKey = 'parentPin';
 
@@ -32,10 +40,23 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     _loadStoredPin();
   }
 
+  void _startGate() {
+    final random = math.Random();
+    _gateLeft = 13 + random.nextInt(7);
+    _gateRight = 12 + random.nextInt(8);
+    _gate = _gateLeft * _gateRight;
+    _currentPin = '';
+    _firstPin = null;
+  }
+
   Future<void> _loadStoredPin() async {
     final prefs = await SharedPreferences.getInstance();
     if (mounted) {
-      setState(() => _storedPin = prefs.getString(_pinPrefKey) ?? '1234');
+      setState(() {
+        _storedPin = prefs.getString(_pinPrefKey);
+        _pinLoaded = true;
+        if (_storedPin == null) _startGate();
+      });
     }
   }
 
@@ -53,6 +74,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_pinLoaded) return const Scaffold();
     if (!_isUnlocked) {
       return _buildPinScreen();
     }
@@ -107,7 +129,14 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                   const SizedBox(height: 8),
 
                   Text(
-                    'Enter PIN to access',
+                    _gate != null
+                        ? 'Grown-ups: what is $_gateLeft × $_gateRight?'
+                        : _storedPin != null
+                            ? 'Enter your parent PIN'
+                            : _firstPin == null
+                                ? 'Choose a 4-digit PIN'
+                                : 'Enter the same PIN again',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 16,
@@ -119,7 +148,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                   // PIN display
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(4, (index) {
+                    children: List.generate(_entryLength, (index) {
                       final isFilled = index < _currentPin.length;
                       return Container(
                         margin: const EdgeInsets.symmetric(horizontal: 8),
@@ -137,9 +166,9 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                         ),
                         child: Center(
                           child: isFilled
-                              ? const Text(
-                                  '•',
-                                  style: TextStyle(
+                              ? Text(
+                                  _gate != null ? _currentPin[index] : '•',
+                                  style: const TextStyle(
                                     fontSize: 32,
                                     color: Colors.indigo,
                                   ),
@@ -169,14 +198,14 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
 
                   const SizedBox(height: 16),
 
-                  // Hint
-                  Text(
-                    'Enter your parent PIN',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.5),
-                      fontSize: 12,
+                  if (_storedPin != null && _gate == null)
+                    TextButton(
+                      onPressed: () => setState(_startGate),
+                      child: const Text(
+                        'Forgot PIN?',
+                        style: TextStyle(color: Colors.white70),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -218,11 +247,13 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
           children: [
             _buildActionButton(
               icon: Icons.backspace_outlined,
+              label: 'Delete',
               onTap: _handleBackspace,
             ),
             _buildNumberButton('0'),
             _buildActionButton(
               icon: Icons.check,
+              label: 'Done',
               onTap: _handleSubmit,
               color: Colors.green,
             ),
@@ -261,6 +292,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
 
   Widget _buildActionButton({
     required IconData icon,
+    required String label,
     required VoidCallback onTap,
     Color? color,
   }) {
@@ -278,6 +310,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
             alignment: Alignment.center,
             child: Icon(
               icon,
+              semanticLabel: label,
               color: color ?? Colors.white,
               size: 28,
             ),
@@ -287,14 +320,15 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     );
   }
 
+  int get _entryLength => _gate == null ? 4 : 3;
+
   void _handleNumberTap(String number) {
-    if (_currentPin.length < 4) {
+    if (_currentPin.length < _entryLength) {
       setState(() {
         _currentPin += number;
       });
 
-      // Auto-submit when 4 digits entered
-      if (_currentPin.length == 4) {
+      if (_currentPin.length == _entryLength) {
         Future.delayed(const Duration(milliseconds: 200), _handleSubmit);
       }
     }
@@ -309,24 +343,36 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
   }
 
   void _handleSubmit() {
-    if (_currentPin == _storedPin) {
+    // The tick and the automatic submit can both fire for one entry.
+    if (!mounted || _isUnlocked || _currentPin.length < _entryLength) return;
+    final entry = _currentPin;
+    setState(() => _currentPin = '');
+    if (_gate != null) {
+      if (entry != '$_gate') {
+        setState(_startGate);
+        return _say('That is not it. Try this one.');
+      }
       setState(() {
-        _isUnlocked = true;
+        _gate = null;
+        _storedPin = null;
       });
+    } else if (_storedPin != null) {
+      if (entry != _storedPin) return _say('Incorrect PIN');
+      setState(() => _isUnlocked = true);
+    } else if (_firstPin == null) {
+      setState(() => _firstPin = entry);
+    } else if (entry == _firstPin) {
+      _savePin(entry);
+      setState(() => _isUnlocked = true);
     } else {
-      // Wrong PIN - shake animation would be nice
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Incorrect PIN'),
-          backgroundColor: Colors.red,
-          duration: Duration(seconds: 2),
-        ),
-      );
-      setState(() {
-        _currentPin = '';
-      });
+      setState(() => _firstPin = null);
+      _say('Those PINs did not match. Choose again.');
     }
   }
+
+  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(text), duration: const Duration(seconds: 2)),
+      );
 
   void _showChangePinDialog() {
     String newPin = '';
