@@ -111,7 +111,7 @@ Working checklist for the "Full Product, UX, Visual and Engineering Improvement 
 - [ ] `docs/CURRENT_PRODUCT_AUDIT.md`
 - [ ] `docs/DESIGN_SYSTEM.md`
 - [ ] `docs/ART_ASSET_BRIEF.md` + `assets/art_manifest.json`
-- [x] `docs/TECHNICAL_DISCOVERY.md` mandated before first refactor — in progress (this tracker currently holds interim findings)
+- [ ] `docs/TECHNICAL_DISCOVERY.md` mandated before first refactor — in progress (this tracker currently holds interim findings)
 - [ ] Migration notes (only needed if persisted schema changes — none planned yet)
 - [ ] Tests for Player Profile / avatar persistence / portrait clipping / question UI / map states
 - [ ] Updated README/NEXT_STEPS reflecting reality
@@ -120,6 +120,12 @@ Working checklist for the "Full Product, UX, Visual and Engineering Improvement 
 ---
 
 ## Rolling changelog (this tracker's own log — see `CHANGELOG_CODEX.md` for full-detail entries)
+
+### 2026-12-22
+
+- Phases 4, 5, 6 and 9: modelled heroes and islands, a working wardrobe, a rebuilt hero creator, and a walkable 3D world on the web. Full entry in `CHANGELOG_CODEX.md`.
+- Fixed the grey emoji, the dark theme appearing by accident, invisible islands, and a keyboard hint covering a zone name.
+- Next: a boss for each zone that uses that zone's questions, then a frame-rate check on a real phone.
 
 ### 2026-09-15
 

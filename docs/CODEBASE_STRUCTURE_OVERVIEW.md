@@ -199,7 +199,6 @@ adventureArenaColor: #9B59B6 (Purple) - Adventure
 - **Fonts:**
   - `Fredoka` - Primary font (headlines, titles)
   - `Comfortaa` - Body font (readable, friendly)
-  - `NotoEmoji` - Emoji font (consistent emoji rendering)
 
 - **Text Styles:** displayLarge/Medium/Small, headlineLarge/Medium/Small, titleLarge/Medium/Small, bodyLarge/Medium/Small, labelLarge/Medium/Small
 
@@ -599,7 +598,6 @@ Major feature modules use `index.dart` for clean imports:
 ### **Fonts** (`assets/fonts/`)
 - Fredoka (primary)
 - Comfortaa (body)
-- NotoEmoji (emoji rendering)
 
 ---
 

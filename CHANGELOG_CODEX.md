@@ -2,6 +2,25 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-22 - A 3D world to walk through, modelled heroes, a shop that works, and colour everywhere
+
+Session goal: more 3D, more to do, closer to a small role-playing game, with better models, avatar creation, interface and loading screens.
+
+**What landed:**
+
+- **3D world (web)** - `lib/features/world3d` hosts a three.js scene (`tool/world3d`, built to `web/world3d/world.js`). Children walk, jump, collect coins, talk to guardians, answer "?" blocks (1 star and 5 XP each, refilled daily) and step on the golden circle to enter a zone. Flutter still owns every rule and save; the scene only draws and reports events. If 3D cannot start within 25 seconds the illustrated map opens, without changing the player's saved choice. `npm test` in `tool/world3d` proves every bridge, golden step and guardian can be reached; it caught two islands where a child could have been stuck.
+- **Heroes** - sixteen animals and eight wearables modelled in Blender (`tool/blender/heroes.py`), with walk, blink and cheer poses and tintable fur and clothes. They replace emoji and painted faces in the creator, map, shop, loading and zone screens.
+- **Islands** - the flat zone cards on the map are now rendered islands. An entrance animation bug had been keeping zones invisible; `islands_visible_test.dart` covers it.
+- **Shop** - every item now does something: accessories and outfits are worn, backgrounds change the 3D sky, effects leave a trail. Cards show the child's own hero trying the item on. The "special items" never worked, so they are gone and their stars are refunded once.
+- **Hero creator** - a full-size hero beside the choices on wide screens, a bright sky, no duplicate previews, and colour swatches that are no longer cut in half.
+- **Loading** - a walking hero on a green hill replaces the blank white page while the game downloads, and the in-game loading screen matches it.
+- **Colour emoji** - the bundled black-and-white emoji font was overriding the coloured one, so every icon in the app drew as a grey outline. Removing it fixed them all and saved 860 KB.
+- **Bright by default** - with no theme chosen, a dark-mode device got the dark theme while Settings said dark mode was off. The default is now light; dark stays a choice.
+
+**Tests:** 305 pass, format and analysis are clean, and the release web build succeeds. The world, creator, shop, map and zone entry were also played through in a browser at desktop size, and the 3D world at phone size.
+
+**Not done yet:** bosses for each zone, and questions in Creative Corner and Adventure Arena blocks still come from the other zones' banks. Frame rate has not been measured on a real phone or school tablet.
+
 ## 2026-10-11 - Numeracy and science learn to teach: authored explanations surface in feedback, every quiz waits for the child, and the AI question worker is actually live again
 
 Session goal (per the continuing brief): continue front- and back-end improvements, refresh the changelog, then ship the build to Cloudflare for testing.

@@ -307,4 +307,14 @@ DELETED by end of release:
 | 6 — Completion | not started | | | |
 | 7 — Harden + Ship | not started | | | |
 
+### Beyond the original plan (December 2026)
+
+- [x] Islands modelled in Blender replace the flat zone cards
+- [x] Sixteen modelled heroes with wearables
+- [x] Every shop item works, or was removed and refunded
+- [x] Walkable 3D world on the web, with guardians and question blocks
+- [x] Hero creator and loading screens rebuilt
+- [ ] A boss for each zone, using that zone's own questions
+- [ ] Frame rate checked on a real phone and a school tablet
+
 **Standing rules:** WM-1 goldens before ANY map change · new UI code imports tokens, never raw colours/durations · every DELETE preceded by an import grep · art PRs = one zone each with the QA checklist pasted in · this file is updated in the same PR as the work.
