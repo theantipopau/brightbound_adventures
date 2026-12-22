@@ -1,284 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Play BrightBound Adventures - Download on iOS, Android, or play in your browser.">
-    <title>Play - BrightBound Adventures</title>
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="/logo.png">
-    <link rel="stylesheet" href="/css/styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to play | BrightBound Adventures</title>
+  <meta name="description" content="How to start playing BrightBound Adventures on a phone, tablet or computer.">
+  <link rel="canonical" href="https://brightbound.matthurley.dev/play.html">
+  <meta name="theme-color" content="#a9dcfb">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How to play | BrightBound Adventures">
+  <meta property="og:description" content="How to start playing BrightBound Adventures on a phone, tablet or computer.">
+  <meta property="og:url" content="https://brightbound.matthurley.dev/play.html">
+  <meta property="og:image" content="https://brightbound.matthurley.dev/img/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="/img/icon.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="preload" href="/fonts/fredoka-semibold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/styles.css?v=3">
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="navbar">
-        <div class="nav-container">
-            <a href="/" class="nav-logo">
-                <img src="/logo.png" alt="BrightBound Logo" class="logo-image">
-                <span class="logo-text">BrightBound</span>
-            </a>
-            <button class="nav-toggle" aria-label="Toggle navigation">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-            <ul class="nav-menu">
-                <li><a href="/" class="nav-link">Home</a></li>
-                <li><a href="/about.html" class="nav-link">About</a></li>
-                <li><a href="/features.html" class="nav-link">Features</a></li>
-                <li><a href="/faq.html" class="nav-link">FAQ</a></li>
-                <li><a href="/play.html" class="nav-link nav-cta active">Play Now</a></li>
-            </ul>
-        </div>
-    </nav>
-
-    <!-- Play Hero -->
-    <section class="play-hero">
-        <div class="floating-elements">
-            <span class="floating-element">🎮</span>
-            <span class="floating-element">🌟</span>
-            <span class="floating-element">🎯</span>
-            <span class="floating-element">🏆</span>
-            <span class="floating-element">📚</span>
-        </div>
-        
-        <div class="container">
-            <div class="play-content">
-                <span class="play-badge">
-                    🎮 Play Free in Your Browser
-                </span>
-                
-                <h1>Play BrightBound Adventures</h1>
-                <p class="play-subtitle">
-                    No download. No account. Just open the link and start learning.
-                    Works on any device with a modern browser.
-                </p>
-                
-                <!-- Web Play Card -->
-                <div class="web-play" style="margin-bottom: 2rem;">
-                    <div style="background: linear-gradient(135deg, #6C63FF 0%, #FF6B9D 100%); padding: 2rem; border-radius: 16px; box-shadow: 0 10px 40px rgba(108, 99, 255, 0.35);">
-                        <h3 style="color: white; margin-bottom: 0.5rem;">🌐 Play in Your Browser</h3>
-                        <p style="color: rgba(255, 255, 255, 0.9); margin-bottom: 1.5rem;">
-                            Free to play with 500+ curriculum-aligned questions across 7 magical worlds.
-                            Works offline once loaded — perfect for classrooms and travel.
-                        </p>
-                        <a href="https://playbrightbound.matthurley.dev" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-large" style="background: white; color: #6C63FF; border: none;">
-                            <span class="btn-icon">🎮</span>
-                            Play Now — It's Free!
-                        </a>
-                    </div>
-                </div>
-                
-                <!-- App Store Buttons -->
-                <div class="store-buttons">
-                    <a href="#" class="store-btn disabled" aria-disabled="true" title="iOS app in development">
-                        <span class="store-icon">🍎</span>
-                        <span class="store-text">
-                            <small>Coming to</small>
-                            <span>App Store</span>
-                        </span>
-                    </a>
-                    
-                    <a href="#" class="store-btn disabled" aria-disabled="true" title="Android app in development">
-                        <span class="store-icon">🤖</span>
-                        <span class="store-text">
-                            <small>Coming to</small>
-                            <span>Google Play</span>
-                        </span>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- GitHub / Community Section -->
-    <section class="content-section" style="background: var(--light);">
-        <div class="container">
-            <div class="cta-content" style="text-align: center;">
-                <h2>🌟 Follow the Journey</h2>
-                <p style="max-width: 600px; margin: 0 auto var(--space-xl);">
-                    BrightBound is open to feedback. Star the project on GitHub to stay updated
-                    on new zones, features, and content drops.
-                </p>
-                <a href="https://github.com/theantipopau/brightbound_adventures" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-large">
-                    <span class="btn-icon">⭐</span>
-                    Star on GitHub
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- Platform Requirements -->
-    <section class="requirements-section">
-        <div class="container">
-            <h2 class="section-title">Platform Requirements</h2>
-            
-            <div class="requirements-grid">
-                <div class="requirement-card">
-                    <div class="requirement-icon">🍎</div>
-                    <h3>iOS</h3>
-                    <ul>
-                        <li>iPhone or iPad</li>
-                        <li>iOS 12.0 or later</li>
-                        <li>~100MB storage</li>
-                        <li>No internet required</li>
-                    </ul>
-                </div>
-                
-                <div class="requirement-card">
-                    <div class="requirement-icon">🤖</div>
-                    <h3>Android</h3>
-                    <ul>
-                        <li>Phone or tablet</li>
-                        <li>Android 6.0 or later</li>
-                        <li>~100MB storage</li>
-                        <li>No internet required</li>
-                    </ul>
-                </div>
-                
-                <div class="requirement-card">
-                    <div class="requirement-icon">🌐</div>
-                    <h3>Web Browser</h3>
-                    <ul>
-                        <li>Chrome, Safari, Firefox, Edge</li>
-                        <li>Modern browser (2020+)</li>
-                        <li>JavaScript enabled</li>
-                        <li>1GB RAM recommended</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- What to Expect -->
-    <section class="content-section">
-        <div class="container">
-            <h2 class="section-title">What to Expect</h2>
-            
-            <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon">🆓</div>
-                    <h3>100% Free</h3>
-                    <p>No subscriptions, no in-app purchases, no hidden costs.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">🔒</div>
-                    <h3>Safe for Kids</h3>
-                    <p>No ads, no data collection, no social features.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">📱</div>
-                    <h3>Works Offline</h3>
-                    <p>Download once, play anywhere—no internet needed.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">🎮</div>
-                    <h3>7 Worlds</h3>
-                    <p>Explore literacy, numeracy, logic, storytelling, and motor skills.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">🎯</div>
-                    <h3>Adaptive Learning</h3>
-                    <p>Activities adjust to your child's skill level.</p>
-                </div>
-                
-                <div class="feature-card">
-                    <div class="feature-icon">🏆</div>
-                    <h3>Achievements</h3>
-                    <p>Earn trophies and track progress through the adventure.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="roadmap-section">
-        <div class="container">
-            <h2 class="section-title">Release Roadmap</h2>
-            <div class="roadmap-grid">
-                <article class="roadmap-item">
-                    <span class="roadmap-phase">Now</span>
-                    <h3>Web Alpha</h3>
-                    <p>Core gameplay, adaptive practice loops, progression map, and ongoing polish updates.</p>
-                </article>
-                <article class="roadmap-item">
-                    <span class="roadmap-phase">Next</span>
-                    <h3>Beta Expansion</h3>
-                    <p>Expanded question banks, stronger progression systems, and classroom-ready quality improvements.</p>
-                </article>
-                <article class="roadmap-item">
-                    <span class="roadmap-phase">Release</span>
-                    <h3>iOS + Android</h3>
-                    <p>Optimized mobile builds, accessibility refinements, and full parent guidance resources.</p>
-                </article>
-            </div>
-        </div>
-    </section>
-
-    <section class="community-section">
-        <div class="container">
-            <div class="community-panel">
-                <h2>Help Shape BrightBound</h2>
-                <p>Your play sessions and feedback directly influence what we build next. Tell us what feels magical and what needs tuning.</p>
-                <div class="hero-buttons">
-                    <a href="https://github.com/theantipopau/brightbound_adventures/issues" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Report Feedback</a>
-                    <a href="mailto:hello@matthurley.dev" class="btn btn-secondary">Email Suggestions</a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-grid">
-                <div class="footer-brand">
-                    <a href="/" class="footer-logo">
-                        <img src="/logo.png" alt="BrightBound Logo" class="logo-image">
-                        <span class="logo-text">BrightBound Adventures</span>
-                    </a>
-                    <p>Making learning an adventure for children everywhere.</p>
-                </div>
-                
-                <div class="footer-links">
-                    <h4>Quick Links</h4>
-                    <ul>
-                        <li><a href="/">Home</a></li>
-                        <li><a href="/about.html">About</a></li>
-                        <li><a href="/features.html">Features</a></li>
-                        <li><a href="/faq.html">FAQ</a></li>
-                    </ul>
-                </div>
-                
-                <div class="footer-links">
-                    <h4>Legal</h4>
-                    <ul>
-                        <li><a href="/privacy.html">Privacy Policy</a></li>
-                        <li><a href="/terms.html">Terms of Service</a></li>
-                    </ul>
-                </div>
-                
-                <div class="footer-links">
-                    <h4>Connect</h4>
-                    <ul>
-                        <li><a href="mailto:hello@matthurley.dev">Contact Us</a></li>
-                        <li><a href="https://github.com/theantipopau/brightbound_adventures" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-                    </ul>
-                </div>
-            </div>
-            
-            <div class="footer-bottom">
-                <p>&copy; 2026 BrightBound Adventures. Created by <a href="https://matthurley.dev" target="_blank" rel="noopener noreferrer">Matt Hurley</a>.</p>
-            </div>
-        </div>
-    </footer>
-
-    <script src="/js/main.js"></script>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="home" href="/"><img src="/img/icon.png" alt="" width="52" height="52">BrightBound</a>
+  <nav aria-label="Main"><a href="/features.html">Features</a><a href="/faq.html">FAQ</a><a href="/about.html">About</a></nav>
+  <a class="btn" href="https://playbrightbound.matthurley.dev">Play</a>
+</header>
+<main id="main">
+<div class="page"><h1>How to play</h1><p>It opens in your browser. There is nothing to install.</p></div>
+<div class="text">
+<a class="btn" href="https://playbrightbound.matthurley.dev">Play free</a>
+<h2>Starting out</h2>
+<ol><li>Choose a hero and give them a name. A nickname is fine.</li><li>Pick your age, so the questions start at the right level.</li><li>Talk to Quill the owl in Word Woods and start a quest.</li></ol>
+<h2>Getting around</h2>
+<h3>Phone or tablet</h3><p>Tap where you want to go, or use the stick. Drag to look around, pinch to zoom, and press Jump to jump.</p>
+<h3>Laptop or desktop</h3><p>Click where you want to go, or use the arrow keys. The space bar jumps. Drag to look around.</p>
+<h2>Keep it on your home screen</h2>
+<h3>iPhone or iPad</h3><p>Open the game in Safari, tap Share, then Add to Home Screen.</p>
+<h3>Android</h3><p>Open the game in Chrome, open the menu, then choose Add to Home screen.</p>
+<p>Progress stays in the browser you play in, so use the same one each time.</p>
+</div>
+</main>
+<footer>
+  <p>&copy; 2026 BrightBound Adventures. Made in Australia by <a href="https://matthurley.dev">Matt Hurley</a>.</p>
+  <a href="/play.html">How to play</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="mailto:hello@matthurley.dev">Contact</a><a href="https://github.com/theantipopau/brightbound_adventures">GitHub</a>
+</footer>
+<script>navigator.serviceWorker?.getRegistration().then((r) => r?.update());</script>
 </body>
 </html>
