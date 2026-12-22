@@ -2,6 +2,23 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-22 - Questions that fit the child: age, NAPLAN years and a very large bank
+
+**What landed:**
+
+- **Age** - a new player picks an age when they make a hero, a returning player is asked once, and it can be changed in Settings. Questions start at NAPLAN Year 3, 5, 7 or 9 to suit. Settings used to have a difficulty slider that changed nothing; the age picker replaces it.
+- **Harder when ready** - each subject (numeracy, language, reading) has its own level from 1 to 8, two for each NAPLAN year. Strong sessions move it up, hard ones move it down, and moving up is shown with the rewards. A 7-year-old who reads well can meet Year 5 reading and keep Year 3 numeracy.
+- **Question bank** - `lib/core/naplan` makes numeracy, spelling, grammar, punctuation, vocabulary and reading questions. Sampling it gave about 180,000 different questions, most of them numeracy with changing numbers. It remembers what a child has seen, so replaying a quest deals new questions first. Every one is original and in Australian English. They practise the skills in ACARA's published standards and past papers (2012 to 2016, the last released) and copy no text from them.
+- **Used everywhere** - quests in the five learning zones and Creative Corner, all bosses and the "?" blocks now use the bank.
+- **Honest names** - skills are named for what they ask, and saved progress keeps its place. Fixed "Difficulty n/5" labels and stars that never changed are gone.
+- **Long questions** - a reading passage or table sits above its question, left aligned and never cut short. Reading time is added to the timer.
+- **Parents** - the dashboard shows the current question year for each subject and whether it is ahead of age.
+- **World** - the 3D world stops drawing while another screen covers it. It had kept drawing about 278,000 triangles a frame under every quest. If a device takes the graphics away, the game restarts itself instead of staying blank. With no 3D graphics at all, the illustrated map opens at once instead of after 25 seconds.
+
+**Tests:** 324 pass, format and analysis are clean, and the release web build succeeds. Tests check the bank at every level for one right answer, no repeated options and enough variety, and the longest passage at three sizes and 200% text. The world's sleep and restart were tested in Chrome.
+
+**Not done yet:** a teacher has not reviewed the questions, and levels are our estimate, not a NAPLAN score. Spelling and reading have far fewer distinct questions than numeracy. The older question generators are no longer used by quests but are still in the code. Frame rate has not been measured on a real phone or school tablet.
+
 ## 2026-12-22 - A boss on every island, touch controls, and a richer 3D world
 
 **What landed:**

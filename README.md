@@ -11,7 +11,7 @@
   ![Offline](https://img.shields.io/badge/Offline-first-16A34A)
   ![Themes](https://img.shields.io/badge/Themes-Light%20%7C%20Dark%20%7C%20System-F59E0B)
 
-  [Play now](https://playbrightbound.matthurley.dev) | [v2.1 roadmap](docs/V2_1_PREMIUM_AUDIT_AND_ROADMAP.md) | [Changelog](CHANGELOG_CODEX.md)
+  [Play now](https://playbrightbound.matthurley.dev) | [Roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) | [Changelog](CHANGELOG_CODEX.md)
 </div>
 
 ---
@@ -40,6 +40,12 @@ On the web, the map is a real-time 3D world. Children tap anywhere to walk there
   <img src="docs/images/hero_creator.webp" alt="The hero creator, with a large bear preview beside a grid of animal heroes" width="410" />
 </div>
 
+## Questions that fit the child
+
+The player picks their age, and questions start at NAPLAN Year 3, 5, 7 or 9. Numeracy, language and reading then move up or down on their own, so a strong reader can be ahead in reading only. Each quest deals fresh questions first.
+
+All questions are original and written in Australian English. They practise the skills described in ACARA's published standards and past papers. BrightBound is not affiliated with or endorsed by ACARA, and its levels are a guide, not a NAPLAN result.
+
 ## What is playable
 
 | Area | Experience |
@@ -49,7 +55,8 @@ On the web, the map is a real-time 3D world. Children tap anywhere to walk there
 | Interaction | Story Springs includes a structured drag-to-order activity with drag handles and keyboard-equivalent controls |
 | Character | Sixteen modelled heroes with fur and outfit colours, wearable hats, glasses and headphones, and levels |
 | Motivation | XP, stars, streaks, daily challenges, achievements, bosses, mastery, and Star Shop |
-| Replayability | Session history, question freshness, variation, and spaced-repetition foundations |
+| Questions | Original questions for NAPLAN Years 3, 5, 7 and 9, started from the child's age and adjusted to how they go in each subject |
+| Replayability | A very large question bank that deals unseen questions first, session history, and spaced-repetition foundations |
 | Insight | Profile statistics and parent dashboard |
 | Comfort | Light/dark/system themes, high contrast, larger text, reduced motion, keyboard and touch |
 
@@ -133,10 +140,11 @@ npm.cmd run deploy
 
 Current version: `2.0.0+2`. Proposed milestone: **v2.1 Living World**.
 
-Latest verified local baseline: `dart format`, `flutter analyze`, the full Flutter test suite (**312 tests**), colour inventory, and `flutter build web --release` all pass. The release build retains a known third-party `flutter_tts_web` Wasm dry-run warning; the normal web bundle succeeds.
+Latest verified local baseline: `dart format`, `flutter analyze`, the full Flutter test suite (**324 tests**), colour inventory, and `flutter build web --release` all pass. The release build retains a known third-party `flutter_tts_web` Wasm dry-run warning; the normal web bundle succeeds.
 
 The current v2.1 slice delivers one complete, tested core loop on the Word Woods route: a quest introduction (objective, why-now reason, reward preview), a learner-paced encounter that shows the authored explanation after every answer, a single idempotent reward transaction, a choreographed reward reveal that explains what was earned and why, a persisted world change on return (quest flag + Quest Lens acknowledgement), and an evidence-based "up next" recommendation. The Story Springs drag-to-order prototype, semantic world-map zone states, responsive Quest Lens and compact adventure bar remain in place. Reachable placeholder paths outside literacy, audio assets, the full map shell split, and broader non-MCQ interaction coverage remain open roadmap work — see [Current state audit](docs/CURRENT_STATE_AUDIT.md) and [Content quality report](docs/CONTENT_QUALITY_REPORT.md).
 
+- [Whole-game roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) - what comes next.
 - [Premium Audit & Roadmap](docs/V2_1_PREMIUM_AUDIT_AND_ROADMAP.md) - source of truth.
 - [Current next steps](docs/NEXT_STEPS.md) | [Changelog](CHANGELOG_CODEX.md)
 - [Architecture](docs/ARCHITECTURE.md) | [Developer setup](docs/DEV_SETUP.md) | [Contributing](docs/CONTRIBUTING.md)

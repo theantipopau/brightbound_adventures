@@ -316,7 +316,10 @@ DELETED by end of release:
 - [x] Hero creator and loading screens rebuilt
 - [x] A boss for each zone, using that zone's own questions
 - [x] Touch controls in the 3D world: tap to walk, drag to look, pinch to zoom
-- [ ] Question banks for Creative Corner and Adventure Arena
+- [x] Age picker, NAPLAN Year 3/5/7/9 levels for each subject, and a large original question bank
+- [x] Creative Corner quests use the bank (language and reading)
+- [ ] Adventure Arena blocks and boss still borrow questions from the other zones
+- [x] The 3D world sleeps under other screens and recovers from lost graphics
 - [ ] Frame rate checked on a real phone and a school tablet
 
 **Standing rules:** WM-1 goldens before ANY map change · new UI code imports tokens, never raw colours/durations · every DELETE preceded by an import grep · art PRs = one zone each with the QA checklist pasted in · this file is updated in the same PR as the work.
