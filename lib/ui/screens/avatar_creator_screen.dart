@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:brightbound_adventures/ui/widgets/loading_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -21,7 +22,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   final FocusNode _nameFocusNode = FocusNode(debugLabel: 'avatar_name');
   late PageController _pageController;
   late AnimationController _backgroundController;
-  late AnimationController _sparkleController;
   late AnimationController _characterShowcaseController;
   final FocusNode _screenFocusNode = FocusNode(debugLabel: 'avatar_creator');
   bool _reduceMotion = false;
@@ -29,6 +29,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   String _selectedCharacter = 'bear';
   String _selectedColor = '#E8C4A0';
   String _selectedOutfit = 'outfit_adventure';
+  String _selectedAccessory = '';
   int _currentStep = 0;
   CharacterAnimation _previewAnimation = CharacterAnimation.idle;
   String? _hoveredColor;
@@ -180,11 +181,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       vsync: this,
     )..repeat();
 
-    _sparkleController = AnimationController(
-      duration: const Duration(seconds: 2),
-      vsync: this,
-    )..repeat();
-
     _characterShowcaseController = AnimationController(
       duration: const Duration(seconds: 4),
       vsync: this,
@@ -204,15 +200,11 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       _backgroundController
         ..stop()
         ..value = 0;
-      _sparkleController
-        ..stop()
-        ..value = 0;
       _characterShowcaseController
         ..stop()
         ..value = 0;
     } else {
       _backgroundController.repeat();
-      _sparkleController.repeat();
       _characterShowcaseController.repeat();
     }
   }
@@ -223,7 +215,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     _nameFocusNode.dispose();
     _pageController.dispose();
     _backgroundController.dispose();
-    _sparkleController.dispose();
     _characterShowcaseController.dispose();
     _screenFocusNode.dispose();
     super.dispose();
@@ -322,6 +313,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             baseCharacter: _selectedCharacter,
             skinColor: _selectedColor,
             outfitId: _selectedOutfit,
+            accessoryId: _selectedAccessory,
           );
 
       if (mounted) {
@@ -343,6 +335,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       builder: (context) => _CelebrationDialog(
         character: _selectedCharacter,
         skinColor: _selectedColor,
+        outfitId: _selectedOutfit,
+        accessoryId: _selectedAccessory,
         name: _trimmedName,
         onComplete: () {
           Navigator.of(context).pop();
@@ -437,6 +431,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     final isSmallScreen = screenHeight < 700 || screenWidth < 560;
     final horizontalInset = screenWidth < 680 ? 0.0 : 24.0;
     final verticalInset = screenHeight < 760 ? 0.0 : 18.0;
+    final isWide = screenWidth >= 900 && screenHeight >= 600;
 
     return KeyboardListener(
       focusNode: _screenFocusNode,
@@ -445,41 +440,15 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       child: Scaffold(
         body: Stack(
           children: [
-            // Animated gradient background
-            AnimatedBuilder(
-              animation: _backgroundController,
-              builder: (context, child) {
-                final gradientTurn =
-                    _reduceMotion ? 0.0 : _backgroundController.value;
-                return Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        _getStepColor(_currentStep).withValues(alpha: 0.3),
-                        _getStepColor(_currentStep).withValues(alpha: 0.1),
-                        Colors.white,
-                      ],
-                      transform: GradientRotation(gradientTurn * 2 * math.pi),
-                    ),
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _backgroundController,
+                builder: (context, _) => CustomPaint(
+                  painter: SkyPainter(
+                    _reduceMotion ? 0 : _backgroundController.value,
                   ),
-                );
-              },
-            ),
-
-            // Floating particles
-            AnimatedBuilder(
-              animation: _sparkleController,
-              builder: (context, child) {
-                return CustomPaint(
-                  painter: _FloatingParticlesPainter(
-                    _reduceMotion ? 0 : _sparkleController.value,
-                    _getStepColor(_currentStep),
-                  ),
-                  size: Size.infinite,
-                );
-              },
+                ),
+              ),
             ),
 
             // Main content
@@ -496,17 +465,35 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                       children: [
                         _buildAppBar(isSmallScreen: isSmallScreen),
                         _buildProgressBar(),
-                        if (!isSmallScreen) _buildLivePreviewBanner(scale: 1.0),
-                        if (isSmallScreen) _buildLivePreviewBanner(scale: 0.75),
+                        if (!isWide)
+                          _buildLivePreviewBanner(
+                              scale: isSmallScreen ? 0.75 : 1.0),
                         Expanded(
-                          child: PageView(
-                            controller: _pageController,
-                            physics: const NeverScrollableScrollPhysics(),
+                          child: Row(
                             children: [
-                              _buildWelcomeStep(),
-                              _buildCharacterStep(),
-                              _buildColorStep(),
-                              _buildReviewStep(),
+                              if (isWide) Expanded(child: _buildHeroStage()),
+                              Expanded(
+                                flex: 2,
+                                child: Card(
+                                  margin: EdgeInsets.all(isWide ? 16 : 8),
+                                  elevation: 6,
+                                  clipBehavior: Clip.antiAlias,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(28),
+                                  ),
+                                  child: PageView(
+                                    controller: _pageController,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    children: [
+                                      _buildWelcomeStep(showHeroes: !isWide),
+                                      _buildCharacterStep(),
+                                      _buildColorStep(),
+                                      _buildReviewStep(),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -596,22 +583,12 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
 
     return Container(
       padding: EdgeInsets.all(isSmallScreen ? 12 : 20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            _getStepColor(_currentStep).withValues(alpha: 0.1),
-            Colors.transparent,
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-      ),
       child: Row(
         children: [
           Container(
             padding: EdgeInsets.all(isSmallScreen ? 8 : 12),
             decoration: BoxDecoration(
-              color: _getStepColor(_currentStep).withValues(alpha: 0.2),
+              color: Colors.white,
               shape: BoxShape.circle,
             ),
             child: Text(
@@ -628,8 +605,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                 Text(
                   'Step ${_currentStep + 1} of 4',
                   style: TextStyle(
-                    color: _stepLabelInk(_getStepColor(_currentStep)),
-                    fontSize: isSmallScreen ? 11 : 13,
+                    color: AppColors.textPrimary,
+                    fontSize: isSmallScreen ? 12 : 14,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.5,
                   ),
@@ -658,8 +635,10 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
           final isActive = index <= _currentStep;
           final isCompleted = index < _currentStep;
 
-          return Expanded(
+          return Flexible(
+            flex: index < 3 ? 1 : 0,
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
@@ -716,6 +695,54 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             ),
           );
         }),
+      ),
+    );
+  }
+
+  /// The hero at full size, wearing every choice as it is made.
+  Widget _buildHeroStage() {
+    final hero = _characters[_selectedCharacterIndex];
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Flexible(
+            child: Semantics(
+              button: true,
+              label: 'Make ${hero['name']} move',
+              child: GestureDetector(
+                onTap: _cyclePreviewAnimation,
+                child: FittedBox(
+                  child: AnimatedCharacter(
+                    character: _selectedCharacter,
+                    skinColor: _selectedColor,
+                    outfitId: _selectedOutfit,
+                    accessoryId: _selectedAccessory,
+                    size: box.maxWidth,
+                    animation: _previewAnimation,
+                    showParticles: !_reduceMotion &&
+                        _previewAnimation == CharacterAnimation.celebrating,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Text(
+            _hasValidName ? _trimmedName : hero['name'] as String,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 12),
+          Tooltip(
+            message: 'Surprise me',
+            child: FilledButton.icon(
+              onPressed: _randomizeLook,
+              icon: const Icon(Icons.casino_rounded),
+              label: const Text('Surprise me'),
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
       ),
     );
   }
@@ -837,6 +864,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                         AnimatedCharacter(
                           character: _selectedCharacter,
                           skinColor: _selectedColor,
+                          outfitId: _selectedOutfit,
+                          accessoryId: _selectedAccessory,
                           size: charSize,
                           animation: _previewAnimation,
                           showParticles: !_reduceMotion &&
@@ -918,7 +947,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     );
   }
 
-  Widget _buildWelcomeStep() {
+  Widget _buildWelcomeStep({required bool showHeroes}) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxHeight < 600;
@@ -938,31 +967,32 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             children: [
               SizedBox(height: isTinyScreen ? 4 : (isCompact ? 10 : 20)),
               // Animated character showcase - reduced size for tiny screens
-              SizedBox(
-                height: showcaseHeight,
-                child: AnimatedBuilder(
-                  animation: _characterShowcaseController,
-                  builder: (context, child) {
-                    final index = (_characterShowcaseController.value *
-                                _characters.length)
-                            .floor() %
-                        _characters.length;
-                    final char = _characters[index];
-                    return AnimatedSwitcher(
-                      duration: _reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 500),
-                      child: AnimatedCharacter(
-                        key: ValueKey(char['id']),
-                        character: char['id'],
-                        size: showcaseSize,
-                        animation: CharacterAnimation.celebrating,
-                        showParticles: !_reduceMotion,
-                      ),
-                    );
-                  },
+              if (showHeroes)
+                SizedBox(
+                  height: showcaseHeight,
+                  child: AnimatedBuilder(
+                    animation: _characterShowcaseController,
+                    builder: (context, child) {
+                      final index = (_characterShowcaseController.value *
+                                  _characters.length)
+                              .floor() %
+                          _characters.length;
+                      final char = _characters[index];
+                      return AnimatedSwitcher(
+                        duration: _reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 500),
+                        child: AnimatedCharacter(
+                          key: ValueKey(char['id']),
+                          character: char['id'],
+                          size: showcaseSize,
+                          animation: CharacterAnimation.celebrating,
+                          showParticles: !_reduceMotion,
+                        ),
+                      );
+                    },
+                  ),
                 ),
-              ),
               SizedBox(height: isTinyScreen ? 8 : (isCompact ? 12 : 24)),
 
               ShaderMask(
@@ -1593,59 +1623,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
           children: [
             const Spacer(flex: 1),
 
-            // Large animated preview
-            Container(
-              width: isTiny ? 128 : (isCompact ? 156 : 184),
-              height: isTiny ? 128 : (isCompact ? 156 : 184),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    Color(int.parse(
-                            '0xFF${_selectedColor.replaceFirst('#', '')}'))
-                        .withValues(alpha: 0.24),
-                    Colors.white.withValues(alpha: 0.92),
-                  ],
-                ),
-                border: Border.all(
-                  color: _getStepColor(_currentStep).withValues(alpha: 0.28),
-                  width: 3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: _getStepColor(_currentStep).withValues(alpha: 0.20),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned(
-                    right: isTiny ? 18 : 24,
-                    bottom: isTiny ? 14 : 20,
-                    child: Opacity(
-                      opacity: 0.72,
-                      child: Image.asset(
-                        _characterPropAsset(_selectedCharacter),
-                        width: isTiny ? 34 : 44,
-                        filterQuality: FilterQuality.medium,
-                      ),
-                    ),
-                  ),
-                  AnimatedCharacter(
-                    character: _selectedCharacter,
-                    skinColor: _selectedColor,
-                    size: isTiny ? 100 : (isCompact ? 120 : 140),
-                    animation: CharacterAnimation.celebrating,
-                    showParticles: !_reduceMotion,
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: isTiny ? 12 : (isCompact ? 16 : 24)),
-
             Text(
               'Pick Your Style! 🎨',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -1655,7 +1632,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             ),
             SizedBox(height: isTiny ? 4 : 8),
             Text(
-              'Choose a color for your $_selectedCharacter',
+              'Choose a colour for your $_selectedCharacter',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.textSecondary,
                     fontSize: isTiny ? 12 : (isCompact ? 13 : 14),
@@ -1664,7 +1641,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             if (!isTiny) ...[
               const SizedBox(height: 6),
               Text(
-                'Arrow keys switch colors. Tap or click any swatch.',
+                'Arrow keys switch colours. Tap or click any swatch.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w700,
@@ -1780,7 +1757,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
         alignment: WrapAlignment.center,
         spacing: 10,
         runSpacing: 10,
-        children: starterOutfits.map((outfit) {
+        children: starterOutfits.map<Widget>((outfit) {
           final isSelected = _selectedOutfit == outfit.id;
           final outfitColor =
               Color(int.parse('0xFF${outfit.color.replaceFirst('#', '')}'));
@@ -1859,7 +1836,18 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
               ),
             ),
           );
-        }).toList(),
+        }).followedBy([
+          FilterChip(
+            label: const Text('Bow'),
+            avatar: _selectedAccessory.isEmpty ? const Text('🎀') : null,
+            selected: _selectedAccessory.isNotEmpty,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onSelected: (on) {
+              setState(() => _selectedAccessory = on ? 'acc_bow' : '');
+              HapticFeedback.selectionClick();
+            },
+          ),
+        ]).toList(),
       ),
     );
   }
@@ -1989,29 +1977,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
           padding: EdgeInsets.all(isCompact ? 12 : 24),
           child: Column(
             children: [
-              // Large animated preview with enhanced visuals
-              Container(
-                padding: EdgeInsets.all(isCompact ? 16 : 24),
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [
-                      _getStepColor(_currentStep).withValues(alpha: 0.2),
-                      _getStepColor(_currentStep).withValues(alpha: 0.05),
-                      Colors.transparent,
-                    ],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: AnimatedCharacter(
-                  character: _selectedCharacter,
-                  skinColor: _selectedColor,
-                  size: isCompact ? 100 : 140, // Reduced from 120:180
-                  animation: CharacterAnimation.celebrating,
-                  showParticles: !_reduceMotion,
-                ),
-              ),
-              SizedBox(height: isCompact ? 8 : 12), // Reduced spacing
-
               // Name badge
               Container(
                 padding: EdgeInsets.symmetric(
@@ -2070,7 +2035,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                         isCompact),
                     Divider(height: isCompact ? 12 : 16), // Reduced height
                     _buildSummaryRow(
-                        'Style',
+                        '👕',
                         'Outfit',
                         CosmeticsLibrary.defaultOutfits
                             .firstWhere((o) => o.id == _selectedOutfit)
@@ -2277,18 +2242,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       {bool isCompact = false}) {
     return Container(
       padding: EdgeInsets.all(isCompact ? 12 : 20),
-      decoration: BoxDecoration(
-        // Theme surface, not pinned white: in dark mode the old white
-        // slab clashed with the tinted gradient behind it.
-        color: Theme.of(context).colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = isCompact || constraints.maxWidth < 400;
@@ -2303,6 +2256,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                       HapticFeedback.lightImpact();
                     },
                     style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
                       padding:
                           EdgeInsets.symmetric(vertical: compact ? 10 : 16),
                       side: BorderSide(
@@ -2383,12 +2337,16 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
 class _CelebrationDialog extends StatefulWidget {
   final String character;
   final String skinColor;
+  final String outfitId;
+  final String accessoryId;
   final String name;
   final VoidCallback onComplete;
 
   const _CelebrationDialog({
     required this.character,
     required this.skinColor,
+    required this.outfitId,
+    required this.accessoryId,
     required this.name,
     required this.onComplete,
   });
@@ -2490,6 +2448,8 @@ class _CelebrationDialogState extends State<_CelebrationDialog>
                   AnimatedCharacter(
                     character: widget.character,
                     skinColor: widget.skinColor,
+                    outfitId: widget.outfitId,
+                    accessoryId: widget.accessoryId,
                     size: 80,
                     animation: CharacterAnimation.celebrating,
                     showParticles: !_reduceMotion,
@@ -2534,35 +2494,6 @@ class _CelebrationDialogState extends State<_CelebrationDialog>
         ],
       ),
     );
-  }
-}
-
-// Floating particles painter
-class _FloatingParticlesPainter extends CustomPainter {
-  final double animation;
-  final Color color;
-
-  _FloatingParticlesPainter(this.animation, this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    for (int i = 0; i < 15; i++) {
-      final x = (i * 73 + animation * 50) % size.width;
-      final y = size.height * (0.2 + 0.6 * math.sin(i * 0.5 + animation * 2));
-      final opacity =
-          (0.2 + 0.3 * math.sin(animation * math.pi * 2 + i)).clamp(0.0, 1.0);
-      final particleSize = 4.0 + (i % 4) * 2;
-
-      paint.color = color.withValues(alpha: opacity);
-      canvas.drawCircle(Offset(x, y), particleSize, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _FloatingParticlesPainter oldDelegate) {
-    return oldDelegate.animation != animation;
   }
 }
 

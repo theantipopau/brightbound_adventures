@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/models/avatar.dart';
 import 'package:brightbound_adventures/ui/themes/app_theme.dart';
+import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 
 /// Enhanced zone header with animated character and themed decorations
 class EnhancedZoneHeader extends StatefulWidget {
@@ -28,7 +29,6 @@ class _EnhancedZoneHeaderState extends State<EnhancedZoneHeader>
     with TickerProviderStateMixin {
   late AnimationController _floatController;
   late AnimationController _particleController;
-  late AnimationController _characterWaveController;
 
   final List<_FloatingParticle> _particles = [];
 
@@ -45,11 +45,6 @@ class _EnhancedZoneHeaderState extends State<EnhancedZoneHeader>
       vsync: this,
       duration: const Duration(milliseconds: 8000),
     )..repeat();
-
-    _characterWaveController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..repeat(reverse: true);
 
     _initParticles();
   }
@@ -83,15 +78,13 @@ class _EnhancedZoneHeaderState extends State<EnhancedZoneHeader>
   void dispose() {
     _floatController.dispose();
     _particleController.dispose();
-    _characterWaveController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge(
-          [_floatController, _particleController, _characterWaveController]),
+      animation: Listenable.merge([_floatController, _particleController]),
       builder: (context, child) {
         return Container(
           decoration: BoxDecoration(
@@ -243,123 +236,24 @@ class _EnhancedZoneHeaderState extends State<EnhancedZoneHeader>
 
   Widget _buildAnimatedCharacter() {
     final avatar = widget.avatar!;
-    final waveAngle = math.sin(_characterWaveController.value * math.pi) * 0.2;
-
-    // Parse color from string (format: #RRGGBB or color name)
-    Color skinColor = const Color(0xFFFFDAB9); // peach puff
-    try {
-      if (avatar.skinColor.startsWith('#')) {
-        skinColor = Color(
-            int.parse(avatar.skinColor.substring(1), radix: 16) + 0xFF000000);
-      }
-    } catch (_) {}
 
     return Transform.translate(
       offset: Offset(0, math.sin(_floatController.value * math.pi) * 3),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Character body
-          Container(
-            width: 82,
-            height: 82,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                center: const Alignment(-0.35, -0.45),
-                colors: [
-                  Colors.white.withValues(alpha: 0.96),
-                  skinColor,
-                  widget.zoneColor.withValues(alpha: 0.28),
-                ],
+          SizedBox(
+            height: 122,
+            child: FittedBox(
+              child: AnimatedCharacter(
+                character: avatar.baseCharacter,
+                skinColor: avatar.skinColor,
+                outfitId: avatar.outfitId,
+                accessoryId: avatar.accessoryId,
+                size: 100,
               ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.78),
-                width: 3,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  blurRadius: 14,
-                  offset: const Offset(0, 7),
-                ),
-                BoxShadow(
-                  color: widget.zoneColor.withValues(alpha: 0.34),
-                  blurRadius: 22,
-                  spreadRadius: 1,
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                // Eyes
-                Positioned(
-                  left: 15,
-                  top: 22,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.brown,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 15,
-                  top: 22,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.brown,
-                    ),
-                  ),
-                ),
-                // Smile
-                Positioned(
-                  left: 20,
-                  bottom: 15,
-                  child: Container(
-                    width: 30,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(10),
-                        bottomRight: Radius.circular(10),
-                      ),
-                      color: Colors.brown[300],
-                    ),
-                  ),
-                ),
-                // Hair on top
-                Positioned(
-                  top: -5,
-                  left: 10,
-                  right: 10,
-                  child: Container(
-                    height: 20,
-                    decoration: const BoxDecoration(
-                      color: Colors.brown,
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(20),
-                        topRight: Radius.circular(20),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
-          const SizedBox(height: 4),
-          // Waving hand
-          Transform.rotate(
-            angle: waveAngle,
-            origin: const Offset(0, 10),
-            child: const Text('👋', style: TextStyle(fontSize: 24)),
-          ),
-          const SizedBox(height: 4),
           // Name badge
           Container(
             constraints: const BoxConstraints(maxWidth: 122),

@@ -86,13 +86,13 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/ui/widgets/mastery_certificate.dart': 18,
   'lib/ui/widgets/level_up_dialog.dart': 17,
   'lib/ui/widgets/daily_challenge_card.dart': 17,
-  'lib/ui/widgets/avatar_widgets.dart': 17,
   'lib/ui/widgets/achievement_notification.dart': 17,
   'lib/features/numeracy/widgets/numeracy_results_screen.dart': 17,
   'lib/features/mini_games/memory_match_game.dart': 17,
   'lib/ui/widgets/juicy_button.dart': 16,
   'lib/ui/widgets/streak_milestone_modal.dart': 14,
-  'lib/ui/widgets/loading_screen.dart': 14,
+  // +1: the green hill under the running hero.
+  'lib/ui/widgets/loading_screen.dart': 15,
   'lib/ui/widgets/graphics_helpers.dart': 14,
   'lib/ui/widgets/enhanced_zone_header.dart': 14,
   'lib/ui/screens/settings_screen.dart': 12,
@@ -128,7 +128,6 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/ui/widgets/zone_guardian_banner.dart': 2,
   'lib/ui/widgets/wave_progress_bar.dart': 2,
   'lib/ui/widgets/visual_effects/particle_background.dart': 2,
-  'lib/ui/widgets/rpg_character.dart': 2,
   'lib/ui/widgets/glowing_card.dart': 2,
   'lib/ui/transitions/transitions.dart': 2,
   'lib/ui/widgets/visual_effects/pulse_effect.dart': 1,
@@ -146,7 +145,8 @@ const Map<String, int> _colorUsageAllowlist = {
   // standalone dock in world_map_screen.dart (orange daily, secondary
   // mini-games, teal shop, reward achievements + textSecondary caption).
   // Same set, new home — reviewed at its real count.
-  'lib/ui/screens/world_map/world_map_quest_lens.dart': 5,
+  // +1: the 3D World dock button.
+  'lib/ui/screens/world_map/world_map_quest_lens.dart': 6,
   // New 2026-10-10 (A3 companion pass): reactive emoji badges and mood
   // tints keyed to avatar emotion states — small reviewed set, real count.
   'lib/ui/widgets/companion_reactions.dart': 6,

@@ -6,6 +6,7 @@ class Avatar extends Equatable {
   final String baseCharacter; // 'bear', 'fox', 'rabbit', etc.
   final String skinColor;
   final String outfitId;
+  final String accessoryId; // worn right now; '' means nothing
   final List<String> unlockedOutfits;
   final List<String> unlockedAccessories;
   final int experiencePoints;
@@ -19,6 +20,7 @@ class Avatar extends Equatable {
     required this.baseCharacter,
     required this.skinColor,
     required this.outfitId,
+    this.accessoryId = '',
     this.unlockedOutfits = const [],
     this.unlockedAccessories = const [],
     this.experiencePoints = 0,
@@ -35,6 +37,7 @@ class Avatar extends Equatable {
     String? baseCharacter,
     String? skinColor,
     String? outfitId,
+    String? accessoryId,
     List<String>? unlockedOutfits,
     List<String>? unlockedAccessories,
     int? experiencePoints,
@@ -48,6 +51,7 @@ class Avatar extends Equatable {
       baseCharacter: baseCharacter ?? this.baseCharacter,
       skinColor: skinColor ?? this.skinColor,
       outfitId: outfitId ?? this.outfitId,
+      accessoryId: accessoryId ?? this.accessoryId,
       unlockedOutfits: unlockedOutfits ?? this.unlockedOutfits,
       unlockedAccessories: unlockedAccessories ?? this.unlockedAccessories,
       experiencePoints: experiencePoints ?? this.experiencePoints,
@@ -64,6 +68,7 @@ class Avatar extends Equatable {
         baseCharacter,
         skinColor,
         outfitId,
+        accessoryId,
         unlockedOutfits,
         unlockedAccessories,
         experiencePoints,

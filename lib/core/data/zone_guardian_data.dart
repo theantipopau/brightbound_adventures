@@ -222,6 +222,30 @@ const Map<String, ZoneGuardian> zoneGuardians = {
       'Another masterpiece skill added! 🖌️',
     ],
   ),
+  'math_facts': ZoneGuardian(
+    zoneId: 'math_facts',
+    name: 'Digit',
+    emoji: '🧮',
+    title: 'Speedster of Math Facts',
+    questHook: 'Ready, set, count! My abacus beads have lost their beat. '
+        'Race through some quick maths with me and get them clicking again!',
+    encouragements: [
+      'Quick thinking!',
+      'Click, clack, correct!',
+      'You\'re on a roll!',
+      'Super speedy maths!',
+      'Keep that rhythm going!',
+    ],
+    completeMessage:
+        'Every bead is clicking in time again! Digit is doing a victory lap. '
+        'What a speedy mathematician you are!',
+    color: '#FF6B6B',
+    skillCompleteMessages: [
+      'Another fact locked in!',
+      'Digit can hardly keep up with you!',
+      'Those beads are flying!',
+    ],
+  ),
 };
 
 /// Returns the guardian for a given zone, or null if none defined.

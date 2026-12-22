@@ -11,6 +11,26 @@ class ShopService extends ChangeNotifier {
 
   List<ShopItem> _items = [];
   int _starBalance = 0;
+  final Map<ShopCategory, String> _equipped = {};
+
+  /// Boosts that were sold but never did anything. They are gone from the
+  /// shop, and anyone who bought one gets the stars back.
+  static const _refunds = {
+    'special_hint_pack': 50,
+    'special_xp_boost': 100,
+    'special_star_multiplier': 150,
+  };
+
+  /// Sky or trail in use, or '' for none. Outfits and accessories live on
+  /// the avatar instead.
+  String equippedIn(ShopCategory category) => _equipped[category] ?? '';
+
+  Future<void> equip(ShopCategory category, String itemId) async {
+    _equipped[category] = itemId;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('equipped_${category.name}', itemId);
+    notifyListeners();
+  }
 
   List<ShopItem> get items => _items;
   int get starBalance => _starBalance;
@@ -34,6 +54,9 @@ class ShopService extends ChangeNotifier {
     // Load purchased items
     final purchasedIds = prefs.getStringList('purchased_items') ?? [];
     final purchasedData = prefs.getString('purchased_items_data');
+    for (final c in [ShopCategory.backgrounds, ShopCategory.effects]) {
+      _equipped[c] = prefs.getString('equipped_${c.name}') ?? '';
+    }
 
     if (purchasedData != null) {
       try {
@@ -54,6 +77,12 @@ class ShopService extends ChangeNotifier {
       } catch (e) {
         debugPrint('Error loading shop data: $e');
       }
+    }
+
+    final refund = purchasedIds.fold(0, (sum, id) => sum + (_refunds[id] ?? 0));
+    if (refund > 0) {
+      _starBalance += refund;
+      await _save(); // drops the retired ids, so this happens once
     }
 
     notifyListeners();

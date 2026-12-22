@@ -1,12 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
+import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 
 /// Animated character widget that displays RPG-style sprite animations
 class AnimatedCharacter extends StatefulWidget {
   final String character;
-  final String skinColor;
+
+  /// Hex fur colour; null keeps the animal's natural colour.
+  final String? skinColor;
+  final String? outfitId;
+  final String accessoryId;
   final double size;
   final CharacterAnimation animation;
   final bool showShadow;
@@ -16,7 +22,9 @@ class AnimatedCharacter extends StatefulWidget {
   const AnimatedCharacter({
     super.key,
     required this.character,
-    this.skinColor = '#E8C4A0',
+    this.skinColor,
+    this.outfitId,
+    this.accessoryId = '',
     this.size = 80,
     this.animation = CharacterAnimation.idle,
     this.showShadow = true,
@@ -47,7 +55,6 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
 
   late Animation<double> _bounce;
   late Animation<double> _walkSway;
-  late Animation<double> _legAnimation;
   bool _reduceMotion = false;
   bool _motionSynced = false;
 
@@ -89,10 +96,6 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
     _walkSway = Tween<double>(begin: -3, end: 3).animate(
       CurvedAnimation(parent: _walkController, curve: Curves.easeInOut),
     );
-    _legAnimation = Tween<double>(begin: -15, end: 15).animate(
-      CurvedAnimation(parent: _walkController, curve: Curves.easeInOut),
-    );
-
     // Particle animation
     _particleController = AnimationController(
       duration: const Duration(seconds: 2),
@@ -152,8 +155,10 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
           !_reduceMotion &&
           widget.animation == CharacterAnimation.idle) {
         _blinkController.forward().then((_) {
+          // The hero can leave the screen halfway through a blink.
+          if (!mounted) return;
           _blinkController.reverse().then((_) {
-            _startBlinking();
+            if (mounted) _startBlinking();
           });
         });
       }
@@ -201,6 +206,7 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
         height: widget.size * 1.8,
         child: Stack(
           alignment: Alignment.center,
+          clipBehavior: Clip.none,
           children: [
             // Particles (if enabled)
             if (widget.showParticles && !_reduceMotion)
@@ -244,19 +250,27 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
               ),
 
             // Character body
-            AnimatedBuilder(
-              animation: Listenable.merge([_bounceController, _walkController]),
-              builder: (context, child) {
-                return Transform.translate(
-                  offset: Offset(
-                    widget.animation == CharacterAnimation.walking
-                        ? _walkSway.value
-                        : 0,
-                    _bounce.value,
-                  ),
-                  child: _buildCharacterBody(),
-                );
-              },
+            // The sheet leaves room under the feet and above the head for tall
+            // hats, so the frame is larger than this box and hangs out of it.
+            Positioned(
+              left: -widget.size * 0.25,
+              bottom: -widget.size * 0.18,
+              child: AnimatedBuilder(
+                animation: Listenable.merge(
+                  [_bounceController, _walkController, _blinkController],
+                ),
+                builder: (context, child) {
+                  return Transform.translate(
+                    offset: Offset(
+                      widget.animation == CharacterAnimation.walking
+                          ? _walkSway.value
+                          : 0,
+                      _bounce.value,
+                    ),
+                    child: _buildCharacterBody(),
+                  );
+                },
+              ),
             ),
 
             // Status indicators
@@ -279,226 +293,32 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
   }
 
   Widget _buildCharacterBody() {
-    final skinColor =
-        Color(int.parse('0xFF${widget.skinColor.replaceFirst('#', '')}'));
-
-    // Volume shading derived from the skin tone (no direct colour
-    // literals — see the colour inventory test): a lighter top-left, a
-    // darker bottom-right, and a small specular dot where the key light
-    // (top-left, per the 3D style spec) hits the head.
-    final skinHsl = HSLColor.fromColor(skinColor);
-    final skinLit = skinHsl
-        .withLightness((skinHsl.lightness + 0.10).clamp(0.0, 1.0))
-        .toColor();
-    final skinShade = skinHsl
-        .withLightness((skinHsl.lightness - 0.15).clamp(0.0, 1.0))
-        .toColor();
-    final specular = HSLColor.fromColor(_getCharacterColor())
-        .withLightness(0.96)
-        .withSaturation(0.12)
-        .toColor();
-    final legRim = Colors.white.withValues(alpha: 0.35);
-
-    // Use FittedBox to ensure the character fits within constraints
-    return FittedBox(
-      fit: BoxFit.contain,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Head with face
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              // Head background
-              Container(
-                width: widget.size * 0.64,
-                height: widget.size * 0.64,
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(-0.4, -0.5),
-                    radius: 1.15,
-                    colors: [skinLit, skinColor, skinShade],
-                  ),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    width: 3,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: skinColor.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      spreadRadius: 1,
-                    ),
-                    BoxShadow(
-                      color: _getCharacterColor().withValues(alpha: 0.18),
-                      blurRadius: 14,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-              ),
-              // Specular highlight — top-left, matching the key light.
-              Positioned(
-                left: widget.size * 0.16,
-                top: widget.size * 0.12,
-                child: Container(
-                  width: widget.size * 0.13,
-                  height: widget.size * 0.1,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [specular, specular.withValues(alpha: 0.0)],
-                    ),
-                  ),
-                ),
-              ),
-              // Character emoji face
-              Text(
-                _getCharacterEmoji(),
-                style: TextStyle(fontSize: widget.size * 0.43),
-              ),
-            ],
-          ),
-
-          // Body
-          Container(
-            width: widget.size * 0.38,
-            height: widget.size * 0.28,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  _getCharacterColor().withValues(alpha: 0.95),
-                  _getCharacterColor(),
-                  Color.lerp(_getCharacterColor(), Colors.black, 0.20)!,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(widget.size * 0.11),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.55),
-                width: 1.4,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: _getCharacterColor().withValues(alpha: 0.25),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: widget.size * 0.06,
-                  top: widget.size * 0.045,
-                  child: Container(
-                    width: widget.size * 0.08,
-                    height: widget.size * 0.19,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(widget.size * 0.04),
-                    ),
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Container(
-                    width: widget.size * 0.09,
-                    height: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.horizontal(
-                        right: Radius.circular(widget.size * 0.11),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Legs (animated when walking)
-          if (widget.animation == CharacterAnimation.walking)
-            AnimatedBuilder(
-              animation: _walkController,
-              builder: (context, child) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Transform.rotate(
-                      angle: _legAnimation.value * math.pi / 180,
-                      child: Container(
-                        width: widget.size * 0.1,
-                        height: widget.size * 0.15,
-                        decoration: BoxDecoration(
-                          color: _getCharacterColor().withValues(alpha: 0.8),
-                          borderRadius:
-                              BorderRadius.circular(widget.size * 0.04),
-                          border: Border.all(
-                            color: legRim,
-                            width: 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: widget.size * 0.06),
-                    Transform.rotate(
-                      angle: -_legAnimation.value * math.pi / 180,
-                      child: Container(
-                        width: widget.size * 0.1,
-                        height: widget.size * 0.15,
-                        decoration: BoxDecoration(
-                          color: _getCharacterColor().withValues(alpha: 0.8),
-                          borderRadius:
-                              BorderRadius.circular(widget.size * 0.04),
-                          border: Border.all(
-                            color: legRim,
-                            width: 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            )
-          else
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: widget.size * 0.1,
-                  height: widget.size * 0.12,
-                  decoration: BoxDecoration(
-                    color: _getCharacterColor().withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(widget.size * 0.04),
-                    border: Border.all(
-                      color: legRim,
-                      width: 1,
-                    ),
-                  ),
-                ),
-                SizedBox(width: widget.size * 0.06),
-                Container(
-                  width: widget.size * 0.1,
-                  height: widget.size * 0.12,
-                  decoration: BoxDecoration(
-                    color: _getCharacterColor().withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(widget.size * 0.04),
-                    border: Border.all(
-                      color: legRim,
-                      width: 1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
+    final outfit = widget.outfitId == null
+        ? null
+        : CosmeticsLibrary.defaultOutfits
+            .where((o) => o.id == widget.outfitId)
+            .firstOrNull;
+    final pose = switch (widget.animation) {
+      CharacterAnimation.walking when !_reduceMotion =>
+        _walkController.value < 0.5 ? HeroPose.walk1 : HeroPose.walk2,
+      CharacterAnimation.celebrating ||
+      CharacterAnimation.jumping =>
+        HeroPose.cheer,
+      CharacterAnimation.sleeping => HeroPose.blink,
+      _ => _blinkController.value > 0.5 ? HeroPose.blink : HeroPose.idle,
+    };
+    return HeroSprite(
+      character: widget.character,
+      size: widget.size * 2,
+      pose: pose,
+      furColor: _hex(widget.skinColor),
+      outfitColor: _hex(outfit?.color),
+      accessoryId: widget.accessoryId,
     );
   }
+
+  static Color? _hex(String? hex) =>
+      hex == null ? null : Color(int.parse('0xFF${hex.replaceFirst('#', '')}'));
 
   Widget _buildSleepingZzz() {
     return TweenAnimationBuilder<double>(
@@ -544,45 +364,6 @@ class _AnimatedCharacterState extends State<AnimatedCharacter>
       ),
       child: const Text('💭', style: TextStyle(fontSize: 20)),
     );
-  }
-
-  String _getCharacterEmoji() {
-    switch (widget.character.toLowerCase()) {
-      case 'bear':
-        return '🐻';
-      case 'fox':
-        return '🦊';
-      case 'rabbit':
-        return '🐰';
-      case 'deer':
-        return '🦌';
-      case 'cat':
-        return '🐱';
-      case 'penguin':
-        return '🐧';
-      case 'koala':
-        return '🐨';
-      case 'panda':
-        return '🐼';
-      case 'owl':
-        return '🦉';
-      case 'otter':
-        return '🦦';
-      case 'wolf':
-        return '🐺';
-      case 'tiger':
-        return '🐯';
-      case 'quokka':
-        return 'Q';
-      case 'platypus':
-        return 'P';
-      case 'turtle':
-        return 'T';
-      case 'dragon':
-        return 'D';
-      default:
-        return '🐻';
-    }
   }
 
   Color _getCharacterColor() {

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>BrightBound 3D World</title>
+<style>
+@font-face { font-family: Fredoka; src: url(../assets/assets/fonts/Fredoka-SemiBold.ttf); font-weight: 600; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #6ec3f4; font: 600 18px Fredoka, sans-serif; color: #2b1c50; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { position: fixed; inset: 0; display: block; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+button:focus-visible { outline: 4px solid #2b1c50; outline-offset: 3px; }
+.card { background: #fff; border: 4px solid #2b1c50; border-radius: 22px; box-shadow: 0 6px 0 #2b1c50; }
+#top { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 10px; align-items: flex-start; pointer-events: none; }
+#top > * { pointer-events: auto; }
+.pill { min-height: 48px; padding: 6px 16px; display: flex; align-items: center; gap: 8px; }
+.spacer { flex: 1; pointer-events: none; }
+button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 0 #2b1c50; }
+.dot { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc21a 55%, #d98a00); border: 2px solid #8a5500; }
+.star { width: 24px; height: 24px; background: #ffb300; clip-path: polygon(50% 0,63% 34%,100% 37%,71% 60%,81% 97%,50% 76%,19% 97%,29% 60%,0 37%,37% 34%); }
+#banner { position: fixed; top: 84px; left: 50%; transform: translate(-50%, -20px); opacity: 0; transition: .35s; padding: 8px 26px; color: #fff; font-size: 26px; text-align: center; pointer-events: none; }
+#banner.on { opacity: 1; transform: translate(-50%, 0); }
+#banner small { display: block; font-size: 15px; }
+#act { position: fixed; bottom: max(28px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 14px 28px; font-size: 22px; background: #ffd23f; display: none; }
+#act:active { transform: translateX(-50%) translateY(4px); }
+#stick { position: fixed; left: 24px; bottom: 28px; width: 128px; height: 128px; border-radius: 50%; background: #ffffff66; border: 4px solid #2b1c5088; display: none; }
+#nub { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: #fff; border: 4px solid #2b1c50; }
+#jump { position: fixed; right: 24px; bottom: 44px; width: 92px; height: 92px; border-radius: 50%; background: #ff6b9d; display: none; }
+.touch #stick, .touch #jump { display: block; }
+.touch #act { bottom: 172px; }
+#hint { position: fixed; left: 16px; bottom: 16px; padding: 8px 16px; font-size: 15px; background: #2b1c50; color: #fff; border-radius: 14px; }
+.touch #hint { display: none; }
+#panel { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: center; padding: 16px; background: #2b1c5055; }
+#panel.on { display: flex; }
+#sheet { width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 20px 22px 24px; touch-action: pan-y; animation: up .3s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes up { from { transform: translateY(60px); opacity: 0; } }
+#sheet h2 { margin: 0 0 6px; font-size: 22px; }
+#sheet p { margin: 0 0 14px; font-size: 20px; line-height: 1.35; white-space: pre-line; }
+.opts { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.opts button { min-height: 56px; padding: 10px 16px; font-size: 20px; background: #eaf4ff; }
+.opts button.go { background: #ffd23f; }
+.opts button.yes { background: #a5e8a0; }
+.opts button.no { background: #ffd0c9; }
+#load { position: fixed; inset: 0; background: linear-gradient(#54b4f2, #c9ecff 70%, #8fd46a 70%, #5cb04a); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity .4s; text-align: center; padding: 16px; }
+#load.off { opacity: 0; pointer-events: none; }
+#walk { width: 200px; height: 200px; background-size: 500% 300%; animation: step .36s steps(1) infinite; }
+@keyframes step { 0% { background-position: 50% 0; } 50% { background-position: 75% 0; } }
+#bar { width: min(320px, 80vw); height: 26px; padding: 4px; border-radius: 14px; overflow: hidden; }
+#fill { height: 100%; width: 4%; border-radius: 8px; background: #ff6b9d; transition: width .25s; }
+@media (prefers-reduced-motion: reduce) { #walk, #sheet { animation: none; } }
+@media (max-width: 560px) { #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .star { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="card pill"><span class="star" aria-hidden="true"></span><span id="stars" aria-label="Stars">0</span></div>
+  <div class="card pill"><span class="dot" aria-hidden="true"></span><span id="coins" aria-label="Coins">0</span></div>
+  <span class="spacer"></span>
+  <button id="shop" class="card pill">Shop <span class="star" aria-hidden="true"></span><span id="purse">0</span></button>
+  <button id="map" class="card pill">Map</button>
+</div>
+<div id="banner" class="card" role="status"></div>
+<div id="hint">Arrow keys to walk. Space to jump. Enter to talk.</div>
+<div id="stick" aria-hidden="true"><div id="nub"></div></div>
+<button id="jump" class="card">Jump</button>
+<button id="act" class="card"></button>
+<div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div id="sheet" class="card"><h2 id="ptitle"></h2><p id="ptext"></p><div id="popts" class="opts"></div></div></div>
+<div id="load" role="status"><div id="walk"></div><div id="loadtext">Packing your backpack</div><div id="bar" class="card"><div id="fill"></div></div></div>
+<script src="world.js"></script>
+</body>
+</html>

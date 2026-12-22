@@ -68,7 +68,6 @@ enum ShopCategory {
   backgrounds,
   effects,
   outfits,
-  specialItems,
 }
 
 /// Shop item database with all available items
@@ -225,32 +224,6 @@ class ShopDatabase {
       category: ShopCategory.outfits,
       starCost: 220,
     ),
-
-    // Special Items
-    ShopItem(
-      id: 'special_hint_pack',
-      name: 'Hint Pack (5)',
-      description: 'Get 5 extra hints to use anytime!',
-      emoji: '💡',
-      category: ShopCategory.specialItems,
-      starCost: 50,
-    ),
-    ShopItem(
-      id: 'special_xp_boost',
-      name: 'XP Boost (1 hour)',
-      description: 'Double XP for one hour!',
-      emoji: '⚡',
-      category: ShopCategory.specialItems,
-      starCost: 100,
-    ),
-    ShopItem(
-      id: 'special_star_multiplier',
-      name: 'Star Multiplier',
-      description: 'Earn 1.5x stars for 3 games!',
-      emoji: '🌟',
-      category: ShopCategory.specialItems,
-      starCost: 150,
-    ),
   ];
 
   /// Get items by category
@@ -281,8 +254,6 @@ class ShopHelper {
         return 'Effects';
       case ShopCategory.outfits:
         return 'Outfits';
-      case ShopCategory.specialItems:
-        return 'Special Items';
     }
   }
 
@@ -296,8 +267,6 @@ class ShopHelper {
         return Icons.auto_awesome;
       case ShopCategory.outfits:
         return Icons.checkroom;
-      case ShopCategory.specialItems:
-        return Icons.card_giftcard;
     }
   }
 
@@ -311,8 +280,6 @@ class ShopHelper {
         return Colors.amber;
       case ShopCategory.outfits:
         return Colors.green;
-      case ShopCategory.specialItems:
-        return Colors.red;
     }
   }
 }

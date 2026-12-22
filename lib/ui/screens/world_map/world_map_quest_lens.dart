@@ -443,6 +443,7 @@ class WorldMapCompactBottomSheet extends StatelessWidget {
   final VoidCallback onExpand;
   final VoidCallback onNextQuest;
   final VoidCallback onDaily;
+  final VoidCallback? on3DWorld;
   final VoidCallback onMiniGames;
   final VoidCallback onShop;
   final VoidCallback onAchievements;
@@ -462,6 +463,7 @@ class WorldMapCompactBottomSheet extends StatelessWidget {
     required this.onExpand,
     required this.onNextQuest,
     required this.onDaily,
+    this.on3DWorld,
     required this.onMiniGames,
     required this.onShop,
     required this.onAchievements,
@@ -631,6 +633,15 @@ class WorldMapCompactBottomSheet extends StatelessWidget {
                                 fontWeight: FontWeight.w900,
                                 color: AppColors.textSecondary)),
                       ),
+                      if (on3DWorld != null) ...[
+                        dockAction(
+                          label: '3D\nWorld',
+                          emoji: '🌏',
+                          color: AppColors.primary,
+                          onTap: on3DWorld!,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       dockAction(
                         label: 'Next\nQuest',
                         emoji: recommendedZone.emoji,
@@ -662,7 +673,7 @@ class WorldMapCompactBottomSheet extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       dockAction(
-                        label: 'My\nAchievements',
+                        label: 'My\nTrophies',
                         emoji: '🏆',
                         color: AppColors.reward,
                         onTap: onAchievements,

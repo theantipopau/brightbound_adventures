@@ -27,6 +27,7 @@ dependencies:
   url_launcher: ^6.3.2
   package_info_plus: ^9.0.0
   http: ^1.1.0
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -42,6 +43,7 @@ flutter:
   assets:
     - assets/images/
     - assets/lottie/
+    - assets/images/heroes/
     - assets/images/zones/
     - assets/images/zones/word-woods/
     - assets/images/zones/number-nebula/
@@ -77,9 +79,3 @@ flutter:
         - asset: assets/fonts/Comfortaa-Regular.ttf
         - asset: assets/fonts/Comfortaa-Bold.ttf
           weight: 700
-
-    # Emoji glyphs have no meaningful weight variants — a single Regular
-    # cut (was 5 weights / 4.3MB, now 861KB) renders identically.
-    - family: NotoEmoji
-      fonts:
-        - asset: assets/fonts/NotoEmoji-Regular.ttf

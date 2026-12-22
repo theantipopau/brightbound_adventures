@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/skill_database.dart';
@@ -13,12 +14,14 @@ import 'package:brightbound_adventures/core/utils/isometric_engine.dart';
 import 'package:brightbound_adventures/core/utils/world_map_isometric_helper.dart';
 import 'package:brightbound_adventures/features/world_map/models/world_map_view_model.dart';
 import 'package:brightbound_adventures/features/world_map/services/recommendation_service.dart';
+import 'package:brightbound_adventures/features/world3d/world3d_view.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/visual_effects/animated_cloud_background.dart';
 import 'package:brightbound_adventures/ui/widgets/visual_effects/particle_background.dart';
 import 'package:brightbound_adventures/ui/widgets/visual_effects/adventure_pattern_overlay.dart';
 import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 import 'package:brightbound_adventures/ui/widgets/juicy_button.dart';
+import 'package:brightbound_adventures/ui/widgets/loading_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/zone_badge.dart';
 import 'package:brightbound_adventures/ui/screens/world_map/world_map_adventure_bar.dart';
 import 'package:brightbound_adventures/ui/screens/world_map/world_map_quest_lens.dart';
@@ -111,6 +114,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     // initializeSkills() calls notifyListeners() synchronously, which would
     // throw "markNeedsBuild() called during build" if it ran mid-build.
     Future.microtask(_ensureSkillsHydrated);
+    if (_show3D == null) _loadViewChoice();
   }
 
   Future<void> _ensureSkillsHydrated() async {
@@ -147,6 +151,28 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     'adventure-arena': Offset(0.03, 0.34),
   };
   bool? _landscape;
+
+  /// The walkable 3D world is the default on the web; the illustrated map is
+  /// one tap away and is all there is on other platforms. Null while the
+  /// saved choice loads.
+  static const _prefers3DKey = 'prefers_3d_world';
+  bool? _show3D = kIsWeb ? null : false;
+
+  Future<void> _loadViewChoice() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final screenReader = MediaQuery.of(context).accessibleNavigation;
+    setState(() =>
+        _show3D = !screenReader && (prefs.getBool(_prefers3DKey) ?? true));
+  }
+
+  Future<void> _setShow3D(bool value, {bool save = true}) async {
+    if (!mounted) return;
+    setState(() => _show3D = value);
+    if (!save) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefers3DKey, value);
+  }
 
   void _initIsometricPositions({bool landscape = false}) {
     if (_landscape == landscape) return;
@@ -557,6 +583,22 @@ class _WorldMapScreenState extends State<WorldMapScreen>
 
           if (avatar == null) {
             return _buildNoAvatarScreen();
+          }
+
+          if (_show3D == null || (_show3D! && !skillProvider.isInitialized)) {
+            return const LoadingScreen();
+          }
+          if (_show3D!) {
+            return World3DView(
+              zones: _zones,
+              totalStars: totalStars,
+              startZoneId: _zones[_currentZoneIndex].id,
+              onZoneReached: (id) {
+                final index = _zones.indexWhere((z) => z.id == id);
+                if (index >= 0) _currentZoneIndex = _selectedZoneIndex = index;
+              },
+              onExit: ({required chosen}) => _setShow3D(false, save: chosen),
+            );
           }
 
           return KeyboardListener(
@@ -1614,6 +1656,17 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     final dockFont = isNarrow ? 14.0 : 16.0;
     const dockPad = EdgeInsets.symmetric(horizontal: 14, vertical: 0);
     final actionButtons = <Widget>[
+      if (kIsWeb)
+        JuicyButton(
+          label: '3D\nWorld',
+          emoji: '🌏',
+          width: nw(136),
+          height: isNarrow ? 56 : 64,
+          fontSize: dockFont,
+          padding: dockPad,
+          color: AppColors.primary,
+          onPressed: () => _setShow3D(true),
+        ),
       JuicyButton(
         label: 'Next\nQuest',
         emoji: recommendedZone.emoji,
@@ -1672,7 +1725,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
         onPressed: () => _showShop(),
       ),
       JuicyButton(
-        label: 'My\nAchievements',
+        label: 'My\nTrophies',
         emoji: '🏆',
         width: nw(164),
         height: isNarrow ? 56 : 64,
@@ -2032,6 +2085,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
           _moveToZone(recommendedIndex);
         },
         onDaily: () => _showDailyChallenges(),
+        on3DWorld: kIsWeb ? () => _setShow3D(true) : null,
         onMiniGames: () => _showMiniGamesMenu(),
         onShop: () => _showShop(),
         onAchievements: () => _showAchievements(),
@@ -2577,6 +2631,8 @@ class _WorldMapScreenState extends State<WorldMapScreen>
             AnimatedCharacter(
               character: avatar.baseCharacter,
               skinColor: avatar.skinColor,
+              outfitId: avatar.outfitId,
+              accessoryId: avatar.accessoryId,
               size: 100,
               animation: CharacterAnimation.celebrating,
               showParticles: true,
@@ -2679,7 +2735,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     }
 
     return Positioned(
-      bottom: 246,
+      bottom: 160,
       left: 16,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -2757,13 +2813,6 @@ class _BoardGameAvatarPawn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final outfit = CosmeticsLibrary.defaultOutfits.firstWhere(
-      (o) => o.id == avatar.outfitId,
-      orElse: () => CosmeticsLibrary.defaultOutfits.first,
-    );
-    final outfitColor =
-        Color(int.parse('0xFF${outfit.color.replaceFirst('#', '')}'));
-
     return Semantics(
       button: true,
       label: '${avatar.name}, level ${avatar.level}, map character',
@@ -2804,146 +2853,17 @@ class _BoardGameAvatarPawn extends StatelessWidget {
                 ),
               ),
               Positioned(
-                bottom: 8,
-                child: Container(
-                  width: 76,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        outfitColor.withValues(alpha: 0.95),
-                        outfitColor.withValues(alpha: 0.62),
-                        Color.lerp(outfitColor, Colors.black, 0.22)!,
-                      ],
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(999),
-                      top: Radius.circular(18),
-                    ),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.55),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: outfitColor.withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
                 bottom: 20,
-                child: Container(
-                  width: 62,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        outfitColor.withValues(alpha: 0.88),
-                        AppColors.secondary.withValues(alpha: 0.84),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.62),
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: outfitColor.withValues(alpha: 0.24),
-                        blurRadius: 12,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: Align(
-                    alignment: Alignment.topLeft,
-                    child: Container(
-                      width: 18,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: const BorderRadius.horizontal(
-                          left: Radius.circular(20),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              // Hero halo: a soft gold ring behind the head that marks the
-              // player at a glance, even in a crowded archipelago.
-              Positioned(
-                bottom: 50,
-                child: Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.amber.shade200.withValues(alpha: 0.85),
-                      width: 3,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.amber.withValues(alpha: 0.35),
-                        blurRadius: 16,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 56,
-                child: Container(
-                  width: 92,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      center: const Alignment(-0.35, -0.45),
-                      colors: [
-                        Colors.white.withValues(alpha: 0.98),
-                        outfitColor.withValues(alpha: 0.22),
-                        AppColors.secondary.withValues(alpha: 0.18),
-                      ],
-                    ),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.82),
-                      width: 3,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: outfitColor.withValues(alpha: 0.42),
-                        blurRadius: 22,
-                        spreadRadius: 2,
-                        offset: const Offset(0, 8),
-                      ),
-                      BoxShadow(
-                        color: Colors.white.withValues(alpha: 0.58),
-                        blurRadius: 8,
-                        spreadRadius: -3,
-                        offset: const Offset(-4, -5),
-                      ),
-                    ],
-                  ),
-                  child: AnimatedCharacter(
-                    character: avatar.baseCharacter,
-                    skinColor: avatar.skinColor,
-                    size: 84,
-                    animation: isMoving
-                        ? CharacterAnimation.walking
-                        : CharacterAnimation.idle,
-                    showParticles: false,
-                  ),
+                child: AnimatedCharacter(
+                  character: avatar.baseCharacter,
+                  skinColor: avatar.skinColor,
+                  outfitId: avatar.outfitId,
+                  accessoryId: avatar.accessoryId,
+                  size: 84,
+                  animation: isMoving
+                      ? CharacterAnimation.walking
+                      : CharacterAnimation.idle,
+                  showShadow: false,
                 ),
               ),
               Positioned(

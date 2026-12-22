@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
@@ -27,7 +28,7 @@ class _LoadingScreenState extends State<LoadingScreen>
 
   String _currentTip = '';
   // Pick a random character for variety each load
-  final List<String> _characters = ['bear', 'fox', 'rabbit', 'koala', 'owl'];
+  final List<String> _characters = CompanionCatalog.ids;
   late String _randomCharacter;
 
   Timer? _tipTimer;
@@ -48,7 +49,7 @@ class _LoadingScreenState extends State<LoadingScreen>
     '💪 Believe in yourself! You can do amazing things!',
     '🪐 The Number Nebula is infinite!',
     '📝 Writers Realm is full of stories waiting to be told.',
-    '🐨 Kangaroos can jump up to 30 feet in a single hop!',
+    '🦘 A red kangaroo can leap about 8 metres in a single hop!',
   ];
 
   @override
@@ -128,7 +129,7 @@ class _LoadingScreenState extends State<LoadingScreen>
               animation: _backgroundController,
               builder: (context, child) {
                 return CustomPaint(
-                  painter: _BackgroundPainter(
+                  painter: SkyPainter(
                     reduceMotion ? 0 : _backgroundController.value,
                   ),
                 );
@@ -285,10 +286,11 @@ class _LoadingScreenState extends State<LoadingScreen>
   }
 }
 
-class _BackgroundPainter extends CustomPainter {
+/// Blue sky, drifting clouds and a green hill, shared with the avatar creator.
+class SkyPainter extends CustomPainter {
   final double animationValue;
 
-  _BackgroundPainter(this.animationValue);
+  SkyPainter(this.animationValue);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -296,12 +298,12 @@ class _BackgroundPainter extends CustomPainter {
     final Rect rect = Offset.zero & size;
     final Paint gradientPaint = Paint()
       ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
         colors: [
-          Colors.blue.shade100,
-          Colors.purple.shade100,
-          Colors.orange.shade50,
+          Colors.lightBlue.shade400,
+          Colors.lightBlue.shade200,
+          Colors.lightBlue.shade50,
         ],
       ).createShader(rect);
     canvas.drawRect(rect, gradientPaint);
@@ -324,10 +326,20 @@ class _BackgroundPainter extends CustomPainter {
 
       canvas.drawCircle(Offset(x, y), radius, paint);
     }
+
+    // The hill the hero is running over, matching the web boot screen.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width / 2, size.height * 1.12),
+        width: size.width * 1.7,
+        height: size.height * 0.62,
+      ),
+      Paint()..color = Colors.lightGreen.shade600,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _BackgroundPainter oldDelegate) {
+  bool shouldRepaint(covariant SkyPainter oldDelegate) {
     return oldDelegate.animationValue != animationValue;
   }
 }

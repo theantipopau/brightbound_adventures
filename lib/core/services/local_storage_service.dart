@@ -188,6 +188,7 @@ class LocalStorageService {
         'baseCharacter': avatar.baseCharacter,
         'skinColor': avatar.skinColor,
         'outfitId': avatar.outfitId,
+        'accessoryId': avatar.accessoryId,
         'unlockedOutfits': avatar.unlockedOutfits,
         'unlockedAccessories': avatar.unlockedAccessories,
         'experiencePoints': avatar.experiencePoints,
@@ -202,6 +203,8 @@ class LocalStorageService {
         baseCharacter: data['baseCharacter'],
         skinColor: data['skinColor'],
         outfitId: data['outfitId'],
+        // Absent on records saved before wearables could be worn.
+        accessoryId: data['accessoryId'] ?? '',
         unlockedOutfits: List<String>.from(data['unlockedOutfits'] ?? []),
         unlockedAccessories:
             List<String>.from(data['unlockedAccessories'] ?? []),

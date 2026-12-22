@@ -1,0 +1,601 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { BODY, RADIUS, S, SOLID, centreOf, guardianOf, padOf } from './layout.js';
+
+const $ = (id) => document.getElementById(id);
+const send = (type, data = {}) => parent.postMessage({ bb: type, ...data }, location.origin);
+const sfx = (name) => { if (cfg.sound) try { parent.BBSounds.play(name); } catch (_) { /* no audio */ } };
+
+const HALF_BRIDGE = 1.5, SPEED = 8.5, GRAVITY = 34, JUMP = 13.5;
+const SIDE = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2); // hero's right in model space
+const FRONT = new THREE.Vector3(Math.SQRT1_2, 0, Math.SQRT1_2);
+
+const SKIES = {
+  '': [0x3f9df0, 0xd6f1ff], bg_space: [0x0d0b3a, 0x6b3fa0], bg_rainbow: [0x5bb8ff, 0xffe3f3],
+  bg_ocean: [0x0a7fc4, 0xa9f0ee], bg_forest: [0x2c8f6a, 0xe4f7c5], bg_castle: [0xf08a5d, 0xffe6b8],
+};
+const TRAILS = {
+  effect_sparkles: [0xffffff, 0xffe066], effect_fireworks: [0xff4d4d, 0xffc21a, 0x4dabff],
+  effect_rainbow: [0xff5d5d, 0xffa63d, 0xffe14d, 0x5fd068, 0x4dabff, 0xb07cff], effect_stars: [0xffd23f],
+};
+
+let cfg = { sound: false, zones: [] };
+let paused = true, started = false;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+document.body.prepend(renderer.domElement);
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 260);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const cache = new Map();
+/** Home and school Wi-Fi drops requests; one lost file must not end the game. */
+async function fetchModel(name, tries = 4) {
+  try { return await loader.loadAsync(`models/${name}.glb`); } catch (err) {
+    if (tries <= 1) throw err;
+    await new Promise((r) => setTimeout(r, 400 * (5 - tries)));
+    return fetchModel(name, tries - 1);
+  }
+}
+const model = (name) => {
+  if (!cache.has(name)) cache.set(name, fetchModel(name).then((g) => g.scene));
+  return cache.get(name);
+};
+
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.9);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, near: 1, far: 90 });
+sun.shadow.normalBias = .04;
+scene.add(sun, sun.target, new THREE.HemisphereLight(0xdff1ff, 0xb59a86, 1.9));
+
+const clay = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: .6, ...extra });
+const add = (geo, mat, x, y, z, to = scene) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  to.add(m);
+  return m;
+};
+
+// ---- characters -----------------------------------------------------------
+
+class Actor {
+  constructor(node, { skin, outfit, accessory } = {}) {
+    this.root = new THREE.Group();
+    const body = node.clone(true);
+    body.rotation.y = -Math.PI / 4; // Blender "front" to +Z
+    this.root.add(body);
+    this.part = {};
+    this.eyes = [];
+    body.traverse((o) => {
+      if (/^(body|head|armL|armR|legL|legR|tail)$/.test(o.name)) this.part[o.name] = o;
+      if (o.name.startsWith('eye')) { this.eyes.push(o); o.userData.y = o.scale.y; }
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      const tint = { skin, outfit }[o.material.name];
+      if (tint) { o.material = o.material.clone(); o.material.color.set(tint); lift(o.material.color); }
+    });
+    this.base = this.part.body?.position.y ?? 0;
+    if (accessory) model(accessory).then((a) => {
+      const hat = a.getObjectByName('headMesh');
+      if (hat && this.part.head) this.part.head.add(shade(hat.clone(true)));
+    });
+    this.phase = Math.random() * 9;
+    this.cheer = 0;
+  }
+
+  turn(name, axis, angle) { this.part[name]?.quaternion.setFromAxisAngle(axis, angle); }
+
+  animate(dt, speed, airborne) {
+    this.phase += dt * (speed > .5 ? 11 : 2.2);
+    this.cheer = Math.max(0, this.cheer - dt);
+    const p = this.phase, run = Math.min(speed / SPEED, 1);
+    const swing = Math.sin(p) * run * .95;
+    const up = this.cheer > 0 || airborne ? 2.5 : 0;
+    this.turn('legL', SIDE, airborne ? .6 : swing);
+    this.turn('legR', SIDE, airborne ? -.5 : -swing);
+    if (up) {
+      this.turn('armL', FRONT, -up + Math.sin(p * 4) * .2);
+      this.turn('armR', FRONT, up - Math.sin(p * 4) * .2);
+    } else {
+      this.turn('armL', SIDE, -swing + Math.sin(p) * .06);
+      this.turn('armR', SIDE, swing - Math.sin(p) * .06);
+    }
+    this.turn('head', FRONT, Math.sin(p * .5) * .05);
+    this.turn('tail', new THREE.Vector3(0, 1, 0), Math.sin(p * (run ? 1 : 1.6)) * .35);
+    if (this.part.body) this.part.body.position.y = this.base + (run ? Math.abs(Math.sin(p)) * .1 : Math.sin(p) * .02);
+    const shut = p % 9 < .3 && !run;
+    for (const e of this.eyes) e.scale.y = e.userData.y * (shut ? .15 : 1);
+  }
+}
+
+const lift = (c) => { // pure black loses all shading
+  const h = c.getHSL({}, THREE.SRGBColorSpace);
+  if (h.l < .16) c.setHSL(h.h, h.s, .16, THREE.SRGBColorSpace);
+};
+const shade = (o) => { o.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); return o; };
+
+// ---- world ----------------------------------------------------------------
+
+const centre = (i) => new THREE.Vector3(...centreOf(i));
+const bridges = []; // {a, b, dir, len, open}
+const coins = [], blocks = [], npcs = [], spinners = [];
+let islands = [], hero, trail = null;
+const vel = new THREE.Vector3(), pos = new THREE.Vector3();
+let ground = true, facing = 0, here = -1, action = null;
+
+function label(text, colour = '#fff', bg = '#2b1c50', width = 7) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.beginPath(); g.roundRect(4, 4, 504, 120, 44); g.fill();
+  g.lineWidth = 8; g.strokeStyle = colour; g.stroke();
+  let px = 62;
+  do g.font = `600 ${px}px Fredoka, sans-serif`; while (g.measureText(text).width > 450 && --px > 20);
+  g.fillStyle = colour; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t }));
+  s.scale.set(width, width / 4, 1);
+  return s;
+}
+
+function sky(id) {
+  const [top, low] = (SKIES[id] ?? SKIES['']).map((c) => new THREE.Color(c));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: top }, low: { value: low } },
+    vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: 'varying float h; uniform vec3 top, low; void main(){ gl_FragColor = vec4(mix(low, top, smoothstep(-.35, .35, h)), 1.);\n#include <colorspace_fragment>\n}',
+  }));
+  dome.onBeforeRender = () => dome.position.copy(camera.position);
+  dome.frustumCulled = false;
+  scene.add(dome);
+  scene.fog = new THREE.Fog(low, 55, 150);
+
+  const night = id === 'bg_space';
+  const n = night ? 150 : 70;
+  const puff = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(1, night ? 0 : 2),
+    night ? new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }) : clay(0xffffff, { roughness: 1, emissive: 0x9fb8cc, emissiveIntensity: .35 }), n);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) {
+    const cluster = Math.floor(i / 5), rx = Math.sin(cluster * 12.99) * .5 + .5;
+    if (night) m.makeScale(.18, .18, .18).setPosition(Math.random() * 230 - 20, Math.random() * 60 - 30, -30 - Math.random() * 40);
+    else m.makeScale(3.4 - (i % 5) * .35, 2 - (i % 5) * .18, 2.2).setPosition(
+      cluster * 14 - 10 + ((i % 5) - 2) * 2.4, (cluster % 2 ? -13 : 9) + (i % 3) * .7 + rx * 4, -34 - rx * 14);
+    puff.setMatrixAt(i, m);
+  }
+  scene.add(puff);
+  if (id === 'bg_rainbow') TRAILS.effect_rainbow.forEach((c, i) => {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(46 - i * 2.1, 1.05, 8, 60, Math.PI), new THREE.MeshBasicMaterial({ color: c, fog: false }));
+    arc.position.set(80, -16, -60);
+    scene.add(arc);
+  });
+  const sea = id === 'bg_ocean';
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(500, 300), new THREE.MeshStandardMaterial({ color: sea ? 0x1aa6d6 : low, roughness: sea ? .15 : 1 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(80, -14, 0);
+  if (sea) scene.add(floor);
+}
+
+const coinGeo = new THREE.CylinderGeometry(.42, .42, .13, 24).rotateX(Math.PI / 2);
+const coinMat = clay(0xffc21a, { metalness: .35, roughness: .25, emissive: 0x8a5500, emissiveIntensity: .35 });
+function coin(x, y, z) { const c = add(coinGeo, coinMat, x, y, z); coins.push(c); spinners.push(c); }
+
+let blockFace;
+function questionBlock(x, z, i, done) {
+  blockFace ??= (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffb800'; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = '#a65c00'; g.lineWidth = 12; g.strokeRect(6, 6, 116, 116);
+    g.fillStyle = '#fff'; g.font = '600 96px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 70);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const m = add(new THREE.BoxGeometry(1.7, 1.7, 1.7), clay(0xffffff, { map: blockFace, emissive: 0xffb800, emissiveIntensity: .12 }), x, 5.1, z);
+  const b = { m, id: `bridge-${i}`, zone: i, bump: 0, done };
+  if (done) spend(b);
+  blocks.push(b);
+}
+const spend = (b) => { b.done = true; b.m.material = clay(0xb08a5a); };
+
+function bridge(i) {
+  const a = centre(i), b = centre(i + 1), dir = b.clone().sub(a).normalize(), len = a.distanceTo(b);
+  const open = cfg.zones[i + 1].unlocked, right = new THREE.Vector3(-dir.z, 0, dir.x);
+  bridges.push({ a, b, dir, len, open });
+  const from = RADIUS + .1, to = len - RADIUS - .1, n = Math.round((to - from) / .95);
+  const planks = new THREE.InstancedMesh(new THREE.BoxGeometry(.82, .3, 3.5), clay(0xffffff), n);
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(dir.z, dir.x));
+  const M = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), colour = new THREE.Color();
+  for (let k = 0; k < n; k++) {
+    const p = a.clone().addScaledVector(dir, from + (k + .5) * (to - from) / n);
+    p.y = -.15;
+    planks.setMatrixAt(k, M.compose(p, yaw, one));
+    planks.setColorAt(k, colour.set(open ? [0xc98544, 0xb9763a, 0xd6954f][k % 3] : 0x9a8f8a));
+  }
+  planks.castShadow = planks.receiveShadow = true;
+  scene.add(planks);
+  const post = new THREE.CylinderGeometry(.14, .16, 1.3, 12), wood = clay(0x7a4420);
+  for (const s of [-1, 1]) {
+    for (const t of [from, (from + to) / 2, to]) {
+      const p = a.clone().addScaledVector(dir, t).addScaledVector(right, s * 1.8);
+      add(post, wood, p.x, .45, p.z);
+    }
+    const rail = add(new THREE.CylinderGeometry(.06, .06, to - from, 8).rotateZ(Math.PI / 2), clay(0xf2dfb6), 0, .95, 0);
+    rail.position.copy(a).addScaledVector(dir, len / 2).addScaledVector(right, s * 1.8).setY(.95);
+    rail.quaternion.copy(yaw);
+  }
+  const mid = a.clone().addScaledVector(dir, len / 2);
+  if (open) {
+    questionBlock(mid.x, mid.z, i, cfg.done.includes(`bridge-${i}`));
+    for (const t of [-4, -2.6, 2.6, 4]) { const p = mid.clone().addScaledVector(dir, t); coin(p.x, 1.2, p.z); }
+  } else {
+    const g = a.clone().addScaledVector(dir, from + 1.6);
+    const gate = add(new THREE.BoxGeometry(.35, 1.9, 3.7), clay(0x8b5cf6), g.x, .95, g.z);
+    gate.quaternion.copy(yaw);
+    const need = cfg.zones[i + 1].required;
+    const l = label(`Needs ${need} stars`, '#ffd23f', '#2b1c50', 6);
+    l.position.set(g.x, 3.4, g.z);
+    scene.add(l);
+  }
+}
+
+async function buildIsland(i) {
+  const z = cfg.zones[i], c = centre(i);
+  const g = shade((await model(z.id)).clone(true));
+  g.rotation.y = -Math.PI / 4;
+  g.scale.setScalar(S);
+  g.position.copy(c).setY(-.11 * S);
+  scene.add(g);
+  if (!z.unlocked) g.traverse((m) => {
+    if (!m.isMesh) return;
+    m.material = m.material.clone();
+    const h = m.material.color.getHSL({}, THREE.SRGBColorSpace);
+    m.material.color.setHSL(h.h, h.s * .4, h.l * .85 + .06, THREE.SRGBColorSpace);
+  });
+  const l = label(z.name, '#fff', z.color, 9);
+  l.position.set(c.x, 14.6, c.z);
+  scene.add(l);
+  if (!z.unlocked) return;
+  const pad = add(new THREE.CylinderGeometry(1.3, 1.45, .5, 40), clay(0xffd23f, { emissive: 0xffb300, emissiveIntensity: .5 }), c.x + padOf(z.id)[0], .12, c.z + padOf(z.id)[1]);
+  pad.castShadow = false;
+  z.pad = pad.position;
+  for (let k = 0; k < 5; k++) {
+    const a = Math.PI * (.12 + k * .19);
+    if (Math.abs(Math.cos(a)) > .25) coin(c.x + Math.cos(a) * 5.7, 1.2, c.z + Math.sin(a) * 5.7);
+  }
+}
+
+async function addGuardian(i) {
+  const z = cfg.zones[i];
+  if (!z.unlocked || !z.guardian) return;
+  const a = new Actor(await model(z.guardian.model), { accessory: z.guardian.wears, outfit: z.color });
+  const c = centre(i);
+  a.root.position.set(c.x + guardianOf(z.id)[0], 0, c.z + guardianOf(z.id)[1]);
+  a.root.rotation.y = .5;
+  a.root.scale.setScalar(.95);
+  scene.add(a.root);
+  const l = label(z.guardian.name, '#2b1c50', '#ffffff', 3.4);
+  l.position.set(c.x + guardianOf(z.id)[0], 3.9, c.z + guardianOf(z.id)[1]);
+  scene.add(l);
+  npcs.push({ a, zone: i, at: a.root.position });
+}
+
+// ---- particles ------------------------------------------------------------
+
+const BITS = 160;
+const bits = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.16), new THREE.MeshBasicMaterial({ color: 0xffffff }), BITS);
+bits.frustumCulled = false;
+const bit = Array.from({ length: BITS }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3() }));
+let nextBit = 0;
+const tmpM = new THREE.Matrix4(), tmpC = new THREE.Color(), tmpV = new THREE.Vector3();
+bits.setColorAt(0, tmpC);
+scene.add(bits);
+function burst(x, y, z, colours, count, force) {
+  for (let i = 0; i < count; i++) {
+    const b = bit[nextBit];
+    b.life = 1;
+    b.p.set(x, y, z);
+    b.v.set((Math.random() - .5) * force, Math.random() * force, (Math.random() - .5) * force);
+    bits.setColorAt(nextBit, tmpC.set(colours[i % colours.length]));
+    nextBit = (nextBit + 1) % BITS;
+  }
+  bits.instanceColor.needsUpdate = true;
+}
+function stepBits(dt) {
+  bit.forEach((b, i) => {
+    b.life = Math.max(0, b.life - dt * 1.5);
+    b.v.y -= 9 * dt;
+    b.p.addScaledVector(b.v, dt);
+    bits.setMatrixAt(i, tmpM.makeScale(b.life, b.life, b.life).setPosition(b.p));
+  });
+  bits.instanceMatrix.needsUpdate = true;
+}
+
+// ---- input ----------------------------------------------------------------
+
+const keys = new Set(), stick = { x: 0, y: 0 };
+let wantJump = 0, target = null;
+const MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+addEventListener('keydown', (e) => {
+  if (panelOpen()) { if (e.code === 'Escape' && closable) close(); return; }
+  if (MOVE[e.code]) { keys.add(e.code); target = null; e.preventDefault(); }
+  if (e.code === 'Space') { if (!e.repeat) wantJump = .12; e.preventDefault(); }
+  if ((e.code === 'Enter' || e.code === 'KeyE') && !e.repeat && document.activeElement?.tagName !== 'BUTTON') action?.run();
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+const pad = $('stick');
+const drag = (e) => {
+  const r = pad.getBoundingClientRect();
+  let x = (e.clientX - r.left - r.width / 2) / 44, y = (e.clientY - r.top - r.height / 2) / 44;
+  const l = Math.hypot(x, y);
+  if (l > 1) { x /= l; y /= l; }
+  stick.x = x; stick.y = y; target = null;
+  $('nub').style.transform = `translate(${x * 44}px, ${y * 44}px)`;
+};
+pad.onpointerdown = (e) => { pad.setPointerCapture(e.pointerId); drag(e); };
+pad.onpointermove = (e) => { if (pad.hasPointerCapture(e.pointerId)) drag(e); };
+pad.onpointerup = pad.onpointercancel = () => { stick.x = stick.y = 0; $('nub').style.transform = ''; };
+$('jump').onpointerdown = () => { wantJump = .12; };
+$('act').onclick = () => { action?.run(); $('act').blur(); };
+$('map').onclick = () => send('map');
+$('shop').onclick = () => send('shop');
+
+// Tap or click the ground to walk there.
+const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+renderer.domElement.onpointerdown = (e) => {
+  if (paused) return;
+  ray.setFromCamera(tmpV.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2, 0), camera);
+  target = ray.ray.intersectPlane(plane, new THREE.Vector3());
+};
+
+// ---- panels ---------------------------------------------------------------
+
+let closable = true;
+const panelOpen = () => $('panel').classList.contains('on');
+function open(title, text, options, canClose = true) {
+  paused = true; closable = canClose;
+  keys.clear();
+  $('ptitle').textContent = title;
+  $('ptext').textContent = text;
+  $('popts').replaceChildren(...options.map(([name, run, cls]) => {
+    const b = document.createElement('button');
+    b.className = `card ${cls ?? ''}`;
+    b.textContent = name;
+    b.onclick = () => run(b);
+    return b;
+  }));
+  $('panel').classList.add('on');
+  $('popts').firstChild?.focus({ preventScroll: true });
+}
+function close() { $('panel').classList.remove('on'); paused = false; focus(); }
+
+function talk(i) {
+  const z = cfg.zones[i];
+  npcs.find((n) => n.zone === i).a.cheer = 1.5;
+  sfx('popup');
+  open(`${z.guardian.name}, ${z.guardian.title}`, z.guardian.says, [
+    [`Go into ${z.name}`, () => enter(i), 'go'], ['Keep exploring', close],
+  ]);
+}
+function enter(i) { sfx('whoosh'); send('enter', { zone: cfg.zones[i].id }); }
+
+let asking = null;
+function ask(b) {
+  if (b.done || asking) return;
+  asking = b; b.bump = 1; paused = true;
+  sfx('popup');
+  send('ask', { block: b.id, zone: cfg.zones[b.zone].id });
+}
+function question(q) {
+  const b = asking;
+  if (!b) return;
+  if (!q) { asking = null; paused = false; return; }
+  let tries = 0;
+  open('Question block', q.question, q.options.map((o, i) => [o, (el) => {
+    if (el.disabled) return;
+    if (i !== q.correct) {
+      tries++;
+      el.disabled = true; el.classList.add('no');
+      sfx('wrong');
+      $('ptitle').textContent = tries === 1 ? 'Not that one. Try again!' : 'Keep going, you can do it!';
+      if (q.hint) $('ptext').textContent = `${q.question}\n\nHint: ${q.hint}`;
+      return;
+    }
+    asking = null;
+    spend(b);
+    hero.cheer = 1.6;
+    sfx('correct');
+    burst(b.m.position.x, 4.6, b.m.position.z, [0xffd23f, 0xff6b9d, 0x4dabff], 40, 9);
+    send('solved', { block: b.id, firstTry: tries === 0 });
+    $('purse').textContent = ++cfg.purse;
+    open('You got it! +1 star to spend', q.explanation || `The answer is ${o}.`, [['Keep going', close, 'go']]);
+  }]), false);
+}
+
+// ---- loop -----------------------------------------------------------------
+
+/** Keep [p] on an island or an open bridge, and out of scenery. No falling. */
+function confine(p, from) {
+  let ok = false;
+  let best = null, bestD = Infinity;
+  islands.forEach((c, i) => {
+    if (!cfg.zones[i].unlocked) return;
+    const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
+    if (d <= RADIUS) ok = true;
+    else if (d - RADIUS < bestD) { bestD = d - RADIUS; best = [c.x + dx / d * RADIUS, c.z + dz / d * RADIUS]; }
+  });
+  if (!ok) for (const b of bridges) {
+    const t = (p.x - b.a.x) * b.dir.x + (p.z - b.a.z) * b.dir.z;
+    const s = (p.x - b.a.x) * -b.dir.z + (p.z - b.a.z) * b.dir.x;
+    const end = b.open ? b.len : RADIUS + 1;
+    const ct = THREE.MathUtils.clamp(t, 0, end), cs = THREE.MathUtils.clamp(s, -HALF_BRIDGE, HALF_BRIDGE);
+    const d = Math.hypot(t - ct, s - cs);
+    if (d < 1e-6) { ok = true; break; }
+    if (d < bestD) { bestD = d; best = [b.a.x + b.dir.x * ct - b.dir.z * cs, b.a.z + b.dir.z * ct + b.dir.x * cs]; }
+  }
+  if (!ok) { if (best && bestD < 3) { p.x = best[0]; p.z = best[1]; } else p.copy(from); }
+  islands.forEach((c, i) => {
+    if (Math.abs(p.x - c.x) > RADIUS) return;
+    for (const [f, s, r] of SOLID[cfg.zones[i].id] ?? []) {
+      const dx = p.x - c.x - s * S, dz = p.z - c.z - f * S, d = Math.hypot(dx, dz) || .01, R = r * S + BODY;
+      if (d < R) { p.x += dx / d * (R - d); p.z += dz / d * (R - d); }
+    }
+  });
+}
+
+const prev = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3();
+let coinCount = 0, trailT = 0, wasMoving = false;
+function step(dt) {
+  let x = stick.x, z = stick.y;
+  for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; }
+  if (target && !x && !z) {
+    x = target.x - pos.x; z = target.z - pos.z;
+    if (Math.hypot(x, z) < .4) { target = null; x = z = 0; }
+  }
+  const l = Math.hypot(x, z);
+  if (l > 1) { x /= l; z /= l; }
+  const ease = 1 - Math.exp(-dt * 12);
+  vel.x += (x * SPEED - vel.x) * ease;
+  vel.z += (z * SPEED - vel.z) * ease;
+  wantJump = Math.max(0, wantJump - dt);
+  if (wantJump && ground) { vel.y = JUMP; ground = false; wantJump = 0; sfx('whoosh'); }
+  prev.copy(pos);
+  vel.y -= GRAVITY * dt;
+  pos.addScaledVector(vel, dt);
+  if (pos.y <= 0) { if (!ground) burst(pos.x, .1, pos.z, [0xffffff], 5, 3); pos.y = 0; vel.y = 0; ground = true; }
+  confine(pos, prev);
+  if (target && pos.distanceToSquared(prev) < 1e-6 * 4) target = null; // blocked
+  if (l > .1) {
+    const want = Math.atan2(vel.x, vel.z);
+    facing += Math.atan2(Math.sin(want - facing), Math.cos(want - facing)) * (1 - Math.exp(-dt * 14));
+  }
+
+  for (let i = coins.length - 1; i >= 0; i--) {
+    const c = coins[i];
+    if (Math.hypot(c.position.x - pos.x, c.position.z - pos.z) < 1.1 && Math.abs(c.position.y - pos.y - 1) < 1.6) {
+      coins.splice(i, 1); spinners.splice(spinners.indexOf(c), 1); scene.remove(c);
+      $('coins').textContent = ++coinCount;
+      sfx('click');
+      burst(c.position.x, c.position.y, c.position.z, [0xffd23f], 8, 5);
+    }
+  }
+  action = null;
+  for (const b of blocks) {
+    if (b.done) continue;
+    const near = Math.hypot(b.m.position.x - pos.x, b.m.position.z - pos.z);
+    if (near < 1.5 && vel.y > 0 && pos.y + 2.5 > 4.25) { vel.y = 0; ask(b); }
+    else if (near < 2.6) action = { text: 'Open the ? block', run: () => ask(b) };
+  }
+  here = -1;
+  islands.forEach((c, i) => {
+    if (Math.hypot(pos.x - c.x, pos.z - c.z) > RADIUS + 1) return;
+    here = i;
+    const zone = cfg.zones[i];
+    const n = npcs.find((v) => v.zone === i);
+    if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: `Go into ${zone.name}`, run: () => enter(i) };
+    else if (n && Math.hypot(pos.x - n.at.x, pos.z - n.at.z) < 2.6) action = { text: `Talk to ${zone.guardian.name}`, run: () => talk(i) };
+  });
+
+  const speed = Math.hypot(vel.x, vel.z);
+  if (trail && speed > 2 && (trailT -= dt) < 0) { trailT = .06; burst(pos.x, pos.y + .5, pos.z, [trail[Math.floor(Math.random() * trail.length)]], 1, 2); }
+  wasMoving = speed > .5;
+}
+
+let shown = '', visited = -1;
+function hud() {
+  const text = !paused && action ? action.text : '';
+  if (text !== shown) { shown = text; $('act').textContent = text; $('act').style.display = text ? 'block' : 'none'; }
+  if (here >= 0 && here !== visited) {
+    visited = here;
+    const z = cfg.zones[here], b = $('banner');
+    b.style.background = z.color;
+    b.replaceChildren(z.name, Object.assign(document.createElement('small'), { textContent: `${z.mastered} of ${z.total} skills mastered` }));
+    b.classList.add('on');
+    clearTimeout(hud.t);
+    hud.t = setTimeout(() => b.classList.remove('on'), 2600);
+    send('at', { zone: z.id });
+  }
+}
+
+const timer = new THREE.Timer();
+timer.connect(document);
+function follow(k) {
+  const narrow = camera.aspect < 1;
+  look.set(pos.x, 2.2 + pos.y * .3, pos.z - 1);
+  eye.set(pos.x, narrow ? 12 : 9.5, pos.z + (narrow ? 25 : 18));
+  camera.position.lerp(eye, k);
+  camera.lookAt(camera.position.x, look.y, camera.position.z - eye.z + look.z);
+  sun.position.set(pos.x - 14, 30, pos.z + 16);
+  sun.target.position.copy(pos);
+}
+function frame(now) {
+  timer.update(now);
+  const dt = Math.min(timer.getDelta(), .05), t = timer.getElapsed();
+  if (!paused) step(dt); else { vel.x = vel.z = 0; if (!ground) { pos.y = Math.max(0, pos.y - 9 * dt); ground = pos.y === 0; } }
+  hero.root.position.copy(pos);
+  hero.root.rotation.y = facing;
+  hero.animate(dt, paused ? 0 : Math.hypot(vel.x, vel.z), !ground);
+  for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) n.a.animate(dt, 0, false);
+  if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
+  for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
+  stepBits(dt);
+  hud();
+  follow(cfg.reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
+  renderer.render(scene, camera);
+}
+
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+
+async function start(data) {
+  if (started) return;
+  started = true;
+  cfg = data;
+  $('stars').textContent = cfg.stars;
+  $('purse').textContent = cfg.purse;
+  $('walk').style.backgroundImage = `url(../assets/assets/images/heroes/${cfg.hero}.webp)`;
+  const first = cfg.zones[0].id, total = cfg.zones.length + 2;
+  let loaded = 0;
+  const tick = (p) => p.then((v) => { $('fill').style.width = `${Math.round(++loaded / total * 100)}%`; return v; });
+  await tick(document.fonts.load('600 20px Fredoka').catch(() => {}));
+  islands = cfg.zones.map((_, i) => centre(i));
+  sky(cfg.sky);
+  const [body] = await Promise.all([tick(model(cfg.hero)), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
+  for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
+  hero = new Actor(body, { skin: cfg.skin, outfit: cfg.outfit, accessory: cfg.accessory });
+  scene.add(hero.root);
+  trail = TRAILS[cfg.trail] ?? null;
+  const at = Math.max(0, cfg.zones.findIndex((z) => z.id === (cfg.at || first) && z.unlocked));
+  pos.set(centre(at).x + 2.2, 0, centre(at).z + 5.6);
+  resize();
+  follow(1);
+  renderer.setAnimationLoop(frame);
+  $('load').classList.add('off');
+  paused = false;
+  focus();
+  send('playing');
+  cfg.zones.forEach((_, i) => addGuardian(i).catch(() => {})); // after first paint: nice to have
+}
+
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || e.source !== parent) return;
+  const d = e.data;
+  if (d?.bb === 'init') start(d).catch((err) => send('failed', { why: String(err) }));
+  if (d?.bb === 'question') question(d.q);
+});
+send('ready');
+// Read-only window for browser checks.
+window.world = { state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, coinCount, action: action?.text, npcs: npcs.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

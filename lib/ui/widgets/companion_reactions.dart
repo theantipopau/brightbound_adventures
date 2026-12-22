@@ -94,6 +94,8 @@ class QuizCompanionCorner extends StatelessWidget {
             child: AnimatedCharacter(
               character: avatar.baseCharacter,
               skinColor: avatar.skinColor,
+              outfitId: avatar.outfitId,
+              accessoryId: avatar.accessoryId,
               size: 56,
               animation: CharacterAnimation.idle,
             ),

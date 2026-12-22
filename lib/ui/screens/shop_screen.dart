@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
@@ -401,6 +402,7 @@ class _ShopScreenState extends State<ShopScreen>
             return ModernShopItemCard(
               item: items[index],
               shopService: shop,
+              avatar: context.watch<AvatarProvider>().avatar,
               onTap: () => _showItemDetails(items[index], shop),
             );
           },
@@ -415,8 +417,11 @@ class _ShopScreenState extends State<ShopScreen>
       builder: (dialogContext) {
         final avatarProvider = dialogContext.watch<AvatarProvider>();
         final isEquippableOutfit = item.category == ShopCategory.outfits;
-        final isEquipped =
-            isEquippableOutfit && avatarProvider.avatar?.outfitId == item.id;
+        final isAccessory = item.category == ShopCategory.avatarAccessories;
+        final isEquipped = (isEquippableOutfit &&
+                avatarProvider.avatar?.outfitId == item.id) ||
+            (isAccessory && avatarProvider.avatar?.accessoryId == item.id) ||
+            shop.equippedIn(item.category) == item.id;
 
         return AlertDialog(
           shape: RoundedRectangleBorder(
@@ -428,10 +433,21 @@ class _ShopScreenState extends State<ShopScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  item.emoji,
-                  style: const TextStyle(fontSize: 80),
-                ),
+                if (avatarProvider.avatar case final avatar?
+                    when isEquippableOutfit || isAccessory)
+                  // Try it on before spending stars.
+                  AnimatedCharacter(
+                    character: avatar.baseCharacter,
+                    skinColor: avatar.skinColor,
+                    outfitId: isEquippableOutfit ? item.id : avatar.outfitId,
+                    accessoryId: isAccessory ? item.id : avatar.accessoryId,
+                    size: 90,
+                  )
+                else
+                  Text(
+                    item.emoji,
+                    style: const TextStyle(fontSize: 80),
+                  ),
                 const SizedBox(height: 16),
                 Text(
                   item.name,
@@ -534,19 +550,25 @@ class _ShopScreenState extends State<ShopScreen>
                       ],
                     ),
                   ),
-                  if (isEquippableOutfit) ...[
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: isEquipped
-                            ? null
-                            : () => _equipOutfit(item, dialogContext),
-                        icon: const Icon(Icons.checkroom_rounded),
-                        label: Text(isEquipped ? 'Wearing Now' : 'Wear Outfit'),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      // An outfit is swapped, never removed; everything else
+                      // can be taken off again.
+                      onPressed: isEquipped && isEquippableOutfit
+                          ? null
+                          : () => _equip(item, dialogContext, on: !isEquipped),
+                      icon: const Icon(Icons.checkroom_rounded),
+                      label: Text(
+                        !isEquipped
+                            ? 'Use It'
+                            : isEquippableOutfit
+                                ? 'Wearing Now'
+                                : 'Take It Off',
                       ),
                     ),
-                  ],
+                  ),
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: () => Navigator.pop(dialogContext),
@@ -603,24 +625,15 @@ class _ShopScreenState extends State<ShopScreen>
   }
 
   String _rewardImpactText(ShopItem item, {required bool isEquipped}) {
-    if (isEquipped) {
-      return 'Your character is wearing this outfit on the world map.';
-    }
-
-    switch (item.category) {
-      case ShopCategory.outfits:
-        return item.isPurchased
-            ? 'Owned outfit. Wear it to update your character on the map.'
-            : 'Unlocks a wearable outfit and equips it right away.';
-      case ShopCategory.avatarAccessories:
-        return 'Unlocks a character accessory for the avatar collection.';
-      case ShopCategory.backgrounds:
-        return 'Adds a collectible backdrop for future profile and map scenes.';
-      case ShopCategory.effects:
-        return 'Adds a collectible visual effect for future celebrations.';
-      case ShopCategory.specialItems:
-        return 'Adds a special boost item for the adventure inventory.';
-    }
+    return switch (item.category) {
+      ShopCategory.outfits || ShopCategory.avatarAccessories => isEquipped
+          ? 'Your hero is wearing this right now.'
+          : 'Your hero wears this everywhere in the game.',
+      ShopCategory.backgrounds => isEquipped
+          ? 'This is the sky over your 3D world right now.'
+          : 'Changes the sky over your 3D world.',
+      ShopCategory.effects => 'Your hero leaves this trail in the 3D world.',
+    };
   }
 
   void _purchaseItem(ShopItem item, ShopService shop) async {
@@ -646,28 +659,39 @@ class _ShopScreenState extends State<ShopScreen>
 
   Future<void> _unlockAvatarReward(ShopItem item) async {
     final avatarProvider = context.read<AvatarProvider>();
-    if (!avatarProvider.hasAvatar) return;
+    if (item.category == ShopCategory.outfits) {
+      await avatarProvider.unlockOutfit(item.id);
+    } else if (item.category == ShopCategory.avatarAccessories) {
+      await avatarProvider.unlockAccessory(item.id);
+    }
+    await _setEquipped(item, true);
+  }
 
+  Future<void> _setEquipped(ShopItem item, bool on) async {
+    if (!mounted) return;
+    final avatarProvider = context.read<AvatarProvider>();
     switch (item.category) {
       case ShopCategory.outfits:
-        await avatarProvider.unlockOutfit(item.id);
         await avatarProvider.changeOutfit(item.id);
-        break;
       case ShopCategory.avatarAccessories:
-        await avatarProvider.unlockAccessory(item.id);
-        break;
+        await avatarProvider.changeAccessory(on ? item.id : '');
       case ShopCategory.backgrounds:
       case ShopCategory.effects:
-      case ShopCategory.specialItems:
-        break;
+        await context
+            .read<ShopService>()
+            .equip(item.category, on ? item.id : '');
     }
   }
 
-  Future<void> _equipOutfit(ShopItem item, BuildContext dialogContext) async {
-    await context.read<AvatarProvider>().changeOutfit(item.id);
+  Future<void> _equip(
+    ShopItem item,
+    BuildContext dialogContext, {
+    required bool on,
+  }) async {
+    await _setEquipped(item, on);
     if (!dialogContext.mounted) return;
     Navigator.pop(dialogContext);
-    _showEquippedSuccess(item);
+    if (on) _showEquippedSuccess(item);
   }
 
   void _showPurchaseSuccess(ShopItem item) {
@@ -679,9 +703,7 @@ class _ShopScreenState extends State<ShopScreen>
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                item.category == ShopCategory.outfits
-                    ? 'You bought and equipped ${item.name}!'
-                    : 'You bought ${item.name}!',
+                'You bought and equipped ${item.name}!',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),

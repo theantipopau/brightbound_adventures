@@ -21,7 +21,7 @@
         margin: 0;
         padding: 0;
         overflow: hidden;
-        background-color: #ffffff;
+        background-color: #6ec3f4;
       }
       body {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -30,6 +30,18 @@
         width: 100%;
         height: 100%;
       }
+      #boot {
+        position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; color: #2b1c50;
+        font-size: 24px; font-weight: 700; transition: opacity .3s;
+        background: radial-gradient(120% 60% at 50% 118%, #5cb04a 0 60%, transparent 60.5%), linear-gradient(#54b4f2, #d6f1ff);
+      }
+      #boot i {
+        width: 220px; height: 220px; background: url(assets/assets/images/heroes/bear.webp) 0 0 / 500% 300%;
+        animation: boot-walk .36s steps(1) infinite;
+      }
+      @keyframes boot-walk { 0% { background-position: 50% 0; } 50% { background-position: 75% 0; } }
+      @media (prefers-reduced-motion: reduce) { #boot i { animation: none; } }
     </style>
     <script src="flutter_bootstrap.js" async></script>
     <!-- BrightBound Web Audio synthesiser (loads before Flutter boots) -->
@@ -45,5 +57,13 @@
     </script>
   </head>
   <body>
+    <div id="boot" role="status"><i></i>Loading your adventure</div>
+    <script>
+      addEventListener('flutter-first-frame', function () {
+        var boot = document.getElementById('boot');
+        boot.style.opacity = 0;
+        setTimeout(function () { boot.remove(); }, 300);
+      });
+    </script>
   </body>
 </html>

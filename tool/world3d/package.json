@@ -1,0 +1,20 @@
+{
+  "name": "brightbound-world3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild main.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=../../web/world3d/world.js",
+    "test": "node check.mjs",
+    "models": "node optimise.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "esbuild": "0.28.2",
+    "meshoptimizer": "1.3.0"
+  }
+}

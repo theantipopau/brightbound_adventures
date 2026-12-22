@@ -1,13 +1,11 @@
 export 'achievement_card.dart';
 export 'animated_character.dart';
-export 'avatar_widgets.dart';
 export 'daily_challenge_card.dart';
 export 'fantasy_map.dart';
 export 'graphics_helpers.dart';
 export 'skill_widgets.dart';
 export 'xp_widgets.dart';
 export 'level_up_dialog.dart';
-export 'rpg_character.dart';
 export 'responsive_wrapper.dart';
 export 'responsive_quiz_layout.dart';
 export 'tracing_widget.dart';

@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ThemeModeService extends ChangeNotifier {
   static const String _themeModeKey = 'themeMode';
 
-  ThemeMode _themeMode = ThemeMode.system;
+  // Bright by default: following a dark device showed the dark theme while
+  // Settings said dark mode was off.
+  ThemeMode _themeMode = ThemeMode.light;
 
   ThemeMode get themeMode => _themeMode;
   bool get isDarkMode => _themeMode == ThemeMode.dark;
@@ -30,13 +32,12 @@ class ThemeModeService extends ChangeNotifier {
 
   ThemeMode _fromStored(String? value) {
     switch (value) {
-      case 'light':
-        return ThemeMode.light;
       case 'dark':
         return ThemeMode.dark;
       case 'system':
-      default:
         return ThemeMode.system;
+      default:
+        return ThemeMode.light;
     }
   }
 

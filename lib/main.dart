@@ -101,20 +101,13 @@ class BrightBoundApp extends StatelessWidget {
                 (mediaQuery.textScaler.scale(1) * textScale).clamp(1.0, 2.0),
               ),
             );
-            // DefaultTextStyle.merge ensures the bundled NotoEmoji font is listed
-            // as a fallback for every Text widget, preventing Flutter Web CanvasKit
-            // from spinning in requestAnimationFrame trying to download Noto fonts.
             return MediaQuery(
               data: adjustedMediaQuery,
-              child: DefaultTextStyle.merge(
-                style:
-                    const TextStyle(fontFamilyFallback: [AppTheme.fontEmoji]),
-                child: ResponsiveWrapper(
-                  designSize: const Size(1280, 800),
-                  minWidth: true,
-                  minHeight: true,
-                  child: child!,
-                ),
+              child: ResponsiveWrapper(
+                designSize: const Size(1280, 800),
+                minWidth: true,
+                minHeight: true,
+                child: child!,
               ),
             );
           },
@@ -122,7 +115,9 @@ class BrightBoundApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           onGenerateRoute: (settings) {
             final routes = <String, WidgetBuilder>{
-              '/avatar-creator': (_) => const AvatarCreatorScreen(),
+              // Always daytime: heroes are chosen against a bright sky.
+              '/avatar-creator': (_) =>
+                  Theme(data: lightTheme, child: const AvatarCreatorScreen()),
               '/world-map': (_) => const WorldMapScreen(),
               '/world-entry': (_) => const WorldEntryScreen(),
               '/settings': (_) => const SettingsScreen(),
@@ -404,6 +399,11 @@ class _SplashScreenState extends State<SplashScreen>
         ),
         child: Stack(
           children: [
+            // Laid out but never shown: starts the colour emoji download now, so
+            // the map does not open with empty boxes.
+            const Offstage(
+                child: Text('🌲🌌🔢📖🔬🎨🧠🏟️⭐🔒🐻🎯🎮🛍️🏆🌏▶️💡✨')),
+
             // Animated stars background
             AnimatedBuilder(
               animation: _starsController,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
+import 'package:brightbound_adventures/core/models/avatar.dart';
 import 'package:brightbound_adventures/core/services/shop_service.dart';
+import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 
 /// Modern shop item card with animations and hover effects
 class ModernShopItemCard extends StatefulWidget {
@@ -8,11 +10,15 @@ class ModernShopItemCard extends StatefulWidget {
   final ShopService shopService;
   final VoidCallback? onTap;
 
+  /// Models clothes and accessories; other items show their emoji.
+  final Avatar? avatar;
+
   const ModernShopItemCard({
     super.key,
     required this.item,
     required this.shopService,
     this.onTap,
+    this.avatar,
   });
 
   @override
@@ -53,8 +59,6 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
         return Colors.orange;
       case ShopCategory.outfits:
         return Colors.purple;
-      case ShopCategory.specialItems:
-        return Colors.amber;
     }
   }
 
@@ -68,9 +72,26 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
         return Icons.auto_awesome;
       case ShopCategory.outfits:
         return Icons.style;
-      case ShopCategory.specialItems:
-        return Icons.stars;
     }
+  }
+
+  Widget _picture() {
+    final item = widget.item;
+    final avatar = widget.avatar;
+    final isOutfit = item.category == ShopCategory.outfits;
+    final isAccessory = item.category == ShopCategory.avatarAccessories;
+    if (avatar == null || !(isOutfit || isAccessory)) {
+      return Text(item.emoji, style: const TextStyle(fontSize: 50));
+    }
+    return FittedBox(
+      child: AnimatedCharacter(
+        character: avatar.baseCharacter,
+        skinColor: avatar.skinColor,
+        outfitId: isOutfit ? item.id : avatar.outfitId,
+        accessoryId: isAccessory ? item.id : avatar.accessoryId,
+        size: 120,
+      ),
+    );
   }
 
   @override
@@ -84,6 +105,7 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
       onExit: (_) => setState(() => _isHovered = false),
       child: AnimatedBuilder(
         animation: _pulseController,
+        child: _picture(),
         builder: (context, child) {
           // Only affordable, unowned items breathe — owned ones rest and
           // locked ones stay still behind their lock overlay.
@@ -188,20 +210,7 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                             child: Center(
                               child: Transform.scale(
                                 scale: _isHovered ? 1.1 : 1.0,
-                                child: Text(
-                                  widget.item.emoji,
-                                  style: TextStyle(
-                                    fontSize: 50,
-                                    shadows: [
-                                      Shadow(
-                                        color:
-                                            Colors.black.withValues(alpha: 0.3),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                                child: child,
                               ),
                             ),
                           ),
@@ -234,7 +243,7 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                                       ? Colors.white.withValues(alpha: 0.9)
                                       : (canAfford
                                           ? Colors.amber
-                                          : Colors.grey.shade400),
+                                          : Colors.black54),
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
                                     BoxShadow(
@@ -265,6 +274,14 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                                           ),
                                         ]
                                       : [
+                                          if (!canAfford) ...[
+                                            const Icon(
+                                              Icons.lock,
+                                              color: Colors.white,
+                                              size: 14,
+                                            ),
+                                            const SizedBox(width: 4),
+                                          ],
                                           const Text(
                                             '⭐',
                                             style: TextStyle(fontSize: 14),
@@ -288,31 +305,6 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                         ],
                       ),
                     ),
-
-                    // Locked overlay if can't afford
-                    if (!canAfford && !isPurchased)
-                      Positioned.fill(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            color: Colors.black.withValues(alpha: 0.2),
-                          ),
-                          child: Center(
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.5),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.lock,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),

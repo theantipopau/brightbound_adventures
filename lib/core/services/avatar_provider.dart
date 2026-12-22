@@ -118,6 +118,7 @@ class AvatarProvider extends ChangeNotifier {
     required String baseCharacter,
     required String skinColor,
     String outfitId = 'outfit_adventure',
+    String accessoryId = '',
     List<String> unlockedOutfits = const [
       'outfit_adventure',
       'outfit_sky_scout',
@@ -131,6 +132,7 @@ class AvatarProvider extends ChangeNotifier {
       baseCharacter: baseCharacter,
       skinColor: skinColor,
       outfitId: outfitId,
+      accessoryId: accessoryId,
       unlockedOutfits: unlockedOutfits,
       unlockedAccessories: unlockedAccessories,
       experiencePoints: 0,
@@ -164,6 +166,21 @@ class AvatarProvider extends ChangeNotifier {
 
     final updated = _avatar!.copyWith(
       outfitId: outfitId,
+      lastModified: DateTime.now(),
+    );
+
+    await _storageService.saveAvatar(updated);
+
+    _avatar = updated;
+    notifyListeners();
+  }
+
+  /// Wear [accessoryId], or pass '' to take the current one off.
+  Future<void> changeAccessory(String accessoryId) async {
+    if (_avatar == null) return;
+
+    final updated = _avatar!.copyWith(
+      accessoryId: accessoryId,
       lastModified: DateTime.now(),
     );
 
