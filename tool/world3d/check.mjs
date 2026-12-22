@@ -1,7 +1,7 @@
 // Walks every island: bridges, golden step, guardian and boss must all connect.
 import assert from 'node:assert';
 import { FRIENDS } from './friends.js';
-import { SOLID, bossOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, standFor } from './layout.js';
+import { SOLID, bossOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, siteOf, standFor } from './layout.js';
 
 const ids = Object.keys(SOLID);
 assert.equal(ids.length, 8);
@@ -13,7 +13,8 @@ ids.forEach((id, i) => {
   const doors = doorsOf(id);
   assert.equal(doors.length, i && i < ids.length - 1 ? 2 : 1);
   doors.forEach((p, k) => { goals[`bridge ${k}`] = p; });
-  assert(propsOf(id).length > 7, `${id}: looks bare`);
+  if (siteOf(id)) goals['the broken thing'] = pathOn(id, guardianOf(id), siteOf(id)).at(-1);
+  assert(propsOf(id).length + !!siteOf(id) > 7, `${id}: looks bare`);
   muddletsOf(id).forEach((p, k) => { goals[`muddlet ${k}`] = p; });
   assert(goals['muddlet 2'], `${id}: no room for muddlets`);
   const letters = lettersOf(id);

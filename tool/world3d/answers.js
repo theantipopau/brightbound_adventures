@@ -310,6 +310,24 @@ function grid({ options }, { at: start }, give) {
   return { nodes: [box, check], first: all.find((b) => b.name === start), clear: () => pick('') };
 }
 
+const COMPASS = ['north', 'east', 'south', 'west'];
+/** Turn the arrow on a compass, a quarter turn at a time. */
+function turn({ options }, { from }, give) {
+  const box = el('div', 'compass'), first = COMPASS.indexOf(from);
+  let at = first;
+  box.innerHTML = `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#eaf4ff" stroke="#2b1c50" stroke-width="5"/>${
+    ['N', 'E', 'S', 'W'].map((l, k) => `<text x="${100 + [0, 76, 0, -76][k]}" y="${101 + [-76, 0, 76, 0][k]}" text-anchor="middle" dominant-baseline="central">${l}</text>`).join('')
+  }<g class="arrow"><path d="M100 42L128 92H111V146H89V92H72Z" fill="#ffd23f" stroke="#2b1c50" stroke-width="4" stroke-linejoin="round"/></g></svg>`;
+  const says = el('output', 'time'), arrow = box.querySelector('.arrow');
+  const facing = () => COMPASS[(at % 4 + 4) % 4];
+  const put = (k) => { at = k; arrow.style.transform = `rotate(${at * 90}deg)`; says.textContent = `Facing ${facing()}`; };
+  const move = el('div', 'nudge');
+  move.append(button('↺ Left', () => put(at - 1), '', 'Quarter turn left, anticlockwise'), button('Right ↻', () => put(at + 1), '', 'Quarter turn right, clockwise'));
+  const check = button('Check', () => give(options.indexOf(facing()), facing()), 'go');
+  put(first);
+  return { nodes: [box, says, move, check], first: move.lastChild, clear: () => put(first), key: (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); put(at + by); } } };
+}
+
 const MONEY = [[5, '5c'], [10, '10c'], [20, '20c'], [50, '50c'], [100, '$1'], [200, '$2'], [500, '$5'], [1000, '$10'], [2000, '$20']];
 /** Count out Australian coins and notes. */
 function coins({ options }, _, give) {
@@ -332,8 +350,8 @@ function coins({ options }, _, give) {
   return { nodes: [row, bank, check], first: bank.firstChild, clear: () => { used = []; draw(); } };
 }
 
-const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', events: 'Tap what comes first, then what comes next', words: 'Tap words to build the sentence. Some do not belong', match: 'Tap a word, then its partner', fix: 'Tap a word, then a mark to add it or take it away', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money', line: 'Slide the marker to the right spot', bars: 'Tap it on the graph', grid: 'Tap the square where you end up. The star is your start' };
-const WAYS = { type, spell: build, order: build, events: build, words: build, match, fix, tap, evidence, clock, coins, line, bars, grid };
+const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', events: 'Tap what comes first, then what comes next', words: 'Tap words to build the sentence. Some do not belong', match: 'Tap a word, then its partner', fix: 'Tap a word, then a mark to add it or take it away', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money', line: 'Slide the marker to the right spot', bars: 'Tap it on the graph', grid: 'Tap the square where you end up. The star is your start', turn: 'Turn the arrow, then check' };
+const WAYS = { type, spell: build, order: build, events: build, words: build, match, fix, tap, evidence, clock, coins, line, bars, grid, turn };
 
 /** The controls for [q], or null when it is a plain A to D question. */
 export function answers(q, give) {

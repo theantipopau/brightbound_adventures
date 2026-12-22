@@ -75,13 +75,13 @@ The learning moves into the 3D world. Everything else builds on this, so it come
   - [x] Tap the word (find the error, the verb, the evidence in a passage)
   - [x] Put in order (numbers, sentences and events)
   - [x] Fix the sentence (capitals, marks and apostrophes), match words, build a sentence
-  - [ ] Set the clock, read the graph, turn the shape. *The clock, the graphs and moving on a map are done. Turning a shape is not.*
+  - [x] Set the clock, read the graph, move on a map, turn the arrow or the tile
   - [x] Type the answer (spelling and number)
-- [ ] **World verbs.** Each island gets one action that is its skill. Number Nebula: fuel the rocket to an exact amount. Word Woods: fix the broken signposts. Story Springs: put the story stones in order. Puzzle Peaks: turn tiles to complete the path. Science Explorers: test and record. Maths Facts: charge the lights quickly. Creative Corner: paint with the right word.
-- [ ] **Pictures in questions.** Drawn from the question's own numbers so they are always right, with a text description. *Graphs, number lines, clocks and maps are drawn. Shapes, angles and fractions are not.*
+- [x] **World verbs.** Each island gets one action that is its skill. Number Nebula: fuel the rocket to an exact amount. Word Woods: fix the broken signposts. Story Springs: put the story stones in order. Puzzle Peaks: turn tiles to complete the path. Science Explorers: test and record. Maths Facts: charge the lights quickly. Creative Corner: paint with the right word. *Each quest mends one broken thing and ends with this job. The lights are charged by counting in steps, with no timer.*
+- [x] **Pictures in questions.** Drawn from the question's own numbers so they are always right, with a text description. *In the 3D world. The practice screens still show words only.*
 - [x] **Second try.** Hint after the first miss, worked reason after the second. Only the first try changes the level. *In the 3D world; a boss still takes one answer.*
 - [x] **Returning skills.** Mix two earlier skills into each quest, using the spaced repetition service already in the code. *In the 3D world's quests. Reading quests, and science quests that include reading, stay whole.*
-- [ ] **Placement adventure.** The first ten minutes quietly find the right level for each subject. Always optional.
+- [x] **Placement adventure.** The first ten minutes quietly find the right level for each subject. Always optional. *"Find my trail": ten questions in the 3D world.*
 - [ ] **More reading and spelling.** At least 60 passages for each year band. They have the least variety today.
 - [ ] **Teacher review.** A qualified teacher checks a sample from every topic and level.
 
@@ -159,4 +159,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** Release 2, with world verbs, shape pictures and the placement adventure. The speed budget needs a real tablet to finish.
+**Start here:** Release 2, with more reading passages, then blocks, arrays and scales. The speed budget needs a real tablet to finish.

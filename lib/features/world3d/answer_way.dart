@@ -1,5 +1,6 @@
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/core/naplan/reading_evidence.dart';
+import 'package:brightbound_adventures/features/world3d/question_picture.dart';
 
 final _number = RegExp(r'^(\D*?)([-−]?\d[\d ]*(?:\.\d+)?)(\D*)$');
 final _money = RegExp(r'^\$(\d+)(?:\.(\d\d))?$');
@@ -23,7 +24,10 @@ final _oneNumber = RegExp(
 Map<String, Object> answerWay(BankQuestion q) {
   final way = _way(q);
   final chart = _chart(q.question);
-  if (chart == null) return way;
+  if (chart == null) {
+    final picture = pictureOf(q.question);
+    return picture == null ? way : {...way, 'picture': picture};
+  }
   final labels = [for (final (label, _) in chart.rows) label];
   return {
     ...way,
@@ -97,6 +101,10 @@ Map<String, Object> _way(BankQuestion q) {
       'ask': 'You are at ${m[1]}. ${m[2]}',
       'at': m[1]!,
     };
+  }
+
+  if (turnFrom(q.question, options) case final from?) {
+    return {'kind': 'turn', 'from': from};
   }
 
   final times = [for (final o in options) _time.firstMatch(o)];

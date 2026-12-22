@@ -2,6 +2,28 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Mend the islands, see the shapes, find your trail
+
+**Every quest mends something.** Seven islands have a broken thing in the open grass: a signpost, a little rocket, counting lights, story stones, a bubble mixer, a rainbow gate and a puzzle tower. Each lost letter brings one piece back, and the camera turns to watch it go on. After the last piece the child sets it going with a hands-on job that is that island's skill, then it comes to life. Adventure Arena teaches movement and has no quests, so it has none.
+
+| Island | The last job |
+|---|---|
+| Word Woods | Put the signs in alphabetical order |
+| Number Nebula | Fuel the rocket to an exact amount, given in hundreds, tens and ones or in tenths |
+| Maths Facts | Charge the lights by counting in equal steps |
+| Story Springs | Set the story stones in order |
+| Science Explorers | Test what floats, then record it |
+| Creative Corner | Paint each band from a clue |
+| Puzzle Peaks | Turn the tiles to join the path |
+
+The jobs get harder with the child's level where that makes sense, are never scored, and always offer help, so nobody can get stuck.
+
+**Pictures for shape questions.** Shapes, solids with their hidden edges, angles, triangles, parallel lines, fraction bars, rulers, areas, circles and bags of marbles are drawn to scale from the question's own numbers, with a description for screen readers. Choices that are shapes show the shape. Compass questions are answered by turning an arrow.
+
+**Find your trail.** A guardian offers a new player ten questions, two at each light, that find a good level for maths, spelling and grammar, and reading. It is optional, there is no score, and "I haven't learnt this yet" is always a fair answer. Children who have already played keep the levels they earned.
+
+**Clearer to play.** An arrow by the hero points to the nearest lost letter. The island's name sign hides while you stand on that island, the main button no longer touches Moves on a phone, and the number pad is shorter on low screens so Check stays in view.
+
 ## 2026-12-23 - Hero maker fits on a phone
 
 - Step 1 was taller than its card in a phone browser, so the name box slid under the edge. Name and age now fit without scrolling, checked at the size a phone browser leaves.

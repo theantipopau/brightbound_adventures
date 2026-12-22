@@ -9,6 +9,7 @@ import 'package:brightbound_adventures/core/naplan/question_bank.dart'
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/shop/wardrobe.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
+import 'package:brightbound_adventures/features/world3d/trail_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
@@ -51,6 +52,7 @@ class _World3DViewState extends State<World3DView> {
   Timer? _watchdog;
   String? _askedSubject;
   WorldQuest? _quest;
+  TrailQuest? _trail;
   WorldBoss? _boss;
   bool _paying = false;
   World3DSend? _send;
@@ -105,6 +107,7 @@ class _World3DViewState extends State<World3DView> {
           'coins': left,
         });
         if (_quest?.done ?? false) await _finishQuest(reply);
+        if (_trail?.done ?? false) await _finishTrail(reply);
       case 'playing':
         _watchdog?.cancel();
       case 'failed':
@@ -179,6 +182,13 @@ class _World3DViewState extends State<World3DView> {
         if (zone.isEmpty || widget.totalStars < zone.first.requiredStars) {
           return;
         }
+        _trail = null;
+        if (data['trail'] == true) {
+          _quest = null;
+          _trail = TrailQuest(
+              zone.first.id, context.read<AdaptiveDifficultyService>());
+          return reply('quest', {'quest': _trail!.toMessage()});
+        }
         _quest = WorldQuest.start(
           zone.first,
           skills: context
@@ -194,15 +204,15 @@ class _World3DViewState extends State<World3DView> {
         );
         reply('quest', {'quest': _quest?.toMessage()});
       case 'claim':
-        await _finishQuest(reply);
+        await (_trail == null ? _finishQuest(reply) : _finishTrail(reply));
       case 'ask':
         final BankQuestion q;
         var again = false;
         if (_letterOf(data) != null) {
-          final next = _quest?.current;
+          final next = _trail?.current ?? _quest?.current;
           if (next == null) return reply('question', {'q': null});
           q = next;
-          again = _quest!.currentReturns;
+          again = _quest?.currentReturns ?? false;
           _askedSubject = null;
         } else {
           q = pickWorldQuestion(
@@ -218,10 +228,13 @@ class _World3DViewState extends State<World3DView> {
             'correct': q.correct,
             'hint': q.hint,
             'explanation': q.explanation,
+            if (_letterOf(data) != null && _trail != null)
+              'trail': _trail!.more ? 1 : 2,
           },
         });
       case 'answered':
         if (_letterOf(data) != null) {
+          _trail?.answer(right: data['right'] == true);
           // The quest's score moves the level once, when it is finished.
           _quest?.answer(right: data['right'] == true);
           if (data['hint'] == true) _quest?.hintsUsed++;
@@ -238,6 +251,9 @@ class _World3DViewState extends State<World3DView> {
             );
       case 'solved':
         if (_letterOf(data) case final letter?) {
+          if ((_trail?.collect(letter) ?? false) && _trail!.done) {
+            await _finishTrail(reply);
+          }
           if ((_quest?.collect(letter) ?? false) && _quest!.done) {
             await _finishQuest(reply);
           }
@@ -403,6 +419,33 @@ class _World3DViewState extends State<World3DView> {
     }
   }
 
+  /// Saves the levels the trail found. The child hears that quests will fit
+  /// them, never a level or a score.
+  Future<void> _finishTrail(World3DSend reply) async {
+    final trail = _trail;
+    if (trail == null || !trail.done || _paying) return;
+    _paying = true;
+    final shop = context.read<ShopService>();
+    final guardian = guardianForZone(trail.zoneId)!;
+    try {
+      await context.read<AdaptiveDifficultyService>().place(trail.levels);
+      _trail = null;
+      await shop.addCoins(TrailQuest.coins);
+      reply('reward', {
+        'zone': trail.zoneId,
+        'trail': true,
+        'title': 'You found your trail!',
+        'says': 'Now ${guardian.name} can pick quests that fit you just right.',
+        'coins': TrailQuest.coins,
+        'unlocks': const <String>[],
+        'purse': shop.coins,
+      });
+      await _sendWardrobe(reply);
+    } finally {
+      _paying = false;
+    }
+  }
+
   Map<String, Object?> _progress() {
     final skills = context.read<SkillProvider>();
     return {
@@ -430,7 +473,9 @@ class _World3DViewState extends State<World3DView> {
       'stars': widget.totalStars,
       'at': widget.startZoneId,
       'done': done,
-      'quest': _quest?.toMessage(),
+      'quest': _trail?.toMessage() ?? _quest?.toMessage(),
+      // Offered until the child's levels are known.
+      'place': !context.read<AdaptiveDifficultyService>().placed,
       'sound': context.read<AudioManager>().isSfxEnabled,
       'reduceMotion': MediaQuery.of(context).disableAnimations,
       'zones': [

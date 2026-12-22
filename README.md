@@ -34,7 +34,7 @@ Children create a companion, walk around a 3D world of floating islands, practis
 
 On the web, the map is a real-time 3D world. Children tap anywhere to walk there, over as many bridges as it takes, drag to look around, and pinch to zoom. A stick, a jump button and the keyboard work too. There are eight floating islands with coins to collect, guardians to talk to, "?" blocks that ask a question, and a boss to win over on each one. Boss battles happen right there on the island: right answers throw stars, wrong ones bring ink back. Eleven animal friends live on the islands too. They tell jokes, high five, and will walk along with the hero if asked.
 
-Guardians give quests. Five lost letters hide around the island, each with a question. Bring them all back to spell the guardian's word and earn XP and stars. Each finished quest lights a shard of the island's crystal; three make it whole. Mixed-up muddlets wander about waiting for help, and every island has a treasure chest with a question lock. New islands and bridges open in front of the child. Stepping on the golden circle opens the zone page, with every skill. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
+Guardians give quests. Five lost letters hide around the island, each with a question. Every one mends a piece of something broken, like a rocket or a rainbow gate, and the last job sets it going: fuel the rocket to an exact amount, put the story stones in order, or join a path of tiles. Bring them all back to spell the guardian's word and earn XP and stars. Each finished quest lights a shard of the island's crystal; three make it whole. Mixed-up muddlets wander about waiting for help, and every island has a treasure chest with a question lock. New islands and bridges open in front of the child. Stepping on the golden circle opens the zone page, with every skill. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
 
 <div align="center">
   <img src="docs/images/world3d.webp" alt="Word Woods, a floating island with a giant tree, joined by a bridge to Number Nebula" width="560" />
@@ -43,9 +43,9 @@ Guardians give quests. Five lost letters hide around the island, each with a que
 
 ## Questions that fit the child
 
-The player picks their age, and questions start at NAPLAN Year 3, 5, 7 or 9. Numeracy, language and reading then move up or down on their own, so a strong reader can be ahead in reading only. Each quest deals fresh questions first.
+The player picks their age, and questions start at NAPLAN Year 3, 5, 7 or 9. Numeracy, language and reading then move up or down on their own, so a strong reader can be ahead in reading only. An optional first quest of ten questions finds a good starting level for each. Each quest deals fresh questions first.
 
-In the 3D world, children answer by doing where they can: typing a number, building a word from letters, tapping the word in its sentence, finding the evidence in a text, setting a clock, counting out money or putting numbers in order.
+In the 3D world, children answer by doing where they can: typing a number, building a word from letters, tapping the word in its sentence, finding the evidence in a text, setting a clock, turning a compass, counting out money or putting numbers in order. Shapes, angles, fractions and graphs are drawn from the question's own numbers.
 
 All questions are original and written in Australian English. They practise the skills described in ACARA's published standards and past papers. BrightBound is not affiliated with or endorsed by ACARA, and its levels are a guide, not a NAPLAN result.
 

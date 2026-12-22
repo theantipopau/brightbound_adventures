@@ -85,6 +85,35 @@ void main() {
     expect(pictures, greaterThan(20));
   });
 
+  test('shape, angle, measuring and chance questions are drawn', () {
+    final drawn = <String, int>{};
+    for (final topic in ['shape', 'fractions', 'measurement', 'chance']) {
+      for (var level = 1; level <= maxLevel; level++) {
+        for (var seed = 0; seed < 300; seed++) {
+          final item = numeracyTopics[topic]!(level, Random(seed));
+          final way = answerWay(_ask(item.text, [item.right, ...item.wrong]));
+          if (way['kind'] == 'turn') {
+            drawn.update('turn', (n) => n + 1, ifAbsent: () => 1);
+          }
+          if (way['picture'] case final Map<String, Object> picture) {
+            drawn.update(picture['draw']! as String, (n) => n + 1,
+                ifAbsent: () => 1);
+            // Every number in the picture is one the question gives.
+            for (final n in RegExp(r'\d+').allMatches('${picture['says']}')) {
+              expect(item.text, contains(n[0]!), reason: item.text);
+            }
+          }
+        }
+      }
+    }
+    expect(
+        drawn.keys,
+        unorderedEquals([
+          'shape', 'angle', 'cross', 'parallel', 'triangle', 'bars', 'pie', //
+          'rect', 'height', 'right', 'circle', 'ruler', 'clips', 'bag', 'turn',
+        ]));
+  });
+
   test('a map move is tapped on the grid', () {
     final way = answerWay(_ask(
         'A map has letters across the bottom and numbers up the side. '

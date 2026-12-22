@@ -15,6 +15,9 @@ export const padOf = (id) => (id === 'story-springs' ? [-6, 0] : [0, 3]);
 /** The crystal that finished quests light up. */
 export const crystalOf = () => [-7.6, 4.6];
 
+/** The broken thing that quests mend, in the open grass at the front. */
+export const siteOf = (id) => (id === 'adventure-arena' ? null : [4.6, 7.6]); // no quests there
+
 // Solid scenery as [front, side, radius] in Blender island units (see islands.py).
 const LANDMARK = {
   'word-woods': [[0, 0, 1.05], [1.15, 1.2, .42], [1.2, -1.15, .22]],
@@ -42,7 +45,7 @@ export function doorsOf(id) {
 
 /** Scenery round the edge: tall behind, low in front, never on a path. */
 function placeProps(id) {
-  const busy = [guardianOf(id), bossOf(id), padOf(id), crystalOf(id)], doors = doorsOf(id), out = [];
+  const busy = [guardianOf(id), bossOf(id), padOf(id), crystalOf(id), siteOf(id)].filter(Boolean), doors = doorsOf(id), out = [];
   for (let k = 0; k < 300 && out.length < 15; k++) {
     const a = k * 2.39996, d = 7.2 + (k * 5 % 9) * .45, x = Math.cos(a) * d, z = Math.sin(a) * d;
     const low = z > -1, p = [x, z];
@@ -63,6 +66,7 @@ export const SOLID = Object.fromEntries(IDS.map((id) => [id, [
   ...LANDMARK[id].map(([f, s, r, low]) => [s * S, (f - BACK) * S, r * S, low]),
   ...PROPS[id].map(({ x, z, low }) => [x, z, low ? .75 : .6, low]),
   [...crystalOf(id), 1.4, false],
+  ...(siteOf(id) ? [[...siteOf(id), 1.5, true]] : []),
 ]]));
 
 /** Can the hero stand at [x, z] from the island's centre? */

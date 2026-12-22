@@ -31,12 +31,16 @@ class AdaptiveDifficultyService extends ChangeNotifier {
   final Map<String, int> _changes = {};
   final Set<String> _sessions = {};
   SeenQuestions _seen = SeenQuestions();
+  bool _placed = false;
   bool _initialized = false;
 
   bool get initialized => _initialized;
 
   /// Null until the player has said how old they are.
   int? get age => _age;
+
+  /// True once the trail quest, or earlier play, has found the child's levels.
+  bool get placed => _placed;
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -57,6 +61,8 @@ class AdaptiveDifficultyService extends ChangeNotifier {
         (data['changes'] as Map<String, dynamic>).forEach((subject, n) {
           _changes[subject] = n as int;
         });
+        // Older saves have no answer. Levels that have moved are good enough.
+        _placed = data['placed'] as bool? ?? _levels.isNotEmpty;
         _seen = SeenQuestions(List<int>.from(data['seen'] as List));
       }
     } catch (e) {
@@ -73,6 +79,22 @@ class AdaptiveDifficultyService extends ChangeNotifier {
     _levels.clear();
     _recent.clear();
     _changes.clear();
+    _placed = false;
+    notifyListeners();
+    await _save();
+  }
+
+  /// Starts each subject at the level the trail quest found. The first climbs
+  /// stay quick, in case it guessed low.
+  Future<void> place(Map<String, int> found) async {
+    found.forEach((subject, level) {
+      if (subjects.contains(subject)) {
+        _levels[subject] = level.clamp(1, maxLevel);
+      }
+    });
+    _recent.clear();
+    _changes.clear();
+    _placed = true;
     notifyListeners();
     await _save();
   }
@@ -195,6 +217,7 @@ class AdaptiveDifficultyService extends ChangeNotifier {
           'levels': _levels,
           'recent': _recent,
           'changes': _changes,
+          'placed': _placed,
           'seen': _seen.keys,
         }),
       );
