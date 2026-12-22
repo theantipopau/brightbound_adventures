@@ -76,10 +76,11 @@ class _DragToOrderQuestionState extends State<DragToOrderQuestion> {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: _order.length,
-            // onReorderItem (not the deprecated onReorder): newIndex is
-            // already adjusted for the removed item, so no manual -1 fixup
-            // — _moveItem takes final removeAt/insert indices directly.
-            onReorderItem: (oldIndex, newIndex) {
+            // onReorder, not onReorderItem: the pinned Flutter 3.41.5 does not
+            // have onReorderItem yet. newIndex still counts the removed item,
+            // so shift it for _moveItem's removeAt/insert indices.
+            onReorder: (oldIndex, newIndex) {
+              if (newIndex > oldIndex) newIndex -= 1;
               _moveItem(oldIndex, newIndex);
             },
             itemBuilder: (context, position) {
