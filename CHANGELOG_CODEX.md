@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - A camera that knows where to stand
+
+- **Conversations are framed** - talking to a guardian, friend or boss swings the camera side on, so both faces show above the panel. Anyone standing in the way steps out of the shot.
+- **No more view from inside a tree** - when a tree, mountain or tower stands between the camera and the hero, the camera comes in close behind the hero instead.
+- Scenery keeps clear of the space behind each landmark, and name tags no longer fill the screen when the camera is near.
+
+Checked in screenshots from in front and behind on several islands.
+
 ## 2026-12-23 - Spring clean
 
 Everything the game no longer uses is gone, about 47,000 lines. It can all be read in the git history.

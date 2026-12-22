@@ -3,7 +3,6 @@ export const S = 3; // Blender units to world units
 const GROW = 1.7, BACK = 1; // as in tool/blender/islands.py: wide land, landmark towards the back
 export const RADIUS = 2.4 * GROW * S - .6; // edge of the walkable top
 export const DOOR = RADIUS - .15; // where paths step between island and bridge
-export const LOW = .75; // radius of a rock, which hides nobody
 export const BODY = .45; // hero's collision radius
 
 export const centreOf = (i) => [i * 37, 0, i % 2 ? -12 : 0];
@@ -21,7 +20,7 @@ const LANDMARK = {
   'word-woods': [[0, 0, 1.05], [1.15, 1.2, .42], [1.2, -1.15, .22]],
   'number-nebula': [[-.4, .55, 1.0], [.35, -1.2, .5], [1.45, 1.03, .5]],
   'math-facts': [[-.45, -1.1, .4], [-.45, -.4, .4], [-.45, .4, .4], [-.45, 1.1, .4], [1.0, -1.15, .34], [1.35, -.35, .34], [1.05, .6, .34], [.95, 1.35, .34]],
-  'story-springs': [[-.7, -.9, .9], [-.7, .9, .9], [.85, 0, 1.0], [.75, 1.65, .2]],
+  'story-springs': [[-.7, -.9, .9], [-.7, .9, .9], [.85, 0, 1.0, true], [.75, 1.65, .2]],
   'science-explorers': [[-.45, .75, 1.12], [.35, -1.05, .8]],
   'creative-corner': [[-.65, -.9, .4], [-.65, -.2, .4], [-.65, .5, .4], [-.1, 1.4, .5]],
   'puzzle-peaks': [[-.5, 0, 1.3], [-.2, -1.1, .8], [-.2, 1.1, .8], [.85, -.62, .4], [.85, 0, .4], [.85, .62, .4]],
@@ -44,13 +43,14 @@ export function doorsOf(id) {
 /** Scenery round the edge: tall behind, low in front, never on a path. */
 function placeProps(id) {
   const busy = [guardianOf(id), bossOf(id), padOf(id), crystalOf(id)], doors = doorsOf(id), out = [];
-  for (let k = 0; k < 90 && out.length < 15; k++) {
-    const a = k * 2.39996, d = 7.6 + (k * 5 % 8) * .4, x = Math.cos(a) * d, z = Math.sin(a) * d;
+  for (let k = 0; k < 300 && out.length < 15; k++) {
+    const a = k * 2.39996, d = 7.2 + (k * 5 % 9) * .45, x = Math.cos(a) * d, z = Math.sin(a) * d;
     const low = z > -1, p = [x, z];
     if (z > -1 && (z < 6 || out.filter((q) => q.low).length > 4)) continue;
+    if (Math.abs(x) < 5 && z < -5) continue; // the camera comes in here, behind the landmark
     if (doors.some((q) => gapTo(p, q) < 4 || gapTo(p, [q[0] * .7, q[1] * .7]) < 3) || busy.some((q) => gapTo(p, q) < 2.6)) continue;
     if (id === 'story-springs' && z > 0 && Math.abs(x) < 3) continue; // the river
-    if (out.some((q) => gapTo(p, [q.x, q.z]) < 3) || LANDMARK[id].some(([f, s, r]) => gapTo(p, [s * S, (f - BACK) * S]) < r * S + 2)) continue;
+    if (out.some((q) => gapTo(p, [q.x, q.z]) < 2.7) || LANDMARK[id].some(([f, s, r]) => gapTo(p, [s * S, (f - BACK) * S]) < r * S + 2)) continue;
     out.push({ x, z, low });
   }
   return out;
@@ -58,11 +58,11 @@ function placeProps(id) {
 const PROPS = Object.fromEntries(IDS.map((id) => [id, placeProps(id)]));
 export const propsOf = (id) => PROPS[id];
 
-/** Everything solid, as [x, z, radius] from the island's centre. */
+/** Everything solid, as [x, z, radius, low] from the island's centre. Low things hide nobody. */
 export const SOLID = Object.fromEntries(IDS.map((id) => [id, [
-  ...LANDMARK[id].map(([f, s, r]) => [s * S, (f - BACK) * S, r * S]),
-  ...PROPS[id].map(({ x, z, low }) => [x, z, low ? LOW : .6]),
-  [...crystalOf(id), 1.4],
+  ...LANDMARK[id].map(([f, s, r, low]) => [s * S, (f - BACK) * S, r * S, low]),
+  ...PROPS[id].map(({ x, z, low }) => [x, z, low ? .75 : .6, low]),
+  [...crystalOf(id), 1.4, false],
 ]]));
 
 /** Can the hero stand at [x, z] from the island's centre? */

@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Battle } from './battle.js';
 import { FRIENDS } from './friends.js';
-import { BODY, DOOR, LOW, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
+import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
 import { Quest, tiles } from './quest.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 import { chest, crystal, muddlet, props } from './things.js';
@@ -205,14 +205,26 @@ class Actor {
 }
 const UP = new THREE.Vector3(0, 1, 0), QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QC = new THREE.Quaternion();
 
-/** Is something tall between the camera and the hero? Rocks, coins and friends do not count. */
-function hidden() {
-  if (here < 0 || battle) return false;
+/** How far the hero is from the nearest tall thing on the way to the camera, or Infinity. */
+function blocker(at, turn, wide) {
+  if (here < 0) return Infinity;
   const c = islands[here];
-  return SOLID[cfg.zones[here].id].some(([x, z, r]) => {
-    const dx = c.x + x - pos.x, dz = c.z + z - pos.z, along = dx * Math.sin(yaw) + dz * Math.cos(yaw);
-    return r !== LOW && along > 0 && Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) < Math.max(r, 1.2);
-  });
+  let near = Infinity;
+  for (const [x, z, r, low] of SOLID[cfg.zones[here].id]) {
+    const dx = c.x + x - at.x, dz = c.z + z - at.z, along = dx * Math.sin(turn) + dz * Math.cos(turn);
+    if (low || r < wide || along < 0 || Math.abs(dx * Math.cos(turn) - dz * Math.sin(turn)) > Math.max(r, 1.2)) continue;
+    near = Math.min(near, along - r);
+  }
+  return near;
+}
+
+/** A side-on view of the hero and whoever they talk to, from the side nearest the player's own view. */
+let talking = null;
+function frameTalk(at) {
+  const mid = pos.clone().add(at).multiplyScalar(.5), side = Math.atan2(at.x - pos.x, at.z - pos.z) + Math.PI / 2;
+  const off = (y) => Math.abs(Math.atan2(Math.sin(y - yaw), Math.cos(y - yaw)));
+  const turn = [side, side + Math.PI].sort((a, b) => off(a) - off(b)).find((y) => blocker(mid, y, 0) > 14);
+  if (turn !== undefined) foe = talking = { mid, yaw: turn, at };
 }
 
 /** Islanders look at the hero who comes close, and wave hello once. */
@@ -520,6 +532,7 @@ function chat(name) {
   const line = n.lines[n.said++ % n.lines.length];
   n.a.root.rotation.y = Math.atan2(pos.x - n.at.x, pos.z - n.at.z);
   n.a.cheer = 1;
+  frameTalk(n.at);
   sfx('popup');
   open(name, line, [
     ['High five!', () => {
@@ -793,11 +806,13 @@ function open(title, text, options, canClose = true) {
   $('popts').firstChild?.focus({ preventScroll: true });
   $('sheet').scrollTop = 0;
 }
-function close() { hush(); $('panel').classList.remove('on'); paused = false; focus(); next(); }
+function close() { talking = null; hush(); $('panel').classList.remove('on'); paused = false; focus(); next(); }
 
 function talk(i) {
   const z = cfg.zones[i];
-  npcs.find((n) => n.text === `Talk to ${z.guardian.name}`).a.cheer = 1.5;
+  const who = npcs.find((n) => n.text === `Talk to ${z.guardian.name}`);
+  who.a.cheer = 1.5;
+  frameTalk(who.at);
   sfx('popup');
   const on = quest?.zone === z.id, left = on ? quest.letters.length : 0;
   open(`${z.guardian.name}, ${z.guardian.title}`, on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : z.guardian.says, [
@@ -864,12 +879,14 @@ function fight(d) {
   if (!npc) return;
   if (d.step === 'meet') {
     npc.a.cheer = 1;
+    if (!battle) frameTalk(npc.at);
     open(name, `${d.taunt}\n\nRight answers knock off a star. A wrong answer costs a heart. Three right answers charge your star power.`, [
       ['Start the battle', (b) => {
         b.disabled = true;
         halt();
         if (pal) { pal = null; crumbs.length = 0; }
         battle?.end(hero);
+        talking = null;
         foe = battle = new Battle(i, z.id, npc, scene, cfg.reduceMotion);
         battle.show(d, 'You', name);
         sfx('whoosh');
@@ -1108,16 +1125,22 @@ const timer = new THREE.Timer();
 timer.connect(document);
 const gaze = new THREE.Vector3();
 let gazing = 0; // seconds left looking at something new
+let reach = 20;
 function follow(k) {
   const narrow = camera.aspect < 1;
   // Orbit the hero; the view eases after them and never jolts when they jump.
-  // In a battle the camera swings side on, and looks low so the panel hides nobody.
-  blend += ((battle ? 1 : 0) - blend) * Math.min(1, k * .7);
+  // In a battle or a chat the camera swings side on, and looks low so the panel hides nobody.
+  const shot = battle ?? talking;
+  blend += ((shot ? 1 : 0) - blend) * Math.min(1, k * .7);
   if (blend < .002) blend = 0;
   const mix = (mine, theirs) => mine + (theirs - mine) * blend;
   const turn = foe ? Math.atan2(Math.sin(foe.yaw - yaw), Math.cos(foe.yaw - yaw)) * blend + yaw : yaw;
-  const tilt = mix(pitch, .24), far = mix((narrow ? 34 : 20) * zoom, narrow ? 21 : 13), flat = Math.cos(tilt) * far;
-  if (battle) eye.copy(battle.mid).setY(narrow ? -2.4 : -1.1);
+  // It comes in close rather than sit inside a tree or a mountain.
+  const wish = (narrow ? 34 : 20) * zoom, room = Math.max(4.6, blocker(pos, yaw, 1.1) - .5) / Math.cos(pitch);
+  reach += (Math.min(wish, room) - reach) * k;
+  const tilt = mix(pitch + Math.max(0, 7 - reach) * .12, .24); // and looks down when it is close
+  const far = mix(reach, narrow ? 21 : 13), flat = Math.cos(tilt) * far;
+  if (shot) eye.copy(shot.mid).setY(narrow ? -2.4 : -1.1);
   else if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, 2.2 + pos.y * .3, pos.z);
   look.lerp(eye, k);
   camera.position.set(look.x + Math.sin(turn) * flat, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * flat);
@@ -1136,18 +1159,23 @@ function frame(now) {
     battle.animate(dt, hero, pos);
   }
   hero.root.rotation.y = facing;
-  hero.ghost.visible = hidden();
+  hero.ghost.visible = !battle && !talking && blocker(pos, yaw, 0) < reach - 1;
   hero.think = panelOpen() && !!(asking || battle);
   hero.animate(dt, paused ? 0 : Math.hypot(vel.x, vel.z), !ground);
   // Everyone else gives a battle some room.
-  const clear = (p) => battle && Math.hypot(p.x - battle.mid.x, p.z - battle.mid.z) < 8.5;
+  const clear = (p) => {
+    if (battle) return Math.hypot(p.x - battle.mid.x, p.z - battle.mid.z) < 8.5;
+    if (!talking) return false;
+    const x = p.x - talking.mid.x, z = p.z - talking.mid.z, s = Math.sin(talking.yaw), c = Math.cos(talking.yaw);
+    return x * s + z * c > 1.2 && Math.abs(x * c - z * s) < 7; // between the talk and the camera
+  };
   for (const n of npcs) {
-    n.a.root.visible = Math.abs(n.at.x - pos.x) < 60 && (n === battle?.npc || !clear(n.at));
-    n.l.visible = !battle;
+    n.a.root.visible = Math.abs(n.at.x - pos.x) < 60 && (n === battle?.npc || n.at === talking?.at || !clear(n.at));
+    n.l.visible = !battle && !talking && n.l.position.distanceTo(camera.position) > 7;
   }
   for (const f of finds) f.m.visible = Math.abs(f.m.position.x - pos.x) < 60 && !clear(f.m.position);
   for (const c of coins) c.visible = !clear(c.position);
-  if (!battle) for (const n of npcs) if (n.name) n.l.visible = Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
+  for (const n of npcs) if (n.name) n.l.visible &&= Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
   for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
