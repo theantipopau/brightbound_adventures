@@ -1,12 +1,15 @@
 // Walks every island: bridges, golden step, guardian and boss must all connect.
 import assert from 'node:assert';
 import { FRIENDS } from './friends.js';
-import { SOLID, bossOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf } from './layout.js';
+import { SOLID, bossOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, standFor } from './layout.js';
 
 const ids = Object.keys(SOLID);
 assert.equal(ids.length, 8);
 ids.forEach((id, i) => {
   const goals = { pad: padOf(id), guardian: guardianOf(id), boss: bossOf(id), chest: chestOf(id) };
+  const st = standFor(id, 3);
+  assert(free(id, st.x, st.z, .5), `${id}: no room to face the boss`);
+  console.log(id, 'battle yaw', st.yaw);
   const doors = doorsOf(id);
   assert.equal(doors.length, i && i < ids.length - 1 ? 2 : 1);
   doors.forEach((p, k) => { goals[`bridge ${k}`] = p; });

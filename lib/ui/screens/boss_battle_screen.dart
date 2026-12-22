@@ -31,6 +31,35 @@ class BossBattleScreen extends StatefulWidget {
   static Future<List<String>> beaten() async =>
       (await SharedPreferences.getInstance()).getStringList(_beatenKey) ?? [];
 
+  /// Saves the win and pays today's prize. Returns what to tell the child.
+  static Future<String> claimWin(BuildContext context, String zoneId) async {
+    // Read before the first await: the screen may close meanwhile.
+    final rewards = context.read<RewardTransactionService>();
+    final avatars = context.read<AvatarProvider>();
+    final day = DateTime.now().toIso8601String().split('T').first;
+    final boss = bossForZone(zoneId);
+    final id = 'boss-$zoneId-$day';
+    final again = await rewards.peek(id) != null;
+    // One prize a day for each boss. The id makes a second win pay nothing.
+    await rewards.apply(
+      QuestOutcome(
+        outcomeId: id,
+        xpEarned: 50,
+        correctAnswers: 0,
+        totalQuestions: 0,
+        accuracy: 0,
+        zoneId: zoneId,
+        bonusStars: boss.stars,
+      ),
+      avatarProvider: avatars,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_beatenKey, {...await beaten(), zoneId}.toList());
+    return again
+        ? 'You already won today\'s prize. Come back tomorrow for more!'
+        : '+${boss.stars} stars to spend and +50 XP';
+  }
+
   @override
   State<BossBattleScreen> createState() => _BossBattleScreenState();
 }
@@ -91,32 +120,8 @@ class _BossBattleScreenState extends State<BossBattleScreen> {
   }
 
   Future<void> _win() async {
-    // Read before the first await: the screen may close meanwhile.
-    final rewards = context.read<RewardTransactionService>();
-    final avatars = context.read<AvatarProvider>();
-    final day = DateTime.now().toIso8601String().split('T').first;
-    final id = 'boss-$_zone-$day';
-    final again = await rewards.peek(id) != null;
-    // One prize a day for each boss. The id makes a second win pay nothing.
-    await rewards.apply(
-      QuestOutcome(
-        outcomeId: id,
-        xpEarned: 50,
-        correctAnswers: 0,
-        totalQuestions: 0,
-        accuracy: 0,
-        zoneId: _zone,
-        bonusStars: _boss.stars,
-      ),
-      avatarProvider: avatars,
-    );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(BossBattleScreen._beatenKey,
-        {...await BossBattleScreen.beaten(), _zone}.toList());
-    if (!mounted) return;
-    setState(() => _prize = again
-        ? 'You already won today\'s prize. Come back tomorrow for more!'
-        : '+${_boss.stars} stars to spend and +50 XP');
+    final prize = await BossBattleScreen.claimWin(context, _zone);
+    if (mounted) setState(() => _prize = prize);
   }
 
   @override

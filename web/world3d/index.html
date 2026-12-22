@@ -46,6 +46,15 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #quest { position: fixed; top: 78px; left: 12px; max-width: calc(100vw - 24px); padding: 8px 14px; display: none; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 17px; pointer-events: none; }
 .questing #quest { display: flex; }
 .questing #banner { top: 150px; }
+#fight { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: none; justify-content: space-between; gap: 10px; }
+.fighting #fight { display: flex; }
+.fighting #top, .fighting #quest, .fighting #hint, .fighting #act, .fighting #stick, .fighting #jump { display: none; }
+.fighting #panel { background: none; }
+#fight .card { padding: 6px 14px 8px; }
+#fight span { display: block; font-size: 24px; line-height: 1; letter-spacing: 1px; }
+#fight i { font-style: normal; color: #e0a100; -webkit-text-stroke: 1px #2b1c50; }
+#fight .hearts i { color: #ff4f7b; }
+#fight i.gone { color: #fff; opacity: .55; }
 .tiles { display: inline-flex; gap: 4px; }
 .tiles b { width: 28px; height: 30px; display: grid; place-items: center; border: 3px dashed #2b1c5088; border-radius: 8px; font-weight: 600; }
 .tiles b.on { background: #ffd23f; border: 3px solid #2b1c50; }
@@ -76,6 +85,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
   <button id="map" class="card pill">Map</button>
 </div>
 <div id="quest" class="card" role="status"></div>
+<div id="fight"></div>
 <div id="banner" class="card" role="status"></div>
 <div id="hint">Tap to walk. Drag to look around. Pinch to zoom.</div>
 <div id="stick" aria-hidden="true"><div id="nub"></div></div>

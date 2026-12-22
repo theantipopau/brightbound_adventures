@@ -6,6 +6,7 @@ import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
+import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
@@ -58,6 +59,7 @@ class _World3DViewState extends State<World3DView> {
   Timer? _watchdog;
   String? _askedSubject;
   WorldQuest? _quest;
+  WorldBoss? _boss;
   bool _paying = false;
   World3DSend? _send;
 
@@ -127,20 +129,40 @@ class _World3DViewState extends State<World3DView> {
         if (zone.isEmpty || widget.totalStars < zone.first.requiredStars) {
           return;
         }
-        await Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => BossBattleScreen(zoneId: zone.first.id),
-          ),
-        );
-        // A beaten boss steps out of the shadow as soon as the hero is back.
-        final beaten = await BossBattleScreen.beaten();
-        if (mounted) {
-          reply('back', {
-            'beaten': beaten,
-            'purse': context.read<ShopService>().starBalance,
-          });
-        }
+        _boss = WorldBoss(zone.first.id,
+            level: context.read<AvatarProvider>().avatar?.level ?? 1);
+        reply('fight', {..._boss!.toMessage(), 'step': 'meet'});
+      case 'bossLeave':
+        _boss = null;
+      case 'bossAsk':
+        final q = _boss?.ask(context.read<AdaptiveDifficultyService>());
+        if (q == null) return;
+        reply('bossQuestion', {
+          'q': {'question': q.question, 'options': q.options},
+        });
+      case 'bossAnswer':
+        final q = _boss?.question;
+        final choice = data['choice'];
+        if (q == null || choice is! num) return;
+        final right = _boss!.answer(choice.toInt())!;
+        unawaited(context
+            .read<AdaptiveDifficultyService>()
+            .recordAnswer(skillId: '', subject: q.subject, wasCorrect: right));
+        await _sendFight(reply, {
+          'step': 'answer',
+          'right': right,
+          'says': [
+            if (!right) 'The answer is ${q.options[q.correct]}.',
+            q.explanation,
+          ].join(' ').trim(),
+        });
+      case 'bossPower':
+        final fight = _boss?.fight;
+        if (fight == null || !fight.powerReady) return;
+        final heal = data['use'] == 'heal' && fight.canHeal;
+        heal ? fight.useHeal() : fight.useMegaHit();
+        await _sendFight(
+            reply, {'step': 'power', 'use': heal ? 'heal' : 'mega'});
       case 'quest':
         final zone = widget.zones.where((z) => z.id == data['zone']);
         if (zone.isEmpty || widget.totalStars < zone.first.requiredStars) {
@@ -217,6 +239,23 @@ class _World3DViewState extends State<World3DView> {
         if (stars > 0) await shop.addStars(stars);
         await avatars.addExperience(5);
     }
+  }
+
+  /// The fight after one step. A win is saved and paid before it is shown.
+  Future<void> _sendFight(World3DSend reply, Map<String, Object?> step) async {
+    final boss = _boss!;
+    String? prize;
+    if (boss.fight.won && !boss.paid) {
+      boss.paid = true;
+      prize = await BossBattleScreen.claimWin(context, boss.zoneId);
+    }
+    if (!mounted) return;
+    reply('fight', {
+      ...boss.toMessage(),
+      ...step,
+      'prize': prize,
+      'purse': context.read<ShopService>().starBalance,
+    });
   }
 
   /// Which quest letter a block id such as 'letter-2' means.

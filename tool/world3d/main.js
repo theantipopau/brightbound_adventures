@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Battle } from './battle.js';
 import { FRIENDS } from './friends.js';
 import { BODY, DOOR, RADIUS, S, SOLID, bossOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn } from './layout.js';
 import { Quest, tiles } from './quest.js';
@@ -384,7 +385,6 @@ function addFinds(i) {
 /** Muddlets potter about near home, and stop to look at the hero. */
 function stepFinds(dt, t) {
   for (const f of finds) {
-    f.m.visible = Math.abs(f.m.position.x - pos.x) < 60;
     if (f.opening && f.m.lid.rotation.x > -1.9) f.m.lid.rotation.x -= dt * 5;
     const p = f.m.position;
     if (!f.walks || Math.abs(p.x - pos.x) > 34) continue;
@@ -444,7 +444,7 @@ function addPeople(i) {
 }
 function addBoss(i) {
   const z = cfg.zones[i], b = z.boss;
-  if (b) addNpc(i, b, bossOf(z.id), {
+  return b && addNpc(i, b, bossOf(z.id), {
     text: b.beaten ? `Play with ${b.name}` : `Challenge ${b.name}`,
     run: () => { sfx('whoosh'); send('boss', { zone: z.id }); }, range: 2.1, boss: true, shadow: !b.beaten,
   }).catch(() => {});
@@ -803,6 +803,95 @@ function reward(d) {
 }
 function enter(i) { sfx('whoosh'); send('enter', { zone: cfg.zones[i].id }); }
 
+// ---- boss battles ----------------------------------------------------------
+
+let battle = null, blend = 0, foe = null; // blend: 0 is the player's view, 1 the battle's
+const later = (ms, run) => { const b = battle; setTimeout(() => { if (battle === b) run(); }, cfg.reduceMotion ? Math.min(ms, 300) : ms); };
+function leaveBattle() {
+  battle?.end(hero);
+  battle = null;
+  send('bossLeave');
+  close();
+}
+/** Flutter sends the state of the fight after every step. */
+function fight(d) {
+  const i = cfg.zones.findIndex((z) => z.id === d.zone), z = cfg.zones[i], name = z.boss.name;
+  const npc = npcs.find((n) => n.boss && n.zone === i);
+  if (!npc) return;
+  if (d.step === 'meet') {
+    npc.a.cheer = 1;
+    open(name, `${d.taunt}\n\nRight answers knock off a star. A wrong answer costs a heart. Three right answers charge your star power.`, [
+      ['Start the battle', (b) => {
+        b.disabled = true;
+        halt();
+        if (pal) { pal = null; crumbs.length = 0; }
+        battle?.end(hero);
+        foe = battle = new Battle(i, z.id, npc, scene, cfg.reduceMotion);
+        battle.show(d, 'You', name);
+        sfx('whoosh');
+        later(500, () => send('bossAsk'));
+      }, 'go'],
+      ['Not now', leaveBattle],
+    ], false);
+    return;
+  }
+  if (!battle) return;
+  const after = () => {
+    battle.show(d, 'You', name);
+    if (d.won) return victory(d, i);
+    if (d.lost) {
+      open('So close!', 'Every try makes you stronger. Have another go?', [
+        ['Try again', (b) => { b.disabled = true; send('boss', { zone: z.id }); }, 'go'], ['Not now', leaveBattle]], false);
+      return;
+    }
+    const power = (use) => (b) => { $('popts').querySelectorAll('button').forEach((v) => { v.disabled = true; }); send('bossPower', { use }); };
+    open(d.step === 'power' ? 'Star power!' : d.right ? 'Great hit!' : 'Good try.', `${d.says ?? ''}${d.powerReady ? '\n\nStar power is ready!' : ''}`, [
+      ...(d.powerReady ? [['Mega hit: 2 stars', power('mega'), 'go']] : []),
+      ...(d.canHeal ? [['Heal: 1 heart', power('heal'), 'go']] : []),
+      [d.powerReady ? 'Save it for later' : 'Continue', (b) => { b.disabled = true; send('bossAsk'); }, d.powerReady ? '' : 'go'],
+    ], false);
+  };
+  // The panel steps aside so the hit can be seen.
+  $('panel').classList.remove('on');
+  if (d.use === 'heal') { hero.cheer = 1.2; burst(pos.x, 2.4, pos.z, [0xff6b9d, 0xffffff], 30, 6); sfx('unlock'); later(700, after); return; }
+  const hit = d.right || d.use === 'mega', at = hit ? battle.home : battle.stand;
+  (hit ? hero : npc.a).cheer = 1;
+  sfx(hit ? 'correct' : 'wrong');
+  battle.strike(hit ? 'boss' : 'hero', d.use === 'mega' ? 3 : 1, () => {
+    burst(at.x, 1.8, at.z, hit ? [0xffd23f, 0xffffff, 0xff6b9d] : [0x5a3aa8, 0x8b6be0], d.use === 'mega' ? 60 : 26, 8);
+    battle.show(d, 'You', name);
+    later(650, after);
+  });
+}
+function bossQuestion(q) {
+  if (!battle || !q) return;
+  open(`${cfg.zones[battle.index].boss.name} asks`, q.question, q.options.map((o, i) => [o, () => {
+    $('popts').querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    send('bossAnswer', { choice: i });
+  }]), false);
+  $('say').hidden = !window.speechSynthesis;
+  $('say').onclick = () => speak(q.question);
+}
+/** The shadow lifts, and a troublemaker turns into a friend. */
+async function victory(d, i) {
+  const b = battle, z = cfg.zones[i], was = z.boss.beaten;
+  if (!was) {
+    z.boss.beaten = true;
+    npcs.splice(npcs.indexOf(b.npc), 1);
+    const n = await addBoss(i);
+    scene.remove(b.npc.a.root, b.npc.l);
+    if (n) b.npc = n;
+  }
+  if (battle !== b) return;
+  hero.cheer = b.npc.a.cheer = 4;
+  $('purse').textContent = cfg.purse = d.purse;
+  for (const [k, p] of [b.home, b.stand, b.mid].entries()) later(k * 350, () => burst(p.x, 3, p.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 50, 12));
+  sfx('levelup');
+  later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}"\n\n${d.prize}`, [
+    ['Back to the adventure', leaveBattle, 'go'],
+    ['Play again', (v) => { v.disabled = true; send('boss', { zone: z.id }); }]], false));
+}
+
 let asking = null;
 function ask(b) {
   if (b.done || asking) return;
@@ -978,10 +1067,16 @@ let gazing = 0; // seconds left looking at something new
 function follow(k) {
   const narrow = camera.aspect < 1;
   // Orbit the hero; the view eases after them and never jolts when they jump.
-  const far = (narrow ? 34 : 20) * zoom, flat = Math.cos(pitch) * far;
-  if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, 2.2 + pos.y * .3, pos.z);
+  // In a battle the camera swings side on, and looks low so the panel hides nobody.
+  blend += ((battle ? 1 : 0) - blend) * Math.min(1, k * .7);
+  if (blend < .002) blend = 0;
+  const mix = (mine, theirs) => mine + (theirs - mine) * blend;
+  const turn = foe ? Math.atan2(Math.sin(foe.yaw - yaw), Math.cos(foe.yaw - yaw)) * blend + yaw : yaw;
+  const tilt = mix(pitch, .24), far = mix((narrow ? 34 : 20) * zoom, narrow ? 21 : 13), flat = Math.cos(tilt) * far;
+  if (battle) eye.copy(battle.mid).setY(narrow ? -2.4 : -1.1);
+  else if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, 2.2 + pos.y * .3, pos.z);
   look.lerp(eye, k);
-  camera.position.set(look.x + Math.sin(yaw) * flat, look.y + Math.sin(pitch) * far, look.z + Math.cos(yaw) * flat);
+  camera.position.set(look.x + Math.sin(turn) * flat, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * flat);
   camera.lookAt(look);
   sun.position.set(pos.x - 14, 30, pos.z + 16);
   sun.target.position.copy(pos);
@@ -991,10 +1086,22 @@ function frame(now) {
   const dt = Math.min(timer.getDelta(), .05), t = timer.getElapsed();
   if (!paused) step(dt); else { vel.x = vel.z = 0; if (!ground) { pos.y = Math.max(0, pos.y - 9 * dt); ground = pos.y === 0; } }
   hero.root.position.copy(pos);
+  if (battle) {
+    facing = battle.facing - .65; // both turn a little to the camera, so their faces show
+    battle.npc.a.root.rotation.y = battle.facing + Math.PI + .65;
+    battle.animate(dt, hero, pos);
+  }
   hero.root.rotation.y = facing;
   hero.animate(dt, paused ? 0 : Math.hypot(vel.x, vel.z), !ground);
-  for (const n of npcs) n.a.root.visible = Math.abs(n.at.x - pos.x) < 60;
-  for (const n of npcs) if (n.name) n.l.visible = Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
+  // Everyone else gives a battle some room.
+  const clear = (p) => battle && Math.hypot(p.x - battle.mid.x, p.z - battle.mid.z) < 8.5;
+  for (const n of npcs) {
+    n.a.root.visible = Math.abs(n.at.x - pos.x) < 60 && (n === battle?.npc || !clear(n.at));
+    n.l.visible = !battle;
+  }
+  for (const f of finds) f.m.visible = Math.abs(f.m.position.x - pos.x) < 60 && !clear(f.m.position);
+  for (const c of coins) c.visible = !clear(c.position);
+  if (!battle) for (const n of npcs) if (n.name) n.l.visible = Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
   for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
@@ -1093,20 +1200,8 @@ addEventListener('message', (e) => {
   if (d?.bb === 'quest') questReply(d.quest);
   if (d?.bb === 'reward') { prize = d; next(); }
   if (d?.bb === 'progress') { progress = d; next(); }
-  if (d?.bb === 'back') {
-    $('purse').textContent = cfg.purse = d.purse;
-    cfg.zones.forEach((z, i) => {
-      if (!z.boss || z.boss.beaten || !d.beaten.includes(z.id)) return;
-      z.boss.beaten = true;
-      const at = npcs.findIndex((n) => n.boss && n.zone === i);
-      if (at < 0) return;
-      const [n] = npcs.splice(at, 1);
-      scene.remove(n.a.root, n.l);
-      burst(n.at.x, 1.8, n.at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 40, 9);
-      addBoss(i);
-    });
-    focus();
-  }
+  if (d?.bb === 'fight') fight(d);
+  if (d?.bb === 'bossQuestion') bossQuestion(d.q);
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.

@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Boss battles inside the 3D world
+
+**What landed:**
+
+- **Battles on the island** - challenging a boss no longer opens a flat screen. The camera swings side on, the hero and the boss face each other, and everyone else steps back.
+- **Attacks you can see** - a right answer throws a star, a wrong one brings a blob of ink back, and star power sends three stars or gives back a heart. The question panel steps aside so the hit is visible.
+- **A real ending** - the shadow lifts, the boss turns into a friend with fireworks, and the prize is shown.
+- **Same rules** - Flutter still keeps the rules, the score and the prize (`lib/features/world3d/world_boss.dart`). The world never receives the right answer before the child picks. Questions do not repeat within a battle.
+- The older battle screen stays for the zone page and the native apps, and both pay through the same code.
+
+**Tests:** 315 pass, format and analysis are clean, and the release web build succeeds. A battle was played in the built game up to a loss and back to the island. The win scene was checked in the 3D world alone, with a stand-in for Flutter.
+
 ## 2026-12-23 - Bigger islands with more to do
 
 **What landed:**

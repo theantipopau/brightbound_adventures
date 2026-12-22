@@ -140,3 +140,14 @@ export const friendsOf = once((id, count) => (id === 'word-woods'
   : spread(id, count, [...taken(id), ...lettersOf(id)])));
 /** Where muddlets live. They wander, so they only need room to start. */
 export const muddletsOf = once((id) => spread(id, 3, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2)]));
+const GAP = 4.4; // between the two in a battle
+/** In a battle, the clearest place to stand near the boss: to its left if possible. */
+export function standFor(id, count) {
+  const [bx, bz] = bossOf(id), friends = friendsOf(id, count);
+  for (let k = 0; k < 16; k++) {
+    const turn = Math.ceil(k / 2) * .2 * (k % 2 ? 1 : -1); // 0, .2, -.2, .4 ...
+    const x = bx - Math.cos(turn) * GAP, z = bz + Math.sin(turn) * GAP;
+    if (free(id, x, z, BODY + .1) && friends.every((f) => Math.hypot(f[0] - x, f[1] - z) > 1.5)) return { x, z, yaw: turn };
+  }
+  return { x: bx - GAP, z: bz, yaw: 0 };
+}

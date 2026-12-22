@@ -58,7 +58,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Quests in the world.** (seven islands; Adventure Arena teaches movement, so it has none) Talking to a guardian starts a quest of five questions placed around the island. Uses the same question list and the same reward path as today. *Files:* `tool/world3d/main.js`, new `tool/world3d/quest.js`, `world3d_view.dart`, `session_completion.dart`.
 - [x] **Crystals.** Each finished quest lights part of the island's crystal. Islands and bridges open live, without reloading the world. *Three quests light the whole crystal, and it is saved.*
 - [x] **Bigger islands with more to find.** The land is 1.7 times wider, with trees, rocks and planets around the edge. Each island has three muddlets to help and a chest with a question lock, new every day. *Files:* `tool/world3d/layout.js`, `tool/world3d/things.js`, `lib/features/world3d/world_finds.dart`.
-- [ ] **Boss battles in the world.** `BossFight` keeps the rules. The world adds attacks, reactions and a victory scene. The Flutter screen stays for the native apps.
+- [x] **Boss battles in the world.** `BossFight` keeps the rules. The world adds attacks, reactions and a victory scene. The Flutter screen stays for the native apps and the zone page. *Files:* `tool/world3d/battle.js`, `lib/features/world3d/world_boss.dart`.
 - [ ] **No page of locks.** The zone list becomes a training place where any skill can be practised. Quests choose the next skill for the child.
 - [x] **Quiet question card.** One header line, the question, the answers. Hint sits in the header, never over an answer.
 - [ ] **Hero that moves well.** Real walk, run, jump, land, think, cheer and wave animations, blended. Camera that eases, frames conversations, and never passes through scenery.
@@ -158,4 +158,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** boss battles in the world, then better hero animation.
+**Start here:** better hero animation, then the training place.
