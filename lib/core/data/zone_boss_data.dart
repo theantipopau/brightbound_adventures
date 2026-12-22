@@ -1,0 +1,90 @@
+/// The troublemaker in each zone. Beaten bosses become friends, so none of
+/// them is frightening and none of them is hurt.
+class ZoneBoss {
+  const ZoneBoss({
+    required this.name,
+    required this.model,
+    required this.accessoryId,
+    required this.taunt,
+    required this.farewell,
+    this.stars = 15,
+  });
+
+  final String name;
+
+  /// Hero sheet and 3D model, drawn in shadow until beaten.
+  final String model;
+
+  /// The shop item id it wears.
+  final String accessoryId;
+  final String taunt;
+  final String farewell;
+
+  /// Prize for the first win each day.
+  final int stars;
+}
+
+const _bosses = {
+  'word-woods': ZoneBoss(
+    name: 'The Muddler',
+    model: 'wolf',
+    accessoryId: 'accessory_hat_wizard',
+    taunt: 'I have muddled every word in these woods. Can you unmuddle them?',
+    farewell: 'Words are much nicer in order. Can I come reading with you?',
+  ),
+  'number-nebula': ZoneBoss(
+    name: 'Count Calamity',
+    model: 'dragon',
+    accessoryId: 'accessory_headphones',
+    taunt: 'I count one, two, seventeen! Nobody counts better than me.',
+    farewell: 'Oh! Three comes after two. Thank you for showing me.',
+  ),
+  'math-facts': ZoneBoss(
+    name: 'Baron Takeaway',
+    model: 'tiger',
+    accessoryId: 'accessory_hat_pirate',
+    taunt: 'I have taken away all the answers. Try to win them back!',
+    farewell: 'Fair and square. Here, I am adding them all back.',
+  ),
+  'story-springs': ZoneBoss(
+    name: 'The Page Nabber',
+    model: 'otter',
+    accessoryId: 'accessory_hat_pirate',
+    taunt:
+        'I nabbed the last page of every story. You will never know the end!',
+    farewell: 'You can have the pages back, if you read them to me.',
+  ),
+  'science-explorers': ZoneBoss(
+    name: 'Professor Fizzle',
+    model: 'penguin',
+    accessoryId: 'accessory_glasses',
+    taunt: 'My experiments always go fizz! Do you know what went wrong?',
+    farewell: 'So that is why! Will you help with my next experiment?',
+  ),
+  'creative-corner': ZoneBoss(
+    name: 'Blot',
+    model: 'panda',
+    accessoryId: 'acc_bow',
+    taunt: 'I spilled ink on all the colours. Everything is grey now!',
+    farewell: 'Colours are better. Let us paint something together.',
+  ),
+  'puzzle-peaks': ZoneBoss(
+    name: 'The Tangler',
+    model: 'cat',
+    accessoryId: 'acc_star',
+    taunt: 'I have tangled every pattern on this mountain. Good luck!',
+    farewell: 'You untangled the lot! Teach me how you did that.',
+  ),
+  'adventure-arena': ZoneBoss(
+    name: 'Shadow Champion',
+    model: 'dragon',
+    accessoryId: 'accessory_crown',
+    taunt: 'Questions from every land, all at once. Are you ready, hero?',
+    farewell: 'You are the true champion. The crown suits you better.',
+    stars: 75,
+  ),
+};
+
+/// Accepts `word_woods` and `word-woods`.
+ZoneBoss bossForZone(String zoneId) =>
+    _bosses[zoneId.replaceAll('_', '-')] ?? _bosses['adventure-arena']!;

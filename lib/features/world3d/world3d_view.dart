@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
+import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -81,7 +83,8 @@ class _World3DViewState extends State<World3DView> {
     switch (type) {
       case 'ready':
         final done = await _solvedToday();
-        if (mounted) reply('init', _initData(done));
+        final beaten = await BossBattleScreen.beaten();
+        if (mounted) reply('init', _initData(done, beaten));
       case 'playing':
         _watchdog?.cancel();
       case 'failed':
@@ -98,6 +101,25 @@ class _World3DViewState extends State<World3DView> {
         if (zone.isNotEmpty && widget.totalStars >= zone.first.requiredStars) {
           widget.onZoneReached(zone.first.id);
           Navigator.pushNamed(context, '/${zone.first.id}');
+        }
+      case 'boss':
+        final zone = widget.zones.where((z) => z.id == data['zone']);
+        if (zone.isEmpty || widget.totalStars < zone.first.requiredStars) {
+          return;
+        }
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => BossBattleScreen(zoneId: zone.first.id),
+          ),
+        );
+        // A beaten boss steps out of the shadow as soon as the hero is back.
+        final beaten = await BossBattleScreen.beaten();
+        if (mounted) {
+          reply('back', {
+            'beaten': beaten,
+            'purse': context.read<ShopService>().starBalance,
+          });
         }
       case 'ask':
         final adaptive = context.read<AdaptiveDifficultyService>();
@@ -133,7 +155,7 @@ class _World3DViewState extends State<World3DView> {
     }
   }
 
-  Map<String, Object?> _initData(List<String> done) {
+  Map<String, Object?> _initData(List<String> done, List<String> beaten) {
     final avatar = context.read<AvatarProvider>().avatar!;
     final skills = context.read<SkillProvider>();
     final shop = context.read<ShopService>();
@@ -166,6 +188,12 @@ class _World3DViewState extends State<World3DView> {
             'required': zone.requiredStars,
             'mastered': skills.getZoneStats(zone.skillZoneId).masteredSkills,
             'total': skills.getZoneStats(zone.skillZoneId).totalSkills,
+            'boss': {
+              'name': bossForZone(zone.id).name,
+              'model': bossForZone(zone.id).model,
+              'wears': HeroSprite.wearables[bossForZone(zone.id).accessoryId],
+              'beaten': beaten.contains(zone.id),
+            },
             if (guardianForZone(zone.id) case final guardian?)
               'guardian': {
                 'name': guardian.name,

@@ -2,6 +2,20 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-22 - A boss on every island, touch controls, and a richer 3D world
+
+**What landed:**
+
+- **Eight bosses** - each zone has its own, standing on its island in shadow (`lib/core/data/zone_boss_data.dart`). Battles ask that zone's questions. Right answers take a star of boss health, wrong ones cost a heart, and three right answers charge a star power that the child spends on a mega hit or a heart back. Heroes get a fourth heart at level 5 and a fifth at level 10. Beaten bosses become friends and step out of the shadow. The rules live in `lib/features/boss/boss_fight.dart`.
+- **Fairer boss screen** - it replaces one fixed set of ten questions that moved on after 0.9 seconds. It now waits for the child, shows the explanation, works from the keyboard and with screen readers, and scrolls on small phones. The old screen promised bonus XP but paid stars; the text now matches. The prize is 15 stars and 50 XP (75 stars in Adventure Arena), once a day for each boss. Before, the arena prize could be earned again and again.
+- **Touch** - tap to walk anywhere, around scenery and across bridges; tap a character, a "?" block or a golden step to go and use it; tap the hero for a cheer; tap scenery for sparkles; drag to look around; pinch or scroll to zoom.
+- **Looks** - a moving sea, a waterfall, swaying grass and flowers, butterflies, hot air balloons, light over each golden step, softer lighting and brighter colours (`tool/world3d/scenery.js`). A slow device drops to a lower resolution, then turns shadows off. The reduced motion setting stops the ambient movement.
+- `npm test` in `tool/world3d` now also proves each boss can be reached, using the same path finder as the game.
+
+**Tests:** 312 pass, format and analysis are clean, and the release web build succeeds. A widget test plays a boss battle to the end twice and checks the prize is paid once. Tapping, walking over a bridge, dragging, zooming, a "?" block and the boss screens were tried in a browser; pinch was not, because the test browser has no second finger.
+
+**Not done yet:** Creative Corner and Adventure Arena have no question bank of their own, so their blocks and bosses use the other zones' questions. Frame rate has not been measured on a real phone or school tablet.
+
 ## 2026-12-22 - A 3D world to walk through, modelled heroes, a shop that works, and colour everywhere
 
 Session goal: more 3D, more to do, closer to a small role-playing game, with better models, avatar creation, interface and loading screens.
@@ -19,7 +33,7 @@ Session goal: more 3D, more to do, closer to a small role-playing game, with bet
 
 **Tests:** 305 pass, format and analysis are clean, and the release web build succeeds. The world, creator, shop, map and zone entry were also played through in a browser at desktop size, and the 3D world at phone size.
 
-**Not done yet:** bosses for each zone, and questions in Creative Corner and Adventure Arena blocks still come from the other zones' banks. Frame rate has not been measured on a real phone or school tablet.
+**Not done yet:** bosses for each zone (added in the entry above), and questions in Creative Corner and Adventure Arena blocks still come from the other zones' banks. Frame rate has not been measured on a real phone or school tablet.
 
 ## 2026-10-11 - Numeracy and science learn to teach: authored explanations surface in feedback, every quiz waits for the child, and the AI question worker is actually live again
 

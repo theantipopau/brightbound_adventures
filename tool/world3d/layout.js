@@ -1,11 +1,14 @@
 // Where things stand on each island. Run `npm test` after changing it.
 export const S = 3; // island scale: Blender radius 2.4 becomes 7.2
 export const RADIUS = 2.2 * S; // edge of the walkable top
+export const DOOR = RADIUS - .15; // where paths step between island and bridge
 export const BODY = .45; // hero's collision radius
 
 export const centreOf = (i) => [i * 25, 0, i % 2 ? -8 : 0];
 /** [x, z] from the island's centre; the arena's gate tower is in the way. */
 export const guardianOf = (id) => (id === 'adventure-arena' ? [-2.3, 5.6] : [-3.1, 5.1]);
+/** Where the boss waits, on the other side of the step. */
+export const bossOf = (id) => ({ 'word-woods': [5.5, 2.6], 'number-nebula': [5.1, 3.3], 'math-facts': [4.7, 4.5], 'adventure-arena': [2.3, 5.6] })[id] ?? [4.4, 4.2];
 /** The golden step that opens a zone, beside the pool in Story Springs. */
 export const padOf = (id) => (id === 'story-springs' ? [-5.2, 2.6] : [0, 5.3]);
 
@@ -22,3 +25,43 @@ export const SOLID = {
     ...Array.from({ length: 14 }, (_, i) => (2 * i + 1) * Math.PI / 14).filter((a) => Math.cos(a) <= .72)
       .map((a) => [Math.cos(a) * 1.75, Math.sin(a) * 1.75, .17])],
 };
+
+/** Can the hero stand at [x, z] from the island's centre? */
+export const free = (id, x, z, gap = BODY) => Math.hypot(x, z) <= RADIUS &&
+  SOLID[id].every(([f, s, r]) => Math.hypot(x - s * S, z - f * S) >= r * S + gap);
+
+const CELL = .3, NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+/**
+ * Walks around scenery from one point to another on the same island. If [to]
+ * is inside something, ends at the closest spot that can be reached.
+ */
+export function pathOn(id, from, to) {
+  const cell = (v) => Math.round(v / CELL), at = (c) => c * CELL;
+  const start = [cell(from[0]), cell(from[1])], came = new Map([[start.join(), null]]), queue = [start];
+  let best = start, bestD = Infinity;
+  for (let i = 0; i < queue.length; i++) {
+    const c = queue[i], d = Math.hypot(at(c[0]) - to[0], at(c[1]) - to[1]);
+    if (d < bestD) { bestD = d; best = c; }
+    for (const [dx, dz] of NEXT) {
+      const n = [c[0] + dx, c[1] + dz], k = n.join();
+      if (!came.has(k) && free(id, at(n[0]), at(n[1]))) { came.set(k, c); queue.push(n); }
+    }
+  }
+  const all = [];
+  for (let c = best; c; c = came.get(c.join())) all.unshift([at(c[0]), at(c[1])]);
+  if (free(id, ...to)) all.push(to);
+  all[0] = from;
+  const clear = (a, b) => {
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .15);
+    for (let i = 1; i < n; i++) if (!free(id, a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false;
+    return true;
+  };
+  const out = []; // keep only the corners
+  for (let i = 0; i < all.length - 1;) {
+    let j = all.length - 1;
+    while (j > i + 1 && !clear(all[i], all[j])) j--;
+    out.push(all[j]);
+    i = j;
+  }
+  return out;
+}

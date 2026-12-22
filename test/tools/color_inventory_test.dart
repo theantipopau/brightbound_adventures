@@ -33,7 +33,7 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/features/logic/widgets/logic_game.dart': 67,
   'lib/ui/themes/zone_palettes.dart': 64,
   'lib/features/numeracy/widgets/numeracy_game.dart': 61,
-  'lib/ui/screens/boss_battle_screen.dart': 59,
+  'lib/ui/screens/boss_battle_screen.dart': 9,
   'lib/features/storytelling/widgets/story_game.dart': 55,
   'lib/main.dart': 53,
   // Raised from 48 during the 2026-10-10 clipping pass: the Discovery
@@ -43,7 +43,7 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/ui/screens/world_entry_screen.dart': 46,
   'lib/features/literacy/widgets/multiple_choice_game.dart': 43,
   'lib/ui/widgets/skill_widgets.dart': 40,
-  'lib/ui/screens/zone_detail_screen.dart': 40,
+  'lib/ui/screens/zone_detail_screen.dart': 25,
   'lib/ui/themes/semantic_colors.dart': 39,
   'lib/features/logic/widgets/logic_results_screen.dart': 39,
   'lib/ui/screens/daily_challenge_screen.dart': 37,

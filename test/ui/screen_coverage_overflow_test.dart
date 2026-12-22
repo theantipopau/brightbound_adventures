@@ -23,6 +23,7 @@ import 'package:brightbound_adventures/features/motor/widgets/motor_results_scre
 import 'package:brightbound_adventures/features/numeracy/widgets/numeracy_results_screen.dart';
 import 'package:brightbound_adventures/features/science/widgets/science_results_screen.dart';
 import 'package:brightbound_adventures/features/storytelling/widgets/story_results_screen.dart';
+import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
 import 'package:brightbound_adventures/ui/screens/mini_games_screen.dart';
 import 'package:brightbound_adventures/ui/screens/shop_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/index.dart';
@@ -172,6 +173,66 @@ void main() {
     ('small phone @200% text', const Size(360, 640), 2.0),
   ];
 
+  testWidgets('winning a boss battle pays its prize once a day',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 900);
+    addTearDown(tester.view.reset);
+    final adaptive = AdaptiveDifficultyService();
+    final audio = AudioManager();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ...await _resultsProviders(),
+          ChangeNotifierProvider<AdaptiveDifficultyService>.value(
+              value: adaptive),
+          ChangeNotifierProvider<AudioManager>.value(value: audio),
+        ],
+        child: MaterialApp(
+          home: BossBattleScreen(
+            zoneId: 'word_woods',
+            pick: (zone, {required difficultyFor}) => (
+              question: 'Which is right?',
+              options: const ['Yes', 'No'],
+              correct: 0,
+              hint: null,
+              explanation: null,
+            ),
+          ),
+        ),
+      ),
+    );
+    final shop =
+        tester.element(find.byType(BossBattleScreen)).read<ShopService>();
+    final before = shop.starBalance;
+
+    Future<void> tap(String text) async {
+      await tester.tap(find.text(text));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    Future<void> win() async {
+      for (var i = 0; i < 8; i++) {
+        await tap('Yes');
+        await tap('Continue');
+      }
+      expect(find.text('You made a friend!'), findsOneWidget);
+    }
+
+    await tap('Start the battle');
+    await win();
+    expect(shop.starBalance, before + 15);
+    expect(find.text('+15 stars to spend and +50 XP'), findsOneWidget);
+    expect(await BossBattleScreen.beaten(), ['word-woods']);
+
+    await tap('Play again');
+    await win();
+    expect(shop.starBalance, before + 15);
+    expect(find.textContaining('Come back tomorrow'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final (label, size, scale) in viewports) {
     testWidgets('literacy results has no overflow — $label', (tester) async {
       await _probe(
@@ -288,6 +349,15 @@ void main() {
       await _probe(
         tester,
         const ShopScreen(),
+        size: size,
+        scale: scale,
+      );
+    });
+
+    testWidgets('boss battle has no overflow — $label', (tester) async {
+      await _probe(
+        tester,
+        const BossBattleScreen(zoneId: 'story-springs'),
         size: size,
         scale: scale,
       );

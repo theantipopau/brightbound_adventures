@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
+import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
@@ -72,6 +74,7 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
             );
           }
 
+          final boss = bossForZone(widget.zoneId);
           final zoneSkills = skillProvider.getZoneSkills(widget.zoneId);
           final zoneStats = skillProvider.getZoneStats(widget.zoneId);
           final filteredSkills = _applySkillFilter(zoneSkills);
@@ -223,94 +226,36 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                   ),
                 ),
 
-              // ── Boss Battle banner (Adventure Arena only) ──
-              if (SkillProvider.normalizeZoneId(widget.zoneId) ==
-                  'adventure_arena')
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: GestureDetector(
+              // This zone's boss
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      leading: HeroSprite(
+                        character: boss.model,
+                        accessoryId: boss.accessoryId,
+                        size: 64,
+                      ),
+                      title: Text('Boss battle: ${boss.name}'),
+                      subtitle: Text(
+                          'First win each day: ${boss.stars} stars to spend'),
+                      trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.push(
                         context,
                         ZoneEntryRoute(
                           context: context,
-                          builder: (context) => const BossBattleScreen(),
-                        ),
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF1A2340),
-                              Color(0xFF3B1F5E),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.purple.withValues(alpha: 0.35),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            const Text('⚔️', style: TextStyle(fontSize: 40)),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'BOSS BATTLE',
-                                    style: TextStyle(
-                                      color: Colors.amber,
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 2,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const Text(
-                                    '10-question mixed gauntlet\nDefeat the Shadow Champion!',
-                                    style: TextStyle(
-                                        color: Colors.white70, fontSize: 13),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.amber.withValues(alpha: 0.2),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                          color: Colors.amber
-                                              .withValues(alpha: 0.4)),
-                                    ),
-                                    child: const Text(
-                                      '75 Stars Reward ⭐',
-                                      style: TextStyle(
-                                          color: Colors.amber,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(Icons.arrow_forward_ios,
-                                color: Colors.white38, size: 18),
-                          ],
+                          builder: (context) =>
+                              BossBattleScreen(zoneId: widget.zoneId),
                         ),
                       ),
                     ),
                   ),
                 ),
+              ),
 
               // Zone guardian NPC banner
               SliverToBoxAdapter(
