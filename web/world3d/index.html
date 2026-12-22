@@ -183,6 +183,29 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .squares { display: grid; grid-template-columns: 24px repeat(6, minmax(0, 46px)); justify-content: center; align-items: center; justify-items: center; gap: 3px; }
 #sheet .squares button { width: 100%; aspect-ratio: 1; min-height: 0; padding: 0; border-width: 2px; border-radius: 8px; box-shadow: none; background: #eaf4ff; font-size: 20px; line-height: 1; }
 #sheet .squares button.on { background: #ffd23f; border-width: 4px; }
+.base { display: flex; justify-content: center; align-items: flex-end; gap: 8px; }
+.column { flex: 1 1 0; min-width: 0; max-width: 130px; display: grid; justify-items: center; gap: 4px; }
+.column .count { font-size: 14px; text-align: center; }
+.column .nudge { flex-direction: column; gap: 8px; }
+.column .nudge button { min-width: 52px; min-height: 46px; padding: 0; font-size: 26px; }
+.stack { min-height: 96px; width: 100%; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; gap: 3px; }
+.stack i { border: 2px solid #2b1c50; border-radius: 3px; width: 15px; height: 15px; background: #ffd23f; animation: pop .2s ease-out; }
+.stack.b10 i { height: 44px; width: 11px; background: repeating-linear-gradient(#8fd3ff 0 6px, #2b1c50 6px 7px); }
+.stack.b100 i { height: 24px; width: 24px; background: repeating-linear-gradient(90deg, transparent 0 5px, #2b1c5066 5px 6px), repeating-linear-gradient(#a5e8a0 0 5px, #2b1c5066 5px 6px); }
+.stack.b1000 i { height: 24px; width: 24px; background: linear-gradient(135deg, #ffb3cd, #ff6b9d); box-shadow: 2px 2px 0 #2b1c50; }
+@keyframes pop { from { transform: translateY(-14px) scale(.6); opacity: 0; } }
+.array { display: grid; gap: 4px; justify-content: center; align-content: end; min-height: 90px; padding: 8px; border: 3px dashed #2b1c5066; border-radius: 18px; }
+.array div { display: flex; gap: 5px; animation: pop .2s ease-out; }
+.array i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #2b1c50; background: #ff6b9d; }
+.array div:nth-child(even) i { background: #8fd3ff; }
+#sheet .array ~ .time, #sheet .scales ~ .time { font-size: 22px; line-height: 1.2; }
+.array ~ .nudge button { flex: 1 1 0; font-size: 18px; padding: 6px 10px; }
+.scales svg { display: block; width: min(400px, 100%); margin: 0 auto; font-size: 21px; font-weight: 600; fill: #2b1c50; }
+.scales .beam { transform-origin: 180px 38px; transform: rotate(var(--lean, 0deg)); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); }
+.scales ~ .bank { flex-wrap: nowrap; gap: 6px; min-height: 0; }
+#popts .scales ~ button { min-height: 48px; font-size: 18px; }
+#popts .weight { flex: 0 1 60px; min-width: 40px; min-height: 48px; padding: 0 2px; font-size: 18px; border-radius: 10px 10px 16px 16px; background: #d9dee8; }
+#popts .w10 { background: #ffd23f; } #popts .w50 { background: #a5e8a0; } #popts .w100 { background: #ffb3cd; } #popts .w5 { background: #8fd3ff; }
 .nudge { display: flex; justify-content: center; gap: 14px; }
 .nudge button { min-width: 72px; min-height: 52px; background: #eaf4ff; }
 #popts .money { width: 56px; height: 56px; min-width: 0; min-height: 0; padding: 0; font-size: 17px; border-radius: 50%; border-width: 3px; background: radial-gradient(circle at 35% 30%, #fff, #c9ced8 70%); box-shadow: 0 3px 0 #2b1c50; }
@@ -198,7 +221,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 @media (max-width: 560px) and (max-height: 860px) { #sheet:has(.graph) .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; } #sheet:has(.graph) .keys button { min-height: 48px; padding: 0; } }
 @media (max-height: 860px) { #sheet:has(.pic) .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; } #sheet:has(.pic) .keys button { min-height: 48px; padding: 0; } }
 @media (max-height: 700px) { #sheet .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; } #sheet .keys button { min-height: 48px; padding: 0; } .pic svg, .compass svg { max-height: 19vh; } #sheet:has(.pic, .compass) .does { gap: 8px; } #sheet:has(.pic) .typed input { min-height: 50px; width: min(200px, 45vw); } }
-@media (max-width: 360px) { .working #popts .bank button { min-height: 48px; padding: 4px 10px; font-size: 19px; } .working .bank { gap: 7px; } .water { height: 80px; } .pathway { grid-template-columns: 18px repeat(3, 62px) 18px; gap: 4px; } #sheet:has(.pic, .compass, .drawn) p { font-size: 18px; margin-bottom: 6px; } #sheet:has(.pic) .does > p { display: none; } #sheet:has(.pic, .compass, .drawn) h2 { font-size: 17px; } .opts:has(.drawn), #sheet:has(.pic) .opts { gap: 8px; } #sheet:has(.pic) .opts button { min-height: 48px; } .compass + .time { font-size: 24px; line-height: 1; } .graph .row { grid-template-columns: 5.3em 1fr; font-size: 16px; } .signs { letter-spacing: 0; } #sheet:has(.squares) p { margin-bottom: 6px; font-size: 18px; } }
+@media (max-width: 360px) { .base { gap: 3px; } .column .nudge button { min-width: 46px; } .column .count { font-size: 12.5px; } .stack { min-height: 78px; } .stack i { width: 11px; height: 11px; } .stack.b10 i { height: 34px; width: 9px; } .stack.b100 i, .stack.b1000 i { width: 16px; height: 16px; } .array { padding: 6px 2px; } .array div { gap: 4px; } .array i { width: 12px; height: 12px; } #sheet:has(.base, .array, .scales) p { margin-bottom: 6px; font-size: 18px; } .scales svg { width: 200px; } .does:has(.base, .array, .scales) { gap: 7px; } .working #popts .bank button { min-height: 48px; padding: 4px 10px; font-size: 19px; } .working .bank { gap: 7px; } .water { height: 80px; } .pathway { grid-template-columns: 18px repeat(3, 62px) 18px; gap: 4px; } #sheet:has(.pic, .compass, .drawn) p { font-size: 18px; margin-bottom: 6px; } #sheet:has(.pic) .does > p { display: none; } #sheet:has(.pic, .compass, .drawn) h2 { font-size: 17px; } .opts:has(.drawn), #sheet:has(.pic) .opts { gap: 8px; } #sheet:has(.pic) .opts button { min-height: 48px; } .compass + .time { font-size: 24px; line-height: 1; } .graph .row { grid-template-columns: 5.3em 1fr; font-size: 16px; } .signs { letter-spacing: 0; } #sheet:has(.squares) p { margin-bottom: 6px; font-size: 18px; } }
 @media (max-width: 560px) { #act { bottom: 96px; } .touch #act { bottom: 216px; } }
 @media (prefers-reduced-motion: reduce) { .arrow, .tile svg { transition: none; } .water span { animation: none !important; } #walk, #sheet { animation: none; } }
 @media (max-width: 560px) { #phead h2 { font-size: 20px; } #phead button { padding: 6px 10px; } #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .dot { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }

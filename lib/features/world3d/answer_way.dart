@@ -11,6 +11,50 @@ final _word = RegExp(r"[A-Za-z'’-]+");
 final _line = RegExp(r'^A number line goes from (.+) to (.+) in (\d+) equal '
     r'steps\.\nWhich number is (\d+) steps? after ');
 
+final _blocks = RegExp(r'^Which number (has \d+ tens?|is )');
+final _missing = RegExp(r'^(\d+) ([+−×]) ___ = (\d+)\n');
+final _divide = RegExp(r'^(\d+) ÷ (\d+) = \?$');
+final _share = RegExp(r'^(\d+) \w+ are shared equally between (\d+)');
+final _groups = RegExp(r'^(\d+) \w+ are put into groups of (\d+)');
+final _pages = RegExp(r'puts (\d+) photos into an album, (\d+) on each');
+
+/// Whole number questions a child can build: a number from place value blocks,
+/// a missing number on a balance, or equal rows. Null when none of them fits.
+Map<String, Object>? _build(String question, String right) {
+  final answer = int.tryParse(right.replaceAll(' ', ''));
+  if (answer == null || answer < 1) return null;
+  if (_blocks.hasMatch(question) &&
+      _oneNumber.hasMatch(question) &&
+      answer < 10000) {
+    return {'kind': 'blocks', 'most': answer < 100 ? 10 : 1000};
+  }
+  Map<String, Object>? rows(int total, int each, String row) =>
+      total <= 120 && each <= 12 && answer <= 12 && each * answer == total
+          ? {'kind': 'array', 'total': total, 'each': each, 'row': row}
+          : null;
+  if (_missing.firstMatch(question) case final m?) {
+    final a = int.parse(m[1]!), b = int.parse(m[3]!);
+    return switch (m[2]) {
+      '×' => rows(b, a, '$a in each row'),
+      // 13 − ? = 7 balances when 7 and the missing number weigh 13.
+      '−' => {'kind': 'scales', 'left': b, 'right': a},
+      _ => {'kind': 'scales', 'left': a, 'right': b},
+    };
+  }
+  for (final (pattern, row) in [
+    (_divide, '# in each row'),
+    (_share, 'One each, in a row of #'),
+    (_groups, 'A group of # in each row'),
+    (_pages, '# on each page'),
+  ]) {
+    if (pattern.firstMatch(question) case final m?) {
+      return rows(
+          int.parse(m[1]!), int.parse(m[2]!), row.replaceFirst('#', m[2]!));
+    }
+  }
+  return null;
+}
+
 /// Questions whose answer depends on the choices shown, so it cannot be typed.
 final _needsChoices =
     RegExp(r'\b(which|estimate|about|closest|could)\b', caseSensitive: false);
@@ -132,6 +176,8 @@ Map<String, Object> _way(BankQuestion q) {
       !_needsChoices.hasMatch(q.question)) {
     return {'kind': 'coins'};
   }
+
+  if (_build(q.question, right) case final built?) return built;
 
   final numbers = [for (final o in options) _number.firstMatch(o)];
   if (numbers.every((n) =>

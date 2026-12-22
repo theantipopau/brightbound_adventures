@@ -45,7 +45,7 @@ Guardians give quests. Five lost letters hide around the island, each with a que
 
 The player picks their age, and questions start at NAPLAN Year 3, 5, 7 or 9. Numeracy, language and reading then move up or down on their own, so a strong reader can be ahead in reading only. An optional first quest of ten questions finds a good starting level for each. Each quest deals fresh questions first.
 
-In the 3D world, children answer by doing where they can: typing a number, building a word from letters, tapping the word in its sentence, finding the evidence in a text, setting a clock, turning a compass, counting out money or putting numbers in order. Shapes, angles, fractions and graphs are drawn from the question's own numbers.
+In the 3D world, children answer by doing where they can: typing a number, building one from blocks, balancing scales, building a word from letters, tapping the word in its sentence, finding the evidence in a text, setting a clock, turning a compass, counting out money or putting numbers in order. Shapes, angles, fractions and graphs are drawn from the question's own numbers.
 
 All questions are original and written in Australian English. They practise the skills described in ACARA's published standards and past papers. BrightBound is not affiliated with or endorsed by ACARA, and its levels are a guide, not a NAPLAN result.
 

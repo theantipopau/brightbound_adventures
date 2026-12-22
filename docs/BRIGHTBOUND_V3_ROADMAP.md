@@ -69,9 +69,9 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 
 ## Release 2: The question is the action
 
-- [ ] **New ways to answer,** each with keyboard and screen reader control:
+- [x] **New ways to answer,** each with keyboard and screen reader control:
   - [x] Drag to a number line (whole numbers, fractions, decimals)
-  - [ ] Build an amount. *Australian coins and notes are done. Blocks, arrays and scales are not.*
+  - [x] Build an amount (Australian coins and notes, place value blocks, equal rows, scales)
   - [x] Tap the word (find the error, the verb, the evidence in a passage)
   - [x] Put in order (numbers, sentences and events)
   - [x] Fix the sentence (capitals, marks and apostrophes), match words, build a sentence
@@ -160,4 +160,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** Release 2, with blocks, arrays and scales, then the other half of the reading passages. The speed budget needs a real tablet to finish.
+**Start here:** Release 2, with the other half of the reading passages and more spelling, then new heroes in Release 3. The speed budget needs a real tablet to finish.

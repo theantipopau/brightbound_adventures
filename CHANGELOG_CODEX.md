@@ -2,6 +2,16 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Build the answer: blocks, equal rows and scales
+
+Three new ways to answer maths questions in the 3D world. They replace typing where building shows the idea better.
+
+- **Blocks.** Numbers such as "5 tens and 7 ones" or "9000 + 400 + 8" are built from thousands, hundreds, tens and ones.
+- **Equal rows.** Sharing, grouping and missing-factor questions up to 120 are answered by adding rows until they reach the total.
+- **Scales.** "9 + ___ = 15" and "900 − ___ = 708" become a balance. The child adds weights, and the scales only move when they check, so they have to work it out first. A wrong try says whether it was too light or too heavy.
+
+All three work with touch, mouse, keyboard and a screen reader, and fit a 320 px phone without scrolling. The practice screens still show the same questions as A to D.
+
 ## 2026-12-23 - Characters that talk, and a livelier sea
 
 **Mouths move with the words.** All 16 animals have a mouth, or a beak or bill that opens, and eyebrows. When a friend, guardian or boss speaks, the words appear as they say them and their lips take the shape of each letter: closed for m, b and p, wide for a, round for o. Read aloud moves the mouth with the voice. Tapping the card shows all the words at once, a screen reader always has the full text, and reduced motion shows everything straight away.

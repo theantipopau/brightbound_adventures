@@ -350,11 +350,92 @@ function coins({ options }, _, give) {
   return { nodes: [row, bank, check], first: bank.firstChild, clear: () => { used = []; draw(); } };
 }
 
-const TITLES = { type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', events: 'Tap what comes first, then what comes next', words: 'Tap words to build the sentence. Some do not belong', match: 'Tap a word, then its partner', fix: 'Tap a word, then a mark to add it or take it away', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money', line: 'Slide the marker to the right spot', bars: 'Tap it on the graph', grid: 'Tap the square where you end up. The star is your start', turn: 'Turn the arrow, then check' };
-const WAYS = { type, spell: build, order: build, events: build, words: build, match, fix, tap, evidence, clock, coins, line, bars, grid, turn };
+const SIZES = [[1000, 'thousand'], [100, 'hundred'], [10, 'ten'], [1, 'one']];
+/** Build a number from thousands, hundreds, tens and ones. */
+function blocks({ options }, { most }, give) {
+  const sizes = SIZES.filter(([n]) => n <= most), have = {};
+  const total = () => sizes.reduce((sum, [n]) => sum + n * have[n], 0);
+  const base = el('div', 'base'), read = el('output', 'time');
+  const columns = sizes.map(([n, name]) => {
+    const column = el('div', 'column'), stack = el('div', `stack b${n}`), move = el('div', 'nudge'), count = el('span', 'count');
+    const less = button('−', () => put(n, -1), '', `Take away one ${name}`), more = button('+', () => put(n, 1), '', `Add one ${name}`);
+    move.append(more, less);
+    column.append(stack, count, move);
+    return { n, name, column, stack, count, less, more };
+  });
+  const put = (n, by) => { have[n] = Math.min(12, Math.max(0, have[n] + by)); draw(); };
+  const draw = () => {
+    for (const { n, name, stack, count, less, more } of columns) {
+      stack.replaceChildren(...Array.from({ length: have[n] }, () => el('i')));
+      count.textContent = `${have[n]} ${name}${have[n] === 1 ? '' : 's'}`;
+      less.disabled = !have[n];
+      more.disabled = have[n] === 12;
+    }
+    read.textContent = total();
+    check.disabled = !total();
+  };
+  const clear = () => { for (const [n] of sizes) have[n] = 0; draw(); };
+  const check = button('Check', () => give(options.findIndex((o) => value(o) === total()), String(total())), 'go');
+  base.append(...columns.map((c) => c.column));
+  clear();
+  return { nodes: [base, read, check], first: columns[0].more, clear };
+}
+
+/** Add equal rows until they make the total. */
+function array({ options }, { total, each, row }, give) {
+  let rows = 0;
+  const field = el('div', 'array', '', { role: 'img' }), read = el('output', 'time');
+  const put = (n) => {
+    rows = Math.min(12, Math.max(0, n));
+    field.replaceChildren(...Array.from({ length: rows }, () => { const r = el('div'); r.append(...Array.from({ length: each }, () => el('i'))); return r; }));
+    field.setAttribute('aria-label', `${rows} rows of ${each}`);
+    read.textContent = rows ? `${rows} row${rows === 1 ? '' : 's'} of ${each} make${rows === 1 ? 's' : ''} ${rows * each}` : 'No rows yet';
+    less.disabled = check.disabled = !rows;
+    more.disabled = rows === 12;
+  };
+  const less = button('− Row', () => put(rows - 1), '', 'Take a row away'), more = button('+ Row', () => put(rows + 1), '', 'Add a row');
+  const check = button('Check', () => give(options.findIndex((o) => value(o) === rows), String(rows)), 'go');
+  const move = el('div', 'nudge');
+  move.append(less, more);
+  put(0);
+  return { how: `${row}. Add rows until you reach ${total}`, nodes: [field, read, move, check], first: more, clear: () => put(0) };
+}
+
+const WEIGHTS = [1, 5, 10, 50, 100];
+/** Add weights to the light side. The scales only move when the child checks. */
+function scales({ options }, { left, right }, give) {
+  let used = [];
+  const total = () => used.reduce((a, b) => a + b, 0);
+  const box = el('div', 'scales');
+  box.innerHTML = `<svg viewBox="0 0 360 142" aria-hidden="true"><path d="M180 38 L160 136 H200 Z" fill="#b98a5a" stroke="#2b1c50" stroke-width="3.5" stroke-linejoin="round"/><g class="beam"><line x1="60" x2="300" y1="38" y2="38" stroke="#2b1c50" stroke-width="7" stroke-linecap="round"/>${
+    [[75, `${left} + ?`], [285, right]].map(([x, t]) => `<g class="pan"><path d="M${x} 38 L${x - 40} 100 H${x + 40} Z" fill="none" stroke="#2b1c50" stroke-width="2.5"/><rect x="${x - 38}" y="62" width="76" height="36" rx="9" fill="#ffd23f" stroke="#2b1c50" stroke-width="3.5"/><text x="${x}" y="87" text-anchor="middle">${t}</text><path d="M${x - 52} 100 H${x + 52} Q${x + 42} 118 ${x} 118 Q${x - 42} 118 ${x - 52} 100 Z" fill="#8fd3ff" stroke="#2b1c50" stroke-width="3.5"/></g>`).join('')
+  }</g><circle cx="180" cy="38" r="9" fill="#ff6b9d" stroke="#2b1c50" stroke-width="3.5"/></svg>`;
+  const lean = (d) => box.style.setProperty('--lean', `${Math.sign(d) * Math.min(11, 4 + Math.abs(d) * .7)}deg`);
+  const read = el('output', 'time');
+  const weight = (n, run, label) => button(String(n), run, `weight w${n}`, label);
+  const draw = () => {
+    read.textContent = used.length ? `${used.length > 1 ? `${used.join(' + ')} = ` : ''}${total()}` : 'No weights yet';
+    check.disabled = undo.disabled = !used.length;
+    lean(0);
+  };
+  const bank = el('div', 'slots bank');
+  bank.append(...WEIGHTS.filter((n) => n === 1 || n <= right).map((n) => weight(n, () => { if (used.length < 20) { used.push(n); draw(); } }, `Add ${n}`)));
+  const undo = button('Take the last one off', () => { used.pop(); draw(); });
+  const check = button('Check', () => {
+    const off = right - left - total();
+    lean(off);
+    give(options.findIndex((o) => value(o) === total()), String(total()));
+    if (off) read.textContent = off > 0 ? `${total()} is too light` : `${total()} is too heavy`;
+  }, 'go');
+  draw();
+  return { nodes: [box, read, bank, undo, check], first: bank.firstChild };
+}
+
+const TITLES = { blocks: 'Build the number with blocks', scales: 'Add weights to the left so both sides will balance', type: 'Type your answer', spell: 'Build the word', order: 'Tap them in order', events: 'Tap what comes first, then what comes next', words: 'Tap words to build the sentence. Some do not belong', match: 'Tap a word, then its partner', fix: 'Tap a word, then a mark to add it or take it away', tap: 'Tap the word', evidence: 'Tap the sentence that tells you', clock: 'Set the clock', coins: 'Count out the money', line: 'Slide the marker to the right spot', bars: 'Tap it on the graph', grid: 'Tap the square where you end up. The star is your start', turn: 'Turn the arrow, then check' };
+const WAYS = { blocks, array, scales, type, spell: build, order: build, events: build, words: build, match, fix, tap, evidence, clock, coins, line, bars, grid, turn };
 
 /** The controls for [q], or null when it is a plain A to D question. */
 export function answers(q, give) {
   const made = WAYS[q.way?.kind]?.(q, q.way, give);
-  return made && { ...made, how: TITLES[q.way.kind] };
+  return made && { how: TITLES[q.way.kind], ...made };
 }

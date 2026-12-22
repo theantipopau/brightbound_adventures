@@ -43,6 +43,44 @@ void main() {
         'order');
   });
 
+  test('numbers are built with blocks, scales and equal rows', () {
+    expect(kind('Which number has 5 tens and 7 ones?', ['57', '75', '5', '7']),
+        'blocks');
+    expect(
+        kind('Which number has 5 tens?', ['5000 000', '5', '7', '1']), 'type');
+    expect(
+        answerWay(
+            _ask('13 − ___ = 7\nWhat is missing?', ['6', '20', '7', '5'])),
+        {'kind': 'scales', 'left': 7, 'right': 13});
+    expect(
+        answerWay(_ask(
+            '18 socks are put into groups of 3. How many groups are there?',
+            ['6', '15', '21', '5']))['row'],
+        'A group of 3 in each row');
+    expect(kind('129 ÷ 3 = ?', ['43', '33', '34', '42']), 'type');
+
+    final built = <Object?, int>{};
+    for (final topic in numeracyTopics.keys) {
+      for (var level = 1; level <= maxLevel; level++) {
+        for (var seed = 0; seed < 60; seed++) {
+          final item = numeracyTopics[topic]!(level, Random(seed));
+          final way = answerWay(_ask(item.text, [item.right, ...item.wrong]));
+          final right = int.tryParse(item.right.replaceAll(' ', ''));
+          if (way case {'left': final int a, 'right': final int b}) {
+            expect(a + right!, b, reason: item.text);
+          } else if (way case {'each': final int e, 'total': final int t}) {
+            expect(e * right!, t, reason: item.text);
+          } else if (way['kind'] != 'blocks') {
+            continue;
+          }
+          built[way['kind']] = (built[way['kind']] ?? 0) + 1;
+        }
+      }
+    }
+    expect(built.keys, containsAll(['blocks', 'scales', 'array']));
+    expect(built.values.every((n) => n > 50), isTrue, reason: '$built');
+  });
+
   test('a number line is dragged to the named number', () {
     for (final topic in ['number', 'fractions']) {
       for (var level = 1; level <= maxLevel; level++) {
@@ -178,7 +216,7 @@ void main() {
         'choose');
     expect(
         kind('Which number has 5 tens and 9 ones?', ['59', '95', '14', '69']),
-        'type');
+        'blocks');
   });
 
   test('marked evidence is found in the text its question belongs to', () {
