@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
@@ -220,89 +219,23 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _logoController;
-  late AnimationController _starsController;
-  late AnimationController _textController;
-  late Animation<double> _logoScale;
-  late Animation<double> _logoRotation;
-  late Animation<double> _textOpacity;
-  late Animation<Offset> _textSlide;
-  late AnimationController _shimmerController;
-  late AnimationController _orbitController;
-  late bool _prefersReducedMotion;
+    with SingleTickerProviderStateMixin {
+  late final _logo = AnimationController(
+    duration: const Duration(milliseconds: 700),
+    vsync: this,
+  );
   bool _startedSplashMusic = false;
 
   @override
   void initState() {
     super.initState();
 
-    _prefersReducedMotion = WidgetsBinding
-        .instance.platformDispatcher.accessibilityFeatures.disableAnimations;
-
-    final logoDuration = _prefersReducedMotion
-        ? const Duration(milliseconds: 300)
-        : const Duration(milliseconds: 1500);
-    final textDuration = _prefersReducedMotion
-        ? const Duration(milliseconds: 120)
-        : const Duration(milliseconds: 800);
-    final shimmerDuration = _prefersReducedMotion
-        ? const Duration(milliseconds: 120)
-        : const Duration(milliseconds: 900);
-
-    // Logo animation
-    _logoController = AnimationController(
-      duration: logoDuration,
-      vsync: this,
-    );
-    _logoScale = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _logoController, curve: Curves.elasticOut),
-    );
-    _logoRotation = Tween<double>(begin: -0.2, end: 0.0).animate(
-      CurvedAnimation(parent: _logoController, curve: Curves.easeOutBack),
-    );
-
-    // Stars animation
-    _starsController = AnimationController(
-      duration: const Duration(seconds: 3),
-      vsync: this,
-    );
-    if (!_prefersReducedMotion) {
-      _starsController.repeat();
+    if (WidgetsBinding
+        .instance.platformDispatcher.accessibilityFeatures.disableAnimations) {
+      _logo.value = 1;
+    } else {
+      _logo.forward();
     }
-
-    // Text animation
-    _textController = AnimationController(
-      duration: textDuration,
-      vsync: this,
-    );
-    _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _textController, curve: Curves.easeIn),
-    );
-    _textSlide = Tween<Offset>(
-      begin: const Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _textController, curve: Curves.easeOut));
-
-    // Shimmer sweep across logo once it lands
-    _shimmerController = AnimationController(
-      duration: shimmerDuration,
-      vsync: this,
-    );
-    // Floating orbit for bottom zone icons
-    _orbitController = AnimationController(
-      duration: const Duration(seconds: 4),
-      vsync: this,
-    );
-    if (!_prefersReducedMotion) {
-      _orbitController.repeat();
-    }
-
-    // Start animations in sequence
-    _logoController.forward().then((_) {
-      _textController.forward();
-      _shimmerController.forward();
-    });
 
     // Best-effort splash audio: silently falls back when no bundled asset exists.
     _startSplashAudio();
@@ -312,11 +245,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
-    _logoController.dispose();
-    _starsController.dispose();
-    _textController.dispose();
-    _shimmerController.dispose();
-    _orbitController.dispose();
+    _logo.dispose();
     super.dispose();
   }
 
@@ -384,446 +313,67 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final viewport = MediaQuery.sizeOf(context);
-    final compactViewport = viewport.height < 660 || viewport.width < 420;
-
+    // The same sky as the page that shows while the game downloads.
+    const ink = Color(0xFF2B1C50);
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF1A1B4B), // Deep night blue
-              Color(0xFF2D3A8C), // Rich purple-blue
-              Color(0xFF4A6FA5), // Twilight blue
-            ],
+            colors: [Color(0xFF6EC3F4), Color(0xFFD8F2FF)],
           ),
         ),
         child: Stack(
+          alignment: Alignment.center,
           children: [
             // Laid out but never shown: starts the colour emoji download now, so
             // the map does not open with empty boxes.
             const Offstage(
                 child: Text('🌲🌌🔢📖🔬🎨🧠🏟️⭐🔒🐻🎯🎮🛍️🏆🌏▶️💡✨')),
-
-            // Animated stars background
-            AnimatedBuilder(
-              animation: _starsController,
-              builder: (context, child) {
-                return CustomPaint(
-                  painter: _StarFieldPainter(_starsController.value),
-                  size: Size.infinite,
-                );
-              },
-            ),
-
-            // Main content
             SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: compactViewport ? 20 : 28,
-                      vertical: compactViewport ? 22 : 34,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight:
-                            constraints.maxHeight - (compactViewport ? 44 : 68),
+              minimum: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: ScaleTransition(
+                      scale: Tween(begin: 0.8, end: 1.0).animate(
+                        CurvedAnimation(
+                            parent: _logo, curve: Curves.easeOutBack),
                       ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 620),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              // Animated logo
-                              AnimatedBuilder(
-                                animation: _logoController,
-                                builder: (context, child) {
-                                  return Transform.scale(
-                                    scale: _logoScale.value,
-                                    child: Transform.rotate(
-                                      angle: _logoRotation.value,
-                                      child: Container(
-                                        width: 160,
-                                        height: 160,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          gradient: const LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: [
-                                              Color(0xFFFF6B9D), // Pink
-                                              Color(0xFFFF9A5C), // Orange
-                                              Color(0xFFFFD93D), // Gold
-                                            ],
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: const Color(0xFFFF6B9D)
-                                                  .withValues(alpha: 0.5),
-                                              blurRadius: 30,
-                                              spreadRadius: 5,
-                                            ),
-                                          ],
-                                        ),
-                                        child: Stack(
-                                          alignment: Alignment.center,
-                                          children: [
-                                            // Outer ring
-                                            Container(
-                                              width: 140,
-                                              height: 140,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.3),
-                                                  width: 3,
-                                                ),
-                                              ),
-                                            ),
-                                            // Actual logo image
-                                            ClipOval(
-                                              child: Image.asset(
-                                                'assets/images/logo.webp',
-                                                // Audit memory fix: the
-                                                // full-res decode of this
-                                                // asset is 6 MB; it is never
-                                                // shown above 128 dp.
-                                                cacheWidth: 256,
-                                                width: 128,
-                                                height: 128,
-                                                fit: BoxFit.cover,
-                                              ),
-                                            ),
-                                            // Shimmer sweep overlay
-                                            AnimatedBuilder(
-                                              animation: _shimmerController,
-                                              builder: (context, child) {
-                                                final t =
-                                                    _shimmerController.value;
-                                                return ClipOval(
-                                                  child: SizedBox(
-                                                    width: 128,
-                                                    height: 128,
-                                                    child: IgnorePointer(
-                                                      child:
-                                                          Transform.translate(
-                                                        offset: Offset(
-                                                            192 * t - 48, 0),
-                                                        child: Container(
-                                                          width: 48,
-                                                          height: 128,
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            gradient:
-                                                                LinearGradient(
-                                                              colors: [
-                                                                Colors.white
-                                                                    .withValues(
-                                                                        alpha:
-                                                                            0),
-                                                                Colors.white
-                                                                    .withValues(
-                                                                        alpha:
-                                                                            0.5),
-                                                                Colors.white
-                                                                    .withValues(
-                                                                        alpha:
-                                                                            0),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 40),
-
-                              // Animated title
-                              SlideTransition(
-                                position: _textSlide,
-                                child: FadeTransition(
-                                  opacity: _textOpacity,
-                                  child: Column(
-                                    children: [
-                                      ShaderMask(
-                                        shaderCallback: (bounds) =>
-                                            const LinearGradient(
-                                          colors: [
-                                            Color(0xFFFFD93D),
-                                            Color(0xFFFF9A5C),
-                                            Color(0xFFFF6B9D),
-                                          ],
-                                        ).createShader(bounds),
-                                        child: const Text(
-                                          'BrightBound',
-                                          style: TextStyle(
-                                            fontSize: 42,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white,
-                                            letterSpacing: 2,
-                                          ),
-                                        ),
-                                      ),
-                                      const Text(
-                                        'Adventures',
-                                        style: TextStyle(
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.w500,
-                                          color: Color(0xFF4ECDC4),
-                                          letterSpacing: 4,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        'Learn • Play • Grow',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          color: Colors.white
-                                              .withValues(alpha: 0.7),
-                                          letterSpacing: 3,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 20),
-                                      Wrap(
-                                        alignment: WrapAlignment.center,
-                                        spacing: 10,
-                                        runSpacing: 10,
-                                        children: const [
-                                          _SplashFeatureChip(
-                                            icon: Icons.lock_outline,
-                                            label: 'Offline first',
-                                          ),
-                                          _SplashFeatureChip(
-                                            icon: Icons.school_outlined,
-                                            label: 'Curriculum aligned',
-                                          ),
-                                          _SplashFeatureChip(
-                                            icon: Icons.emoji_events_outlined,
-                                            label: 'Rewards and streaks',
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 30),
-
-                              // Loading indicator
-                              FadeTransition(
-                                opacity: _textOpacity,
-                                child: Container(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 420),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 18, vertical: 16),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.10),
-                                    borderRadius: BorderRadius.circular(22),
-                                    border: Border.all(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.12),
-                                    ),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      SizedBox(
-                                        width: 220,
-                                        child: ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                          child: LinearProgressIndicator(
-                                            backgroundColor: Colors.white
-                                                .withValues(alpha: 0.16),
-                                            valueColor:
-                                                const AlwaysStoppedAnimation(
-                                              Color(0xFF4ECDC4),
-                                            ),
-                                            minHeight: 7,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      Text(
-                                        'Loading your adventure...',
-                                        style: TextStyle(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.72),
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      child: Image.asset(
+                        'assets/images/logo.webp',
+                        width: 340,
+                        semanticLabel: 'BrightBound Adventures',
                       ),
                     ),
-                  );
-                },
+                  ),
+                  const SizedBox(height: 28),
+                  const SizedBox(
+                    width: 220,
+                    child: LinearProgressIndicator(
+                      backgroundColor: Colors.white,
+                      color: Color(0xFFFFB800),
+                      minHeight: 12,
+                      borderRadius: BorderRadius.all(Radius.circular(6)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Loading your adventure',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
-
-            // Bottom decorations
-            if (!compactViewport)
-              Positioned(
-                bottom: 14,
-                left: 0,
-                right: 0,
-                child: FadeTransition(
-                  opacity: _textOpacity,
-                  child: AnimatedBuilder(
-                    animation: _orbitController,
-                    builder: (context, child) {
-                      const zoneIcons = ['🌲', '🌌', '📖', '🧩', '🏟️'];
-                      const zoneLabels = [
-                        'Words',
-                        'Numbers',
-                        'Stories',
-                        'Puzzles',
-                        'Games'
-                      ];
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(zoneIcons.length, (i) {
-                          final yFloat = math.sin(
-                                _orbitController.value * math.pi * 2 + i * 1.2,
-                              ) *
-                              4.0;
-                          return Transform.translate(
-                            offset: Offset(0, yFloat),
-                            child: _buildZoneIcon(zoneIcons[i], zoneLabels[i]),
-                          );
-                        }),
-                      );
-                    },
-                  ),
-                ),
-              ),
           ],
         ),
       ),
     );
-  }
-
-  Widget _buildZoneIcon(String emoji, String label) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 28)),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
-              fontSize: 10,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SplashFeatureChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _SplashFeatureChip({
-    required this.icon,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.14),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StarFieldPainter extends CustomPainter {
-  final double animation;
-
-  _StarFieldPainter(this.animation);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.white;
-
-    // Draw twinkling stars
-    for (int i = 0; i < 50; i++) {
-      final x = (i * 37 % size.width.toInt()).toDouble();
-      final y = (i * 53 % size.height.toInt()).toDouble();
-      final twinkle =
-          (0.3 + 0.7 * ((animation * 3 + i * 0.1) % 1.0)).clamp(0.0, 1.0);
-      final starSize = 1.0 + (i % 3);
-
-      paint.color = Colors.white.withValues(alpha: twinkle);
-      canvas.drawCircle(Offset(x, y), starSize, paint);
-    }
-
-    // Draw a few larger glowing stars
-    for (int i = 0; i < 8; i++) {
-      final x = (i * 97 + 50) % size.width;
-      final y = (i * 71 + 30) % size.height;
-      final glow =
-          (0.4 + 0.6 * ((animation * 2 + i * 0.3) % 1.0)).clamp(0.0, 1.0);
-
-      // Glow effect
-      paint.color = const Color(0xFFFFD93D).withValues(alpha: glow * 0.3);
-      canvas.drawCircle(Offset(x, y), 8, paint);
-
-      // Core
-      paint.color = Colors.white.withValues(alpha: glow);
-      canvas.drawCircle(Offset(x, y), 3, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _StarFieldPainter oldDelegate) {
-    return oldDelegate.animation != animation;
   }
 }

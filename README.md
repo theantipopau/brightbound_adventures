@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/images/logo.webp" alt="BrightBound Adventures logo" width="210" />
+  <img src="assets/images/logo.webp" alt="BrightBound Adventures, with a bear in an explorer hat and a fox waving over the letters" width="300" />
 
   # BrightBound Adventures
 
@@ -8,10 +8,9 @@
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-54C5F8?logo=flutter&logoColor=white)](https://flutter.dev)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev)
   [![Play](https://img.shields.io/badge/Play-Web-7C3AED)](https://playbrightbound.matthurley.dev)
-  ![Offline](https://img.shields.io/badge/Offline-first-16A34A)
   ![Themes](https://img.shields.io/badge/Themes-Light%20%7C%20Dark%20%7C%20System-F59E0B)
 
-  [Play now](https://playbrightbound.matthurley.dev) | [Roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) | [Changelog](CHANGELOG_CODEX.md)
+  [Play now](https://playbrightbound.matthurley.dev) | [Website](https://brightbound.matthurley.dev) | [Roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) | [Changelog](CHANGELOG_CODEX.md)
 </div>
 
 ---
@@ -22,7 +21,7 @@
 world map -> quest -> practise -> XP and stars -> visible rewards -> next quest
 ```
 
-Children create a companion, explore an isometric board-game world, practise literacy, numeracy, science, logic, storytelling, and motor skills, then spend earned stars on cosmetic rewards.
+Children create a companion, walk around a 3D world of floating islands, practise literacy, numeracy, science, logic, storytelling, and motor skills, then spend earned stars on cosmetic rewards.
 
 <div align="center">
   <img src="assets/images/questsandtasks.webp" alt="Quest scroll" width="120" />
@@ -38,8 +37,8 @@ On the web, the map is a real-time 3D world. Children tap anywhere to walk there
 Guardians give quests. Five lost letters hide around the island, each with a question. Bring them all back to spell the guardian's word and earn XP and stars. New islands and bridges open in front of the child. Stepping on the golden circle opens the zone page, with every skill. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
 
 <div align="center">
-  <img src="docs/images/world3d.webp" alt="A bear on the Word Woods island beside an owl guardian and a shadowy wolf boss in a wizard hat, with sea and a hot air balloon behind" width="410" />
-  <img src="docs/images/hero_creator.webp" alt="The hero creator, with a large bear preview beside a grid of animal heroes" width="410" />
+  <img src="docs/images/world3d.webp" alt="Word Woods, a floating island with a giant tree, joined by a bridge to Number Nebula" width="560" />
+  <img src="docs/images/hero_creator.webp" alt="The hero creator, with a large bear preview beside a grid of animal heroes" width="560" />
 </div>
 
 ## Questions that fit the child
@@ -63,14 +62,11 @@ All questions are original and written in Australian English. They practise the 
 | Comfort | Light/dark/system themes, high contrast, larger text, reduced motion, keyboard and touch |
 
 > [!NOTE]
-> BrightBound is feature-rich but not yet at the next premium release bar. The June 2026 audit found unfinished content paths, fragmented styling, world-map maintainability and theme gaps, and missing release-level visual/performance tests. See the [v2.1 Premium Audit & Roadmap](docs/V2_1_PREMIUM_AUDIT_AND_ROADMAP.md).
-
-> [!TIP]
-> The latest v2.1 work rebuilds the core loop end to end on one route (quest intro → taught feedback → one atomic reward → premium reveal → a map that visibly changed → an explained next quest) and then migrates **every** zone's results screen onto that same shared, idempotent reward transaction and reveal. The map is still on the path toward the planned three-region responsive rebuild.
+> Not done yet: frame rate has not been measured on real phones and school tablets, and the questions have not been reviewed by teachers. The [roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) lists what is next.
 
 ## Eight learning worlds
 
-| Word Woods | Number Nebula | Math Facts | Story Springs |
+| Word Woods | Number Nebula | Maths Facts | Story Springs |
 |---|---|---|---|
 | Reading and spelling | Number sense | Arithmetic fluency | Stories and language |
 
@@ -92,7 +88,7 @@ BrightBound bundles Fredoka and Comfortaa, islands and heroes modelled in Blende
 
 ## Privacy, accessibility, and platforms
 
-- Offline-first Hive/shared-preferences storage; no advertising or social feed.
+- Progress stays on the device (Hive and shared preferences); no accounts, advertising or social feed. The web game needs a connection to open.
 - Responsive Flutter UI for web, phone, and tablet.
 - Light, dark, system, high-contrast, larger-text, and reduced-motion modes.
 - Mouse, touch, stylus, trackpad, keyboard, text-to-speech, and optional sound foundations.

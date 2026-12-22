@@ -2,6 +2,19 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-22 - New logo, new icon and a new website
+
+**What landed:**
+
+- **Logo** - chunky 3D letters with the bear and fox leaning over them, rendered from the game's own models (`tool/world3d/art.js`).
+- **App icon** - the browser tab and home screen icons were still the default Flutter logo, and the install manifest pointed at files that did not exist. Both now show the bear.
+- **Opening screen** - a sky with the new logo replaces a dark night scene, so the first seconds match the game. About 450 lines shorter.
+- **Website** - rebuilt around real pictures of the game: the islands as one long walk, how a quest goes, a question to try at each year level, and plain answers for parents. The home page downloads about 600 KB of pictures; the old logo alone was 2.4 MB.
+- **True claims only** - removed a made-up 4.8 star rating, "works offline", app store listings, a school dashboard, multiple profiles and a team of educators. The privacy page now names Cloudflare and Google as companies that see web requests. Search tags point at the website instead of the game.
+- The old website saved itself in the browser for good. A small script clears that for returning visitors.
+
+**Tests:** 311 pass, format and analysis are clean, and the release web build succeeds. Every page was checked at phone or desktop width, and the home page at phone, tablet and laptop widths.
+
 ## 2026-12-22 - Quests inside the 3D world, friends to meet, and a faster picture
 
 **What landed:**

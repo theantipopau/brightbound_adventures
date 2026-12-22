@@ -165,7 +165,7 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
                         SizedBox(
                           width: 28,
                           height: 28,
-                          child: Image.asset('assets/images/logo.webp',
+                          child: Image.asset('assets/images/icon.webp',
                               cacheWidth: 128, fit: BoxFit.contain),
                         ),
                         const SizedBox(width: 6),

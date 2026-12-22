@@ -15,3 +15,9 @@ Rebuild models after editing `tool/blender/*.py`:
     blender -b --factory-startup --python ../blender/heroes.py -- OUT glb
     GLB=1 blender -b --factory-startup --python ../blender/islands.py -- OUT
     npm run models -- OUT ../../web/world3d/models
+
+`art.html` and `art.js` render the logo, app icon and website cast. Bundle
+`art.js` to `art.bundle.js`, serve both beside a folder called `art_models`
+holding the models (the full-detail ones are in git at `0e54c24`), then call
+`await art('logo', 1400, 1300)` for a transparent PNG. For clean pictures of
+the world, call `world.view(yaw, pitch, zoom, false)` to hide the name tags.

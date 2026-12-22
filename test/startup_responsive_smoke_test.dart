@@ -76,7 +76,8 @@ void main() {
         withAppProviders: true,
       );
 
-      expect(find.text('BrightBound'), findsOneWidget);
+      expect(find.text('Loading your adventure'), findsOneWidget);
+      expect(tester.takeException(), isNull);
       await tester.pump(const Duration(milliseconds: 1100));
       await tester.pumpWidget(const SizedBox.shrink());
     });
