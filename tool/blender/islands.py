@@ -7,6 +7,8 @@ import math
 import os
 import sys
 
+import bpy
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *  # noqa: E402,F403
 
@@ -318,5 +320,9 @@ if __name__ == "__main__":
     for name in names or ZONES:
         reset()
         ZONES[name]()
+        if os.environ.get("GLB"):  # models for web/world3d instead of sprites
+            bpy.ops.export_scene.gltf(
+                filepath=os.path.join(out, f"{name}.glb"), export_format="GLB", export_apply=True)
+            continue
         studio()
         render(os.path.join(out, f"{name}.png"))
