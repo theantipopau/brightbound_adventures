@@ -25,9 +25,7 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/ui/screens/world_map/world_map_living_board.dart': 11,
   'lib/ui/themes/app_theme.dart': 158,
   'lib/ui/screens/parent_dashboard_screen.dart': 118,
-  // Raised from 118 for the review-step Hero Stats card (white card,
-  // track grey, soft shadow — 3 reviewed literals in game-sheet styling).
-  'lib/ui/screens/avatar_creator_screen.dart': 121,
+  'lib/ui/screens/avatar_creator_screen.dart': 118,
   'lib/ui/screens/mini_games_screen.dart': 72,
   'lib/features/logic/widgets/logic_game.dart': 67,
   'lib/ui/themes/zone_palettes.dart': 64,

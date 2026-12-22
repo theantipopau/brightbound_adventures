@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Hero maker fits on a phone
+
+- Step 1 was taller than its card in a phone browser, so the name box slid under the edge. Name and age now fit without scrolling, checked at the size a phone browser leaves.
+- Less repeated text: one line says how long a name can be, and short screens get a one-line step title.
+- "Pick your age first" no longer covers the Continue button.
+- Step 3 scrolls as one page, so colours are never sliced in half on a very short phone.
+- Removed the Hero Stats bars. Their numbers were made up and did nothing in the game.
+
 ## 2026-12-23 - Skills that come back
 
 Quests in the 3D world now mix in two skills the child has practised before, chosen by the review dates the app already keeps. They are marked "Remember this?". A skill that is missed comes back the next day; one that is remembered on time comes back later and later. Both are from the quest's own subject, so the score still sets the right level. Reading quests stay one whole text, and a new player with nothing to review gets five questions on the new skill.

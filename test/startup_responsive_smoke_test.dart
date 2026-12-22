@@ -3,7 +3,10 @@ import 'package:brightbound_adventures/core/services/audio_manager.dart';
 import 'package:brightbound_adventures/main.dart';
 import 'package:brightbound_adventures/ui/screens/avatar_creator_screen.dart';
 import 'package:brightbound_adventures/ui/screens/world_entry_screen.dart';
+import 'package:brightbound_adventures/ui/themes/app_theme.dart';
+import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -63,6 +66,39 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 120));
+  }
+
+  // The space a phone browser leaves between its own bars.
+  for (final size in const [Size(390, 655), Size(375, 553), Size(320, 568)]) {
+    testWidgets('name and age fit without scrolling at ${size.width}',
+        (tester) async {
+      // The test font is much wider than the real ones.
+      await tester.runAsync(() async {
+        for (final (family, files) in const [
+          ('Fredoka', ['Regular', 'Medium', 'SemiBold']),
+          ('Comfortaa', ['Regular', 'Bold']),
+        ]) {
+          final loader = FontLoader(family);
+          for (final f in files) {
+            loader.addFont(rootBundle.load('assets/fonts/$family-$f.ttf'));
+          }
+          await loader.load();
+        }
+      });
+      await pumpResponsiveShell(
+        tester,
+        Theme(data: AppTheme.lightTheme(), child: const AvatarCreatorScreen()),
+        size: size,
+      );
+      final page = find
+          .ancestor(
+              of: find.byType(AgePicker), matching: find.byType(Scrollable))
+          .first;
+      final position = tester.state<ScrollableState>(page).position;
+      expect(position.maxScrollExtent, 0);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   }
 
   for (final size in viewportCases) {
