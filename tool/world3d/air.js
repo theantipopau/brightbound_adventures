@@ -69,3 +69,13 @@ export function stars() {
   p.frustumCulled = false;
   return p;
 }
+
+/** The Southern Cross standing upright, with the two pointers to its left. */
+export function southernCross() {
+  const g = new THREE.BufferGeometry(), at = [[0, 3], [0, -3.2], [-2.1, .3], [1.7, .9], [.95, -.75], [-7.2, -1.6], [-11, -2.2]];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(([x, y]) => [x * 5 + 12, y * 5 + 42, -180]), 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 6, sizeAttenuation: false, fog: false, depthWrite: false }));
+  p.frustumCulled = false;
+  p.onBeforeRender = (_, scene, camera) => p.position.copy(camera.position);
+  return p;
+}

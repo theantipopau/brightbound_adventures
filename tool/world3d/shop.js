@@ -60,7 +60,7 @@ function picture({ model, color, emoji, kind }) {
   if (color) p.style.background = color;
   if (model) {
     // Where it sits on the 256-pixel sprite: how much to enlarge, then its middle.
-    const [size, y, x = 128] = { headphones: [130, 88], bow: [260, 86, 152], star: [260, 90, 154], unicorn: [170, 76], snorkel: [130, 102], wattle: [200, 163] }[model]
+    const [size, y, x = 128] = { headphones: [130, 88], bow: [260, 86, 152], star: [260, 90, 154], unicorn: [170, 76], snorkel: [130, 102], wattle: [200, 163], zinc: [230, 122], towel: [200, 175], galah: [220, 40] }[model]
       ?? { avatarAccessories: [170, 66], faces: [250, 92], neck: [250, 141] }[kind];
     p.style.background = `url(../assets/assets/images/heroes/${model}.webp) ${32 - x / 256 * size}px ${28 - y / 256 * size}px / ${size * 5}px ${size}px no-repeat, #dff1ff`;
   }

@@ -18,7 +18,7 @@ import { verb } from './verbs.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 import { clue } from './friend.js';
 import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
-import { airAt, drift, nightAir, stars } from './air.js';
+import { airAt, drift, nightAir, southernCross, stars } from './air.js';
 import { openBook } from './book.js';
 import { GAMES, Game } from './games.js';
 import { plantMesh } from './garden.js';
@@ -40,11 +40,13 @@ const FRONT = new THREE.Vector3(Math.SQRT1_2, 0, Math.SQRT1_2);
 const SKIES = {
   '': [0x3f9df0, 0xd6f1ff], bg_space: [0x0d0b3a, 0x6b3fa0], bg_rainbow: [0x5bb8ff, 0xffe3f3],
   bg_ocean: [0x0a7fc4, 0xa9f0ee], bg_forest: [0x2c8f6a, 0xe4f7c5], bg_castle: [0xf08a5d, 0xffe6b8], bg_candy: [0xff8fc4, 0xffeed6],
+  bg_outback: [0x6a4a9c, 0xffb27a], bg_cross: [0x0b1440, 0x3f5fa8],
 };
 const TRAILS = {
   effect_sparkles: [0xffffff, 0xffe066], effect_fireworks: [0xff4d4d, 0xffc21a, 0x4dabff],
   effect_rainbow: [0xff5d5d, 0xffa63d, 0xffe14d, 0x5fd068, 0x4dabff, 0xb07cff], effect_stars: [0xffd23f],
   effect_bubbles: [0x9fe0ff, 0xffffff, 0xd9c8ff], effect_leaves: [0x6fae5a, 0x9cc46a, 0xc98b5a],
+  effect_wattle: [0xffd84d, 0xffb800, 0xfff0a0], effect_dust: [0xc8643c, 0xe08a55, 0xb5502b],
 };
 
 let cfg = { sound: false, zones: [] };
@@ -308,6 +310,9 @@ const MOVES = {
   guitar: [3.8, (w, u, t) => { const k = swell(u), b = Math.sin(t * 9); Object.assign(w, { swingL: -1.1 * k, liftL: -.75 * k, swingR: (-.95 + Math.sin(t * 18) * .3) * k, liftR: .3 * k, nod: Math.max(0, b) * .32 * k, tip: b * .1, legR: -Math.max(0, b) * .4, open: .5 * k, wide: 1.2, brow: .7, squash: Math.abs(b) * .05 }); return { spin: .35 * k }; }],
   swim: [3.6, (w, u, t) => { const k = swell(u), b = Math.sin(t * 6); Object.assign(w, { lean: .95 * k, nod: -.5 * k, swingL: (-1.9 + b * 1.1) * k, swingR: (-1.9 - b * 1.1) * k, legL: Math.sin(t * 15) * .5 * k, legR: -Math.sin(t * 15) * .5 * k, tip: b * .12, open: Math.max(0, b) * .6 }); return { up: (.55 + Math.sin(t * 3) * .1) * k }; }],
   roo: [3, (w, u, t) => { const k = swell(u), b = Math.sin(t * 10); Object.assign(w, { swingL: (-.9 - Math.max(0, b) * .8) * k, swingR: (-.9 - Math.max(0, -b) * .8) * k, turn: b * .2 * k, frown: .35 * k, legL: -.15 * k, legR: -.15 * k, squash: Math.abs(b) * .07 }); return { up: Math.abs(Math.sin(t * 5)) * .4 * k }; }],
+  surf: [4, (w, u, t) => { const k = swell(u), b = Math.sin(t * 3.2); Object.assign(w, { liftL: -1.35 * k, liftR: 1.35 * k, split: .5 * k, tip: b * .3 * k, lean: .18 * k, squash: (.1 + Math.abs(b) * .05) * k, open: .3 * k, wide: 1.2, brow: .5 }); return { spin: 1.2 * k, up: (.25 + Math.sin(t * 3.2 + 1) * .2) * k }; }],
+  bowl: [2.2, (w, u, t) => { const run = u < .5, a = run ? 0 : Math.min(1, (u - .5) * 4), s = Math.sin(t * 16); Object.assign(w, run ? { legL: s * .8, legR: -s * .8, swingL: -s * .7, swingR: s * .7, lean: .15 } : { swingR: -Math.PI * (1 - a) - .7 * a, swingL: .6 * a, legL: -.7 * (1 - a), legR: .5 * a, lean: .45 * a, open: .7, wide: 1.2 }); return { up: run ? Math.abs(s) * .12 : (1 - a) * .5 }; }],
+  swoop: [3, (w, u, t) => { const k = swell(u), s = Math.sin(t * 17); Object.assign(w, { liftL: -2.55 * k, liftR: 2.55 * k, legL: s * .7 * k, legR: -s * .7 * k, nod: .25 * k, squash: .1 * k, open: .8 * k, wide: .8, brow: k, turn: Math.sin(t * 4) * .4 * k }); return { spin: u * Math.PI * 4 }; }],
   flip: [.95, (w, u) => { Object.assign(w, { legL: -1.2, legR: -1.2, swingL: -.8, swingR: -.8 }); return { up: wavy(u) * 2, flip: -(u * u * (3 - 2 * u)) * Math.PI * 2 }; }],
 };
 const tmpF = new THREE.Vector3();
@@ -389,8 +394,9 @@ function sky(id) {
   glow.color.set(shine); glow.intensity = fill;
   floating = real && !cfg.reduceMotion ? drift(air) : null;
   if (floating) heavens.add(floating.mesh);
-  const dark = real && air.hour === 'night';
+  const dark = real && air.hour === 'night' || id === 'bg_cross';
   if (dark) { const s = stars(); s.onBeforeRender = () => s.position.copy(camera.position); heavens.add(s); }
+  if (id === 'bg_cross') heavens.add(southernCross());
   const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: top }, low: { value: low }, edge: { value: id === 'bg_space' ? -.6 : 0 } }, // space has no sea to meet
     vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',

@@ -673,15 +673,116 @@ def jetpack():
     straps(d)
 
 
+# ---- the Australian range: beach, backyard and bush ----
+
+def cork_hat():
+    m, c = mat((.44, .27, .11), .8), mat((.78, .55, .32), .9)
+    part("head", cone(m, .90, .86, .06, at(0, 0, HEAD + .42), bevel=.03))
+    rod("head", m, .53, .42, (0, 0, HEAD + .44), (0, 0, HEAD + .86), .10)
+    part("head", ring(mat(DARK), .525, .04, at(0, 0, HEAD + .50)))
+    for i in range(10):
+        a = (i + .5) * math.pi / 5
+        f, s = math.cos(a) * .86, math.sin(a) * .86
+        low = .20 if f < .3 else .08  # short at the front, clear of the eyes
+        rod("head", mat(WHITE), .010, .010, (f, s, HEAD + .42), (f, s, HEAD + .36 - low), 0)
+        rod("head", c, .045, .055, (f, s, HEAD + .26 - low), (f, s, HEAD + .37 - low), .01)
+
+
+def surf_cap():
+    """The red and yellow quarters of a surf lifesaver."""
+    r, y = mat((.86, .05, .07), .6), mat((1, .74, .04), .6)
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        orb("head", (r, y)[k % 2], .47, math.cos(a) * .19, math.sin(a) * .19, HEAD + .40, (1, 1, .92))
+    orb("head", y, .06, 0, 0, HEAD + .84)
+    for s in (-1, 1):
+        rod("head", y, .03, .03, (.10, s * .63, HEAD + .36), (.16, s * .60, HEAD - .28), 0)
+
+
+def cricket_hat():
+    w, g = mat(WHITE, .8), mat((.03, .30, .16), .8)
+    part("head", cone(w, .92, .86, .06, at(0, 0, HEAD + .43), bevel=.02))
+    part("head", cone(g, .89, .89, .02, at(0, 0, HEAD + .39), bevel=0))
+    rod("head", w, .53, .47, (0, 0, HEAD + .44), (0, 0, HEAD + .82), .09)
+    part("head", ring(g, .53, .05, at(0, 0, HEAD + .50)))
+
+
+def galah():
+    """A pink and grey galah who has decided to come too."""
+    p, g, c = mat((.90, .28, .36)), mat((.50, .53, .60)), mat((.96, .72, .72))
+    orb("head", p, .25, 0, 0, HEAD + .80, (.9, .95, 1.1))
+    orb("head", p, .18, .08, 0, HEAD + 1.10)
+    orb("head", c, .15, .02, 0, HEAD + 1.22, (.85, 1.1, .75))
+    rod("head", mat((.92, .88, .78)), .07, .01, (.22, 0, HEAD + 1.09), (.31, 0, HEAD + 1.0), .01)
+    for s in (-1, 1):
+        orb("head", g, .22, -.05, s * .20, HEAD + .80, (.30, 1.05, 1.05), (-.35, 0, YAW))
+        orb("head", mat(DARK), .032, .20, s * .115, HEAD + 1.13)
+        rod("head", g, .025, .025, (.06, s * .09, HEAD + .52), (.06, s * .09, HEAD + .62), 0)
+    orb("head", g, .15, -.30, 0, HEAD + .62, (.8, 1.5, .35), (-.5, 0, YAW))
+
+
+def zinc():
+    """Bright zinc cream on both cheeks."""
+    for s in (-1, 1):
+        for k, c in enumerate(((.05, .85, .55), (1, .80, .05), (1, .20, .55))):
+            orb("head", mat(c, .5), .105, .575 - .012 * k, s * (.335 + .008 * k), HEAD - .075 - .062 * k, (1.15, .28, .24), (0, 0, YAW + s * .55))
+
+
+def towel():
+    w = mat((.10, .62, .78), .95)
+    y = mat((1, .80, .18), .95)
+    part("body", ring(w, .34, .12, at(.0, 0, 1.09)))
+    for s in (-1, 1):
+        rod("body", w, .13, .15, (.36, s * .24, 1.06), (.47, s * .27, .60), .03)
+        for z in (.92, .74):
+            rod("body", y, .152, .155, (.385 + (1.0 - z) * .2, s * .25, z + .03), (.385 + (1.0 - z) * .2, s * .255, z - .03), 0)
+
+
+def surfboard():
+    m, w = mat((.10, .70, .72), .2), mat(WHITE, .25)
+    tilt = (0, .22, YAW)
+    orb("body", w, .98, -.70, 0, 1.12, (.34, .075, 1), tilt)
+    orb("body", m, .97, -.735, 0, 1.12, (.20, .05, .95), tilt)
+    for z, c in ((.70, (1, .45, .10)), (.60, (1, .78, .10))):
+        orb("body", mat(c, .25), .30, -.755, -.10, z, (.85, .06, .12), tilt)
+    straps(mat((.12, .12, .18), .5))
+
+
+def joey():
+    """A young koala, holding on tight."""
+    f, w, p = mat((.46, .48, .53), .9), mat((.88, .88, .90), .9), mat((.90, .50, .55))
+    orb("body", f, .27, -.70, 0, .86, (1, .85, 1.1))
+    orb("body", f, .25, -.70, 0, 1.24, (1.08, .95, .95))
+    for s in (-1, 1):
+        orb("body", f, .15, -.70, s * .27, 1.36, (1, .55, 1))
+        orb("body", p, .09, -.765, s * .27, 1.36, (1, .45, 1))
+        orb("body", mat(DARK), .035, -.915, s * .11, 1.27)
+        rod("body", f, .075, .07, (-.66, s * .20, 1.0), (-.36, s * .36, 1.06), .02)
+        rod("body", f, .08, .075, (-.68, s * .20, .72), (-.40, s * .36, .68), .02)
+    orb("body", mat(DARK), .06, -.94, 0, 1.20, (.8, .6, 1.25))
+    orb("body", w, .17, -.80, 0, .84, (1, .8, 1.1))
+
+
+def cricket_bat():
+    b, r = mat((.90, .66, .36), .5), mat((.75, .06, .08), .8)
+    part("body", box(b, (.26, .09, .82), at(-.70, .02, .78), (0, .55, YAW), .035))
+    rod("body", r, .045, .045, (-.70, -.20, 1.13), (-.70, -.41, 1.48), .01)
+    part("body", box(mat((.05, .35, .20), .5), (.27, .095, .16), at(-.70, .02, .78), (0, .55, YAW), .02))
+    orb("body", r, .11, -.68, .36, 1.0)
+    straps(mat((.35, .18, .08), .8))
+
+
 WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_hat": pirate_hat,
         "headphones": headphones, "bow": bow, "explorer_hat": explorer_hat, "star": star_clip,
         "cap": cap, "beanie": beanie, "bush_hat": bush_hat, "sun_hat": sun_hat, "chef_hat": chef_hat,
         "party_hat": party_hat, "flower_crown": flower_crown, "helmet": helmet, "grad_cap": grad_cap,
         "sunnies": sunnies, "star_glasses": star_glasses, "scarf": scarf, "bow_tie": bow_tie, "medal": medal,
         "unicorn": unicorn, "frog_hat": frog_hat, "propeller": propeller, "snorkel": snorkel, "wattle": wattle,
-        "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack}
-BACK = ("cape", "backpack", "wings", "jetpack")
-NECK = ("scarf", "bow_tie", "medal", "wattle", *BACK)
+        "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack,
+        "cork_hat": cork_hat, "surf_cap": surf_cap, "cricket_hat": cricket_hat, "galah": galah, "zinc": zinc,
+        "towel": towel, "surfboard": surfboard, "joey": joey, "cricket_bat": cricket_bat}
+BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat")
+NECK = ("scarf", "bow_tie", "medal", "wattle", "towel", *BACK)
 
 # pivot: (axis, degrees); "side" swings limbs forwards and back
 POSES = {
