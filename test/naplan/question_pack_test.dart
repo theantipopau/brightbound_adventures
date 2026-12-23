@@ -1,6 +1,7 @@
 import 'dart:math';
 
-import 'package:brightbound_adventures/core/naplan/question_bank.dart';
+import 'package:brightbound_adventures/core/naplan/question_bank.dart'
+    hide writingIdeas;
 import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/naplan/reading_evidence.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';

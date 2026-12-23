@@ -1,13 +1,28 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:brightbound_adventures/ui/screens/privacy_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/index.dart';
-import 'package:brightbound_adventures/ui/screens/index.dart';
+import 'package:brightbound_adventures/ui/screens/avatar_creator_screen.dart';
+import 'package:brightbound_adventures/ui/screens/parent_dashboard_screen.dart'
+    deferred as parents;
+import 'package:brightbound_adventures/ui/screens/profile_stats_screen.dart'
+    deferred as profile;
+import 'package:brightbound_adventures/ui/screens/settings_screen.dart'
+    deferred as settings_page;
+import 'package:brightbound_adventures/ui/screens/shop_screen.dart'
+    deferred as shop_page;
+import 'package:brightbound_adventures/ui/screens/world_entry_screen.dart'
+    deferred as entry;
+import 'package:brightbound_adventures/ui/screens/zone_detail_screen.dart'
+    deferred as zone_page;
+import 'package:brightbound_adventures/ui/screens/privacy_screen.dart'
+    deferred as privacy;
+import 'package:brightbound_adventures/ui/screens/world_screen.dart';
+import 'package:brightbound_adventures/ui/widgets/later.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -126,15 +141,22 @@ class BrightBoundApp extends StatelessWidget {
               // Always daytime: heroes are chosen against a bright sky.
               '/avatar-creator': (_) =>
                   Theme(data: lightTheme, child: const AvatarCreatorScreen()),
-              '/world-map': (_) => const WorldMapScreen(),
-              '/world-entry': (_) => const WorldEntryScreen(),
-              '/settings': (_) => const SettingsScreen(),
-              '/shop': (_) => const ShopScreen(),
-              '/profile-stats': (_) => const ProfileStatsScreen(),
-              '/privacy': (_) => const PrivacyScreen(),
-              '/parent-dashboard': (_) => const ParentDashboardScreen(),
+              '/world-map': (_) => const WorldScreen(),
+              '/world-entry': (_) =>
+                  Later(entry.loadLibrary, () => entry.WorldEntryScreen()),
+              '/settings': (_) => Later(settings_page.loadLibrary,
+                  () => settings_page.SettingsScreen()),
+              '/shop': (_) =>
+                  Later(shop_page.loadLibrary, () => shop_page.ShopScreen()),
+              '/profile-stats': (_) => Later(
+                  profile.loadLibrary, () => profile.ProfileStatsScreen()),
+              '/privacy': (_) =>
+                  Later(privacy.loadLibrary, () => privacy.PrivacyScreen()),
+              '/parent-dashboard': (_) => Later(
+                  parents.loadLibrary, () => parents.ParentDashboardScreen()),
               for (final zone in ZoneCatalog.zones)
-                '/${zone.id}': (_) => ZoneDetailScreen(zone: zone),
+                '/${zone.id}': (_) => Later(zone_page.loadLibrary,
+                    () => zone_page.ZoneDetailScreen(zone: zone)),
             };
             final builder = routes[settings.name];
             if (builder != null) {

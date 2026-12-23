@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
+import 'package:brightbound_adventures/core/naplan/question_draw.dart'
+    show placeTopics;
 import 'package:brightbound_adventures/features/world3d/world_places.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

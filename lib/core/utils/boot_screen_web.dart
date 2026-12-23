@@ -7,3 +7,7 @@ external void hideBootScreen();
 /// Covers the page until the 3D world is ready or [hideBootScreen] is called.
 @JS('BBBoot.show')
 external void showBootScreen();
+
+/// Starts the game again with the newest files.
+@JS('location.reload')
+external void reloadPage();

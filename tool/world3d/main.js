@@ -1158,6 +1158,7 @@ function stepRide(dt) {
 /** Ideas for writing on real paper. Nobody marks it. */
 let idea = 0;
 function write() {
+  if (!cfg.ideas) { open('One moment', 'The writing ideas are still on their way.', [['OK', close, 'go']]); return; }
   const w = cfg.ideas[idea % cfg.ideas.length], says = `${w.text}\n\n${w.check.map((c) => `• ${c}`).join('\n')}\n\nWrite it on paper, then read it to someone.`;
   open(w.kind === 'narrative' ? 'Write a story' : 'Change their mind', says, [['Another idea', () => { idea++; write(); }], ['Finished for now', close, 'go']]);
   $('say').hidden = !window.speechSynthesis;
@@ -3158,6 +3159,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'trip') tripped(d);
   if (d?.bb === 'pal') closer(d);
   if (d?.bb === 'question') question(d.q);
+  if (d?.bb === 'offline') open('The questions are stuck', 'Check the internet, then try again.', [['Try again', (b) => { b.disabled = true; send(d.type, d.data); }, 'go'], ...(battle ? [] : [['Keep exploring', close]])]);
   if (d?.bb === 'me') book(d);
   if (d?.bb === 'game') openGame(d);
   if (d?.bb === 'played') results(d);

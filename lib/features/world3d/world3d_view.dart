@@ -6,9 +6,7 @@ import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/models/skill_database.dart';
-import 'package:brightbound_adventures/core/naplan/question_bank.dart'
-    show yearOf, subjectOfSkill;
-import 'package:brightbound_adventures/core/naplan/question_pack.dart';
+import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/shop/wardrobe.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
@@ -27,7 +25,8 @@ import 'package:brightbound_adventures/features/world3d/world_stars.dart';
 import 'package:brightbound_adventures/features/world3d/world_trip.dart';
 import 'package:brightbound_adventures/features/world3d/world_visitor.dart';
 import 'package:brightbound_adventures/ui/widgets/player_picker.dart';
-import 'package:brightbound_adventures/features/world3d/answer_way.dart';
+import 'package:brightbound_adventures/features/world3d/world_questions.dart'
+    deferred as asking;
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
 import 'package:brightbound_adventures/ui/components/session_completion.dart';
 import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
@@ -110,10 +109,26 @@ class _World3DViewState extends State<World3DView> {
     return saved.firstOrNull == _today ? saved.sublist(1) : [];
   }
 
+  /// The questions come down once the world is up. False when they cannot.
+  Future<bool> _questionsHere() async {
+    try {
+      await Future.wait([loadQuestions(), asking.loadLibrary()]);
+      return true;
+    } catch (e) {
+      debugPrint('Questions did not download: $e');
+      return false;
+    }
+  }
+
   Future<void> _onMessage(
       String type, Map<String, Object?> data, World3DSend reply) async {
     if (!mounted) return;
     _send = reply;
+    if (const {'ask', 'quest', 'game', 'bossAsk'}.contains(type)) {
+      final here = await _questionsHere();
+      if (!mounted) return;
+      if (!here) return reply('offline', {'type': type, 'data': data});
+    }
     switch (type) {
       case 'ready':
         final done = await _solvedToday();
@@ -164,8 +179,6 @@ class _World3DViewState extends State<World3DView> {
           'visitor': visitorMessage(helped, today),
           'pals': {'points': friends, 'today': met},
           'home': {for (final e in things.entries) '${e.key}': e.value},
-          'ideas': writingIdeas(
-              context.read<AdaptiveDifficultyService>().levelOf('language')),
           'coins': left,
           if (_opened != gameLoads.value)
             'title': widget.totalStars == 0 && shards.isEmpty ? 'new' : 'back',
@@ -177,6 +190,11 @@ class _World3DViewState extends State<World3DView> {
       case 'playing':
         _watchdog?.cancel();
         if (!_playing) setState(() => _playing = true);
+        if (!await _questionsHere() || !mounted) return;
+        reply('settings', {
+          'ideas': writingIdeas(
+              context.read<AdaptiveDifficultyService>().levelOf('language')),
+        });
       case 'failed':
         debugPrint('3D world unavailable: ${data['why']}');
         widget.onExit(chosen: false);
@@ -267,7 +285,7 @@ class _World3DViewState extends State<World3DView> {
           'q': {
             'question': q.question,
             'options': q.options,
-            'way': answerWay(q),
+            'way': asking.answerWay(q),
           },
         });
       case 'bossAnswer':
@@ -350,7 +368,7 @@ class _World3DViewState extends State<World3DView> {
             'question': q.question,
             'again': again,
             'options': q.options,
-            'way': answerWay(q),
+            'way': asking.answerWay(q),
             'correct': q.correct,
             'hint': q.hint,
             'explanation': q.explanation,
@@ -445,7 +463,7 @@ class _World3DViewState extends State<World3DView> {
         final subject = gameSubjects[id];
         if (subject == null) return;
         final levels = context.read<AdaptiveDifficultyService>();
-        reply('game', gameMessage(id, levels.levelOf(subject)));
+        reply('game', asking.gameMessage(id, levels.levelOf(subject)));
       case 'played':
         final id = '${data['id']}';
         final right = (data['right'] as num?)?.toInt() ?? 0;

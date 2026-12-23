@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/features/world3d/world_games.dart';
+import 'package:brightbound_adventures/features/world3d/world_questions.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

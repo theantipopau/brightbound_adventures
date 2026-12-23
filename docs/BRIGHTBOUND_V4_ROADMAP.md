@@ -20,7 +20,7 @@ v3 turned the game into one 3D world with quests, bosses, a shop, a story and pa
 - [x] **A limit the checks enforce.** `node tool/world3d/budget.mjs` opens the real world in Chrome and looks three ways on every island. It runs for every push.
 - [x] **Download order.** The game's own code comes first. A new player's island models wait until the hero maker is up.
 - [ ] **Real devices.** One phone, one older tablet, one touchscreen laptop: walk every bridge, write down where it stutters.
-- [ ] **Smaller first download.** Most of the wait is Flutter and its renderer, about 3.5 MB. Look at loading questions and the older screens only when they are needed.
+- [x] **Smaller first download.** The game's own code is 963 KB zipped, down from 1,501 KB. The questions come down once the world is up, and the older screens when somebody opens one. The checks stop it growing past 1,050 KB. What is left is almost all Flutter itself.
 - [ ] **Simpler ground for far islands.** Each one is 9,000 to 17,000 triangles however far away it is.
 
 **Done when** an older school tablet holds 30 frames a second on every bridge.

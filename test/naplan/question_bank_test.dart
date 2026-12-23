@@ -38,6 +38,11 @@ bool _sameValue(String a, String b) {
 }
 
 void main() {
+  test('the topic names match the topics that have questions', () {
+    expect(numeracyNames, numeracyTopics.keys.toSet());
+    expect(languageNames, languageTopics.keys.toSet());
+  });
+
   final topics = {...numeracyTopics, ...languageTopics, ...readingTopics};
 
   test('every topic makes fair questions at every level', () {

@@ -2,6 +2,16 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - A smaller first download
+
+**A third less to wait for.** The code a child downloads before anything appears is 963 KB zipped, down from 1,501 KB. The questions now come down quietly once the world is up. The practice screens, parent pages, settings and the old map download only when somebody opens them.
+
+**When the internet drops.** If the questions cannot download, a panel says so and offers to try again or keep exploring. A page that cannot load says that progress is saved and offers to try again.
+
+**A limit the checks enforce.** The build fails if the first download grows past 1,050 KB.
+
+The time saved on a real phone has not been measured.
+
 ## 2026-12-23 - The high country
 
 A hot air balloon at Puzzle Peaks now flies to the snow, the third place away from the islands.

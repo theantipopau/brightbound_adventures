@@ -81,6 +81,13 @@ jobs:
 
       - name: Build web
         run: flutter build web --release --no-web-resources-cdn
+
+      # What waits for a screen is loaded with `deferred as`; see lib/main.dart.
+      - name: Check the first download is small
+        run: |
+          size=$(gzip -9c build/web/main.dart.js | wc -c)
+          echo "main.dart.js is $size bytes zipped, at most 1050000"
+          test "$size" -le 1050000
       
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

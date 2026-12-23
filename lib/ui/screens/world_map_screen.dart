@@ -41,7 +41,10 @@ import 'package:brightbound_adventures/ui/screens/profile_stats_screen.dart';
 
 /// Enhanced World Map with 3D-style visuals and progressive unlocking
 class WorldMapScreen extends StatefulWidget {
-  const WorldMapScreen({super.key});
+  const WorldMapScreen({super.key, this.flat = false});
+
+  /// Start on the illustrated map, whatever was chosen last.
+  final bool flat;
 
   @override
   State<WorldMapScreen> createState() => _WorldMapScreenState();
@@ -159,7 +162,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
   /// one tap away and is all there is on other platforms. Null while the
   /// saved choice loads.
   static const _prefers3DKey = 'prefers_3d_world';
-  bool? _show3D = kIsWeb ? null : false;
+  late bool? _show3D = kIsWeb && !widget.flat ? null : false;
 
   Future<void> _loadViewChoice() async {
     final prefs = await SharedPreferences.getInstance();
