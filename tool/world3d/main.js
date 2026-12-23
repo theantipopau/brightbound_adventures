@@ -10,7 +10,7 @@ import { FRIENDS } from './friends.js';
 import { dotsAlong, nextGoal } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
-import { BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, gardenOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf } from './layout.js';
+import { BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf } from './layout.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
@@ -18,10 +18,12 @@ import { verb } from './verbs.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 import { clue } from './friend.js';
 import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
-import { airAt, drift, stars } from './air.js';
+import { airAt, drift, nightAir, stars } from './air.js';
 import { openBook } from './book.js';
 import { GAMES, Game } from './games.js';
 import { plantMesh } from './garden.js';
+import { clue as bushClue, hiding } from './clues.js';
+import { RARE, an, bush, creature, scroll } from './secrets.js';
 import { homeLand, onSpot } from './home.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
@@ -551,6 +553,9 @@ function addFinds(i) {
   if (siteOf(z.id)) z.site = new Site(z.id, [c.x + siteOf(z.id)[0], c.z + siteOf(z.id)[1]], scene, z.crystal ? 5 : 0);
   if (keepOf(z.id)) z.keep = place(keepsake(z.pick), keepOf(z.id));
   z.ring = place(gameRing(), ringOf(z.id));
+  z.bushes = bushesOf(z.id).map((p) => place(bush(), p));
+  z.note = place(scroll(), noteOf(z.id));
+  if (cfg.rare?.includes(z.id)) z.rare = place(creature(z.id), beside(z));
   z.plants = [];
   grow(i, cfg.gardens?.[z.id] ?? []);
   muddletsOf(z.id).forEach((home, k) => {
@@ -726,6 +731,120 @@ async function unlock(i) {
 // ---- mini games -------------------------------------------------------------
 
 let arcade = null; // the mini game being played
+// ---- secrets ----------------------------------------------------------------
+
+/** Next to the bush it hides in, a step nearer the middle. */
+const beside = (z) => { const [x, y] = bushesOf(z.id)[hiding(z.id)], l = Math.hypot(x, y); return [x - x / l * 1.3, y - y / l * 1.3]; };
+const noteWords = (z) => bushClue(z.id, cfg.shop.year ?? 3, { guardian: z.guardian?.name ?? 'the guardian', boss: z.boss.name });
+function readNote(z) {
+  z.read = true;
+  sfx('popup');
+  const text = z.rare ? `This note led you to ${an(RARE[z.id].name)}.` : `"I am rare and shy, so I am hiding. ${noteWords(z)}"`;
+  open('A hidden note', text, [['Keep exploring', close, 'go']]);
+  $('say').hidden = !window.speechSynthesis;
+  $('say').onclick = () => speak(text);
+}
+function rustle(z, k) {
+  const b = z.bushes[k], { name, fact } = RARE[z.id];
+  b.shake = 1; cry('rustle');
+  burst(b.position.x, 1, b.position.z, [0x4fa85f, 0x357d48], 14, 4);
+  if (z.rare) return open(`The ${name}`, fact, [['Bye for now', close, 'go']]);
+  if (!z.read) return open('Rustle, rustle', 'Something moved, but nobody came out. There may be a note on this island that can help.', [['Keep looking', close, 'go']]);
+  if (k !== hiding(z.id)) return open('Nobody here', `The note said: "${noteWords(z)}"`, [['Keep looking', close, 'go']]);
+  const [x, y] = beside(z), c = centre(cfg.zones.indexOf(z));
+  z.rare = creature(z.id);
+  z.rare.position.set(c.x + x, 0, c.z + y);
+  z.rare.rotation.y = Math.atan2(pos.x - z.rare.position.x, pos.z - z.rare.position.z);
+  z.rare.leap = 1;
+  scene.add(z.rare);
+  (cfg.rare ??= []).push(z.id);
+  send('rare', { zone: z.id });
+  cry('creature');
+  celebrate(z.rare.position);
+  open(`You found ${an(name)}!`, `${fact}\n+${money(10)} to spend. The ${name} is in your book now.`, [['Wow!', close, 'go']]);
+  $('say').hidden = !window.speechSynthesis;
+  $('say').onclick = () => speak(fact);
+}
+function stepSecrets(dt, t) {
+  for (const z of cfg.zones) for (const m of [...(z.bushes ?? []), z.rare]) {
+    if (!m || Math.abs(m.position.x - pos.x) > 40) continue;
+    m.shake = Math.max(0, (m.shake ?? 0) - dt * 1.4); m.leap = Math.max(0, (m.leap ?? 0) - dt * 1.6);
+    const idle = m === z.rare && !cfg.reduceMotion;
+    m.rotation.z = Math.sin(t * 34) * m.shake * .1;
+    m.position.y = Math.sin(m.leap * Math.PI) * 1.4 + (idle ? Math.max(0, Math.sin(t * 2.3)) ** 6 * .22 : 0);
+  }
+}
+
+// ---- changing scenes, winning and stopping -------------------------------------
+
+/** The one way from scene to scene: a circle closes, [run] swaps what is behind it, and the circle opens. */
+let wiping = false;
+function wipe(run) {
+  if (wiping) return;
+  wiping = true;
+  $('wipe').classList.add('on');
+  setTimeout(() => {
+    try { run(); } finally { setTimeout(() => { $('wipe').classList.remove('on'); wiping = false; }, 90); }
+  }, cfg.reduceMotion ? 160 : 380);
+}
+/** The one way to win: three bursts, a cheer and a fanfare. */
+function celebrate(p, sound = 'levelup') {
+  hero.cheer = Math.max(hero.cheer, 2.5);
+  sfx(sound);
+  const { x, z } = p;
+  [0, 260, 520].forEach((ms, k) => setTimeout(() => burst(x + [0, -1.4, 1.4][k], 2.6, z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], cfg.reduceMotion ? 12 : 40, 9), ms));
+}
+const cry = (name) => { if (cfg.sound) try { parent.BBSounds[name]?.(); } catch (_) { /* no audio */ } };
+
+// Time spent playing today, kept through reloads. Nothing is ever cut off.
+const today = () => new Date().toDateString();
+const clocked = { day: today(), s: 0, saved: 0, at: 0 };
+try { const [day, s] = JSON.parse(localStorage.getItem('bb-played') ?? '[]'); if (day === clocked.day) clocked.s = +s || 0; } catch (_) { /* private browsing */ }
+function tally(dt) {
+  if (!cfg.rest) return;
+  if (clocked.day !== today()) Object.assign(clocked, { day: today(), s: 0, saved: 0, at: 0 });
+  clocked.s += dt;
+  if (clocked.s - clocked.saved > 10) { clocked.saved = clocked.s; try { localStorage.setItem('bb-played', JSON.stringify([clocked.day, Math.round(clocked.s)])); } catch (_) { /* private browsing */ } }
+  clocked.at ||= Math.max(cfg.rest * 60, clocked.s + (clocked.s > cfg.rest * 60 ? 600 : 0));
+  if (clocked.s < clocked.at || paused || battle || mending || arcade || atHome || path.length || Math.hypot(vel.x, vel.z) > .5 || !ground) return;
+  clocked.at = clocked.s + 600;
+  hero.act = { name: 'yawn', at: 0 };
+  paused = true;
+  setTimeout(() => open('A good place to stop', `${cfg.name ? `${cfg.name} is` : 'Your hero is'} getting sleepy. You have played for ${Math.round(clocked.s / 60)} minutes today, and everything is saved.`,
+    [['Sit by the campfire', () => wipe(camp), 'go'], ['10 more minutes', close]], false), 1500);
+}
+let fire = null;
+function camp() {
+  const g = new THREE.Group(), was = { air, sky: dress.sky };
+  const log = (a) => { const m = add(new THREE.CylinderGeometry(.14, .16, 1.3, 9).rotateZ(Math.PI / 2), clay(0x7a4e2c), 0, .16, 0, g); m.rotation.y = a; };
+  [0, 1.05, 2.1].forEach(log);
+  const flames = [[.5, 1.3, 0xff7a2f], [.36, 1, 0xffa63d], [.2, .7, 0xfff0a0]].map(([r, h, c]) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9).translate(0, h / 2, 0), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .7, depthWrite: false })); m.position.y = .2; g.add(m); return m; });
+  const light = new THREE.PointLight(0xffa04d, 26, 14); light.position.y = 1.6; g.add(light);
+  const c = centre(Math.max(0, here)); // the open ground in front of the landmark
+  pos.set(c.x - 1, 0, c.z + 4.6); vel.set(0, 0, 0); facing = .5;
+  if (pal) { pal.at.set(pos.x - 1.7, 0, pos.z + .4); crumbs.length = 0; }
+  g.position.set(pos.x + 1.9, 0, pos.z + .9);
+  scene.add(g);
+  air = nightAir; sky('');
+  g.scale.setScalar(1.5);
+  yaw = 0; pitch = .3;
+  const near = zoom; zoom = .7;
+  document.body.classList.add('camping');
+  fire = { g, flames, light };
+  open('Goodnight', 'Everything you did today is saved. See you next time!', [['Keep playing', () => wipe(() => {
+    scene.remove(g); g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); light.dispose();
+    fire = null; hero.act = null; pitch = PITCHED; zoom = near; document.body.classList.remove('camping'); air = was.air; sky(was.sky); close();
+  })]], false);
+  document.activeElement?.blur();
+}
+function stepFire(t) {
+  if (!fire) return;
+  if (!hero.act || hero.act.at > 3) hero.act = { name: 'nap', at: .6 };
+  if (cfg.reduceMotion) return;
+  fire.flames.forEach((m, k) => m.scale.set(1 + Math.sin(t * 9 + k) * .08, 1 + Math.sin(t * 13 + k * 2) * .16, 1));
+  fire.light.intensity = 24 + Math.sin(t * 11) * 3 + Math.sin(t * 17) * 2;
+}
+
 /** A ring of light on the ground, flat so nobody bumps into it. */
 function gameRing() {
   const g = new THREE.Group(), glow = clay(0x35c2a5, { emissive: 0x1fae90, emissiveIntensity: .6 });
@@ -767,7 +886,7 @@ function begins(d) {
   paused = true;
   $('ascore').textContent = 0;
   hero.ghost.visible = false; hero.think = false;
-  arcade = new Game(d, { hero, bits, burst, still: cfg.reduceMotion, sfx, tone, speak: (w) => cfg.sound && speak(w), over: (r) => { arcade = null; send('played', r); played = r; } });
+  arcade = new Game(d, { hero, bits, burst, still: cfg.reduceMotion, sfx, tone, speak: (w) => cfg.sound && speak(w), over: (r) => { played = r; if (r.right) sfx('unlock'); wipe(() => { arcade.close(); arcade = null; hero.act = null; send('played', r); }); } });
 }
 let played = null;
 function results(d) {
@@ -775,8 +894,7 @@ function results(d) {
   if (d.coins) { purse(d.purse); cfg.done.push(`game-${id}`); }
   (cfg.games ??= {})[id] = d.best;
   if (d.level || d.unlocks?.length) news ??= d;
-  sfx(right ? 'levelup' : 'popup');
-  hero.cheer = right ? 2.5 : 0;
+  if (right) celebrate(pos); else sfx('popup');
   open(right ? 'Well played!' : 'Good try!', [`You got ${right} right${tried > right ? ` out of ${tried}` : ''}.`, extra, d.record && right > 1 && 'That is your best so far!', d.coins && `+${money(d.coins)} to spend`].filter(Boolean).join('\n'),
     [['Play again', (b) => { b.disabled = true; send('game', { id }); }], ['Done', close, 'go']], false);
 }
@@ -837,7 +955,7 @@ function travel() {
   $('home').setAttribute('aria-label', atHome ? 'Back to the islands' : 'Go to my island');
   if (atHome) banner('My island', 'Walk to a spot to put something there.', '#2f7fd6', 3000);
 }
-$('home').onclick = () => { travel(); $('home').blur(); };
+$('home').onclick = () => { if (!paused && !battle && !mending) wipe(travel); $('home').blur(); };
 
 const owned = (id) => cfg.shop.items.find((i) => i.id === id);
 /** Everything on the island to walk up to: [place, words, run]. */
@@ -877,7 +995,7 @@ async function book(d) {
   pos.set(homeAt.x, 0, homeAt.z - 1);
   foe = talking = { mid: pos.clone(), yaw: 0, at: pos, shop: true, book: true };
   turned = 0;
-  openBook({ ...d, name: cfg.name, zones: cfg.zones, items: cfg.shop.items }, close);
+  openBook({ ...d, rare: (cfg.rare ?? []).map((id) => ({ name: RARE[id].name.replace(/^./, (c) => c.toUpperCase()), icon: '🐾', says: RARE[id].fact })), name: cfg.name, zones: cfg.zones, items: cfg.shop.items }, close);
   hero.wave = 1.6;
   const here = talking, friends = cfg.zones.filter((z, i) => z.boss?.beaten && !(pal?.boss && pal.home === i)).map((z) => z.boss);
   const came = await Promise.all(friends.map((b) => Actor.make(b.model, { accessory: b.wears })));
@@ -958,7 +1076,7 @@ function befriend(i) {
   sfx('popup');
   open(b.name, line, [
     along ? ['Go back home', () => { bring(null); close(); }] : ['Come with me!', () => { bring(n); refill(); close(); }, 'go'],
-    ...(along ? [] : [['Battle for fun', (v) => { v.disabled = true; sfx('whoosh'); send('boss', { zone: cfg.zones[i].id }); }]]),
+    ...(along ? [] : [[`Rematch ${Math.min(3, (b.rank ?? 0) + 1)} of 3`, (v) => { v.disabled = true; sfx('whoosh'); send('boss', { zone: cfg.zones[i].id }); }]]),
     [along ? 'Keep exploring' : 'See you later', close, along ? 'go' : ''],
   ]);
   converse(n.a, line);
@@ -1050,7 +1168,7 @@ function next() {
     const d = news;
     news = null;
     banner(d.title ?? `Level ${d.level}!`, d.says ?? (d.unlocks.length ? `New: ${d.unlocks.join(', ')}` : 'You are getting stronger'), '#6b3fd4', 3200);
-    if (d.level) { sfx('levelup'); hero.cheer = 2; }
+    if (d.level) celebrate(pos);
     setTimeout(next, 3000);
     return;
   }
@@ -1295,6 +1413,7 @@ function tap(px, py) {
     ...(quest?.letters ?? []).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => ask(b))]),
     ...finds.filter((f) => !f.done).map((f) => [f.m.position, .8, () => goTo(f.m.position.x, f.m.position.z + 1, () => ask(f))]),
     ...blocks.filter((b) => !b.done).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => { wantJump = .2; })]),
+    ...cfg.zones.flatMap((z) => (z.note ? [[z.note.position, .5, () => goTo(z.note.position.x, z.note.position.z, () => readNote(z))], ...z.bushes.map((b, k) => [b.position, .7, () => goTo(b.position.x, b.position.z, () => rustle(z, k))])] : [])),
     ...cfg.zones.flatMap((z) => (z.ring ? [[z.ring.position, .8, () => goTo(z.ring.position.x, z.ring.position.z, () => offer(z.id))]] : [])),
     ...cfg.zones.flatMap((z, i) => (z.pad ? [[z.pad, .4, () => goTo(z.pad.x, z.pad.z, () => enter(i))]] : [])),
     [pos, 1.3, () => { hero.cheer = 1.2; wantJump = .12; sfx('popup'); }],
@@ -1529,7 +1648,7 @@ function reward(d) {
   ].filter(Boolean).map(chip));
   $('phint').replaceChildren(tiles(word, [...word].map((_, k) => k)), chips);
 }
-function enter(i) { sfx('whoosh'); send('enter', { zone: cfg.zones[i].id }); }
+function enter(i) { sfx('whoosh'); wipe(() => send('enter', { zone: cfg.zones[i].id })); }
 
 // ---- boss battles ----------------------------------------------------------
 
@@ -1552,7 +1671,11 @@ function fight(d) {
   if (d.step === 'meet') {
     npc.a.cheer = 1;
     if (!battle) frameTalk(npc.at);
-    open(name, `${d.taunt}\n\nRight answers knock off a star. A wrong answer costs a heart. Three right answers charge your star power.`, [
+    const how = ['Right answers knock off a star. A wrong answer costs a heart. Three right answers charge your star power.',
+      `New move! ${name} can blow a bubble. One right answer pops it.`,
+      `New move! ${name} will dare you to try a harder question. It is worth two stars. The other questions are a bit harder too.`,
+      `The hardest rematch: two bubbles, more dares and ${d.maxHealth} stars.`][d.rank ?? 0];
+    open(name, `${d.rank ? 'Ready for a rematch? I have been practising!' : d.taunt}\n${how}`, [
       ['Start the battle', (b) => {
         b.disabled = true;
         halt();
@@ -1566,10 +1689,11 @@ function fight(d) {
       }, 'go'],
       ['Not now', leaveBattle],
     ], false);
-    converse(npc.a, d.taunt);
+    converse(npc.a, d.rank ? 'Ready for a rematch? I have been practising!' : d.taunt);
     return;
   }
   if (!battle) return;
+  const popped = battle.shield && !d.bubble, blown = !battle.shield && d.bubble;
   const after = () => {
     battle.show(d, 'You', name);
     if (d.won) return victory(d, i);
@@ -1579,10 +1703,12 @@ function fight(d) {
       return;
     }
     const power = (use) => (b) => { $('popts').querySelectorAll('button').forEach((v) => { v.disabled = true; }); send('bossPower', { use }); };
-    open(d.step === 'power' ? 'Star power!' : d.right ? 'Great hit!' : 'Good try.', `${d.says ?? ''}${d.powerReady ? '\n\nStar power is ready!' : ''}`, [
+    const extra = [popped && 'You popped the bubble!', blown && `${name} blew a bubble! The next hit will pop it.`, d.powerReady && 'Star power is ready!', d.dares && `${name} dares you! A harder question is worth two stars. A normal one is worth one.`].filter(Boolean);
+    const next = (dare) => (b) => { b.disabled = true; send('bossAsk', { dare }); };
+    open(d.step === 'power' ? 'Star power!' : d.right ? 'Great hit!' : 'Good try.', [d.says, ...extra].filter(Boolean).join('\n'), [
       ...(d.powerReady ? [[`Mega hit: ${d.mega ?? 2} stars`, power('mega'), 'go']] : []),
       ...(d.canHeal ? [['Heal: 1 heart', power('heal'), 'go']] : []),
-      [d.powerReady ? 'Save it for later' : 'Continue', (b) => { b.disabled = true; send('bossAsk'); }, d.powerReady ? '' : 'go'],
+      ...(d.dares ? [['Take the dare', next(true), d.powerReady ? '' : 'go'], ['Normal question', next(false)]] : [[d.powerReady ? 'Save it for later' : 'Continue', next(false), d.powerReady ? '' : 'go']]),
     ], false);
   };
   // The panel steps aside so the hit can be seen.
@@ -1621,8 +1747,8 @@ async function victory(d, i) {
   if (battle !== b) return;
   hero.cheer = b.npc.a.cheer = 4;
   purse(d.purse);
-  for (const [k, p] of [b.home, b.stand, b.mid].entries()) later(k * 350, () => burst(p.x, 3, p.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 50, 12));
-  sfx('levelup');
+  if (d.rank) z.boss.rank = Math.max(z.boss.rank ?? 0, d.rank);
+  celebrate(b.mid);
   const clue = !was && CHAPTERS[z.id]?.clue;
   later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}${clue ? ` ${clue}` : ''}"\n\n${d.prize}`, [
     ...(was ? [] : [['Come with me!', () => { const n = b.npc; leaveBattle(); bring(n); refill(); }, 'go']]),
@@ -1746,7 +1872,7 @@ function pushOut(p, c, id) {
 }
 
 const prev = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3();
-let trailT = 0, wasMoving = false;
+let footT = 0, trailT = 0, wasMoving = false;
 function step(dt) {
   let x = stick.x, z = stick.y;
   for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; }
@@ -1818,6 +1944,8 @@ function step(dt) {
     const n = npcs.find((v) => v !== pal && v.zone === i && Math.hypot(pos.x - v.at.x, pos.z - v.at.z) < v.range);
     if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: 'Practise any skill', run: () => enter(i) };
     else if (n) action = n;
+    else if (!action && zone.note && Math.hypot(pos.x - zone.note.position.x, pos.z - zone.note.position.z) < 1.5) action = { text: 'Read the note', run: () => readNote(zone) };
+    else if (!action && zone.bushes?.some((b) => Math.hypot(pos.x - b.position.x, pos.z - b.position.z) < 1.7)) { const k = zone.bushes.findIndex((b) => Math.hypot(pos.x - b.position.x, pos.z - b.position.z) < 1.7); action = { text: zone.rare && k === hiding(zone.id) ? `Look at the ${RARE[zone.id].name}` : 'Look in the bush', run: () => rustle(zone, k) }; }
     else if (!action && zone.ring && Math.hypot(pos.x - zone.ring.position.x, pos.z - zone.ring.position.z) < 1.7) action = { text: gamesAt(zone.id).length > 1 ? 'Play a mini game' : `Play ${GAMES[gamesAt(zone.id)[0]].name}`, run: () => offer(zone.id) };
     else if (!action && zone.site && Math.hypot(pos.x - zone.site.x, pos.z - zone.site.z) < 2.9) action = { text: `Look at the ${zone.site.thing}`, run: () => lookAtSite(i) };
     else if (!action && zone.keep && Math.hypot(pos.x - zone.keep.position.x, pos.z - zone.keep.position.z) < 2.3) action = { text: zone.pick ? `Look at your ${bare(CHAPTERS[zone.id].picks[zone.pick][0])}` : 'Look at the empty stone', run: () => lookAtKeep(i) };
@@ -1831,6 +1959,7 @@ function step(dt) {
 
   const speed = Math.hypot(vel.x, vel.z);
   if (trail && speed > 2 && (trailT -= dt) < 0) { trailT = .06; burst(pos.x, pos.y + .5, pos.z, [trail[Math.floor(Math.random() * trail.length)]], 1, 2); }
+  if (ground && speed > 2 && (footT -= dt * speed) < 0) { footT = 2.6; cry('step'); }
   wasMoving = speed > .5;
 }
 
@@ -1930,6 +2059,7 @@ function frame(now) {
   for (const c of [...coins, ...springs]) c.visible = !clear(c.position);
   cfg.zones.forEach((z, i) => {
     if (z.gem) z.gem.visible = !clear(z.gem.position);
+    for (const m of [...(z.bushes ?? []), z.note, ...(z.plants ?? [])]) if (m) m.visible = !clear(m.position);
     if (z.site) z.site.group.visible = !clear(z.site.group.position);
     if (z.sign) z.sign.visible = i !== here; // the banner has said where we are
   });
@@ -1937,6 +2067,7 @@ function frame(now) {
   for (const g of guests) g.animate(dt, 0, false);
   for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n.at.y > .4);
   floating?.step(t, pos);
+  stepSecrets(dt, t); stepFire(t); if (!titled) tally(dt);
   if (guest?.n.at.y > 0 && !titled) {
     guest.n.at.y = Math.max(0, guest.n.at.y - 5 * dt);
     guest.n.l.position.y = 3.9 + guest.n.at.y;
@@ -2160,6 +2291,7 @@ async function start(data) {
   if (started) return;
   started = true;
   cfg = data;
+  document.body.classList.toggle('still', !!cfg.reduceMotion);
   $('stars').textContent = cfg.stars;
   purse(cfg.shop.purse);
   $('walk').style.backgroundImage = `url(../assets/assets/images/heroes/${cfg.hero}.webp)`;
@@ -2205,7 +2337,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
   if (d?.bb === 'question') question(d.q);
   if (d?.bb === 'me') book(d);
-  if (d?.bb === 'game') begins(d);
+  if (d?.bb === 'game') wipe(() => begins(d));
   if (d?.bb === 'played') results(d);
   if (d?.bb === 'friend') grown(d);
   if (d?.bb === 'powers') gained(d);
@@ -2225,4 +2357,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k],  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k],  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

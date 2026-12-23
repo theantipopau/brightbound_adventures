@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show min;
 
 import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
@@ -113,20 +114,25 @@ class _World3DViewState extends State<World3DView> {
         final left = await coinsLeft(_today);
         final clothes = await _wardrobe();
         final along = await friendAlong();
+        final ranks = await bossRanks();
         final sizes = {for (final id in beaten) id: await friendSize(id)};
         final chosen = await powersMessage(_level);
         final things = await homeThings();
         final grown = await gardens(shards, DateTime.now());
         final (helped, today) = await visitorsHelped(_today);
         final bests = await gameBests();
+        final rare = await rareFound();
+        final rest = await restMinutes();
         if (!mounted) return;
         reply('init', {
-          ..._initData(done, beaten, shards, sizes, picks),
+          ..._initData(done, beaten, shards, sizes, picks, ranks),
           'friend': beaten.contains(along) ? along : null,
           'shop': clothes,
           'powers': chosen,
           'gardens': grown,
           'games': bests,
+          'rare': rare,
+          'rest': rest,
           'visitor': visitorMessage(helped, today),
           'home': {for (final e in things.entries) '${e.key}': e.value},
           'ideas': writingIdeas(
@@ -192,6 +198,12 @@ class _World3DViewState extends State<World3DView> {
         reply('purse', {'purse': shop.coins, 'coins': await coinsLeft(_today)});
       case 'at':
         widget.onZoneReached('${data['zone']}');
+        for (final zone in widget.zones) {
+          if (zone.id == data['zone']) {
+            unawaited(
+                context.read<AudioManager>().playZoneMusic(zone.skillZoneId));
+          }
+        }
       case 'enter':
         final zone = widget.zones.where((z) => z.id == data['zone']);
         if (zone.isNotEmpty && widget.totalStars >= zone.first.requiredStars) {
@@ -204,8 +216,11 @@ class _World3DViewState extends State<World3DView> {
           return;
         }
         final have = await powers();
+        final met = (await BossBattleScreen.beaten()).contains(zone.first.id);
+        final won = (await bossRanks())[zone.first.id] ?? 0;
         if (!mounted) return;
-        _boss = WorldBoss(zone.first.id, level: _level, powers: have);
+        _boss = WorldBoss(zone.first.id,
+            level: _level, powers: have, rank: met ? min(won + 1, topRank) : 0);
         reply('fight', {..._boss!.toMessage(), 'step': 'meet'});
       case 'power':
         await pickPower('${data['id']}', _level);
@@ -213,7 +228,8 @@ class _World3DViewState extends State<World3DView> {
       case 'bossLeave':
         _boss = null;
       case 'bossAsk':
-        final q = _boss?.ask(context.read<AdaptiveDifficultyService>());
+        final q = _boss?.ask(context.read<AdaptiveDifficultyService>(),
+            dare: data['dare'] == true);
         if (q == null) return;
         reply('bossQuestion', {
           'q': {
@@ -227,9 +243,11 @@ class _World3DViewState extends State<World3DView> {
         final choice = data['choice'];
         if (q == null || choice is! num) return;
         final right = _boss!.answer(choice.toInt())!;
-        unawaited(context
-            .read<AdaptiveDifficultyService>()
-            .recordAnswer(skillId: '', subject: q.subject, wasCorrect: right));
+        // Missing a question above the child's level says nothing about it.
+        if (right || _boss!.harder == 0) {
+          unawaited(context.read<AdaptiveDifficultyService>().recordAnswer(
+              skillId: '', subject: q.subject, wasCorrect: right));
+        }
         await _sendFight(reply, {
           'step': 'answer',
           'right': right,
@@ -353,6 +371,10 @@ class _World3DViewState extends State<World3DView> {
         await prefs.setStringList(_solvedKey, [_today, ...done, block]);
         if (block == 'visitor') await helpVisitor(_today);
         reply('purse', await _pay(coinsForFind(block), findXp, reply));
+      case 'rare':
+        final zone = widget.zones.where((z) => z.id == data['zone']);
+        if (zone.isEmpty || !await findRare(zone.first.id)) return;
+        reply('purse', await _pay(rarePrize, rarePrize, reply));
       case 'game':
         final id = '${data['id']}';
         final subject = gameSubjects[id];
@@ -451,6 +473,11 @@ class _World3DViewState extends State<World3DView> {
     if (boss.fight.won && !boss.paid) {
       boss.paid = true;
       prize = await BossBattleScreen.claimWin(context, boss.zoneId);
+      if (await winRank(boss.zoneId, boss.fight.rank) && mounted) {
+        await _pay(rankPrize, rankPrize, reply);
+        prize = '$prize\n+${money(rankPrize)} more for rematch '
+            '${boss.fight.rank} of $topRank';
+      }
     }
     if (!mounted) return;
     reply('fight', {
@@ -595,7 +622,8 @@ class _World3DViewState extends State<World3DView> {
       List<String> beaten,
       List<String> shards,
       Map<String, Map<String, Object?>> sizes,
-      Map<String, String> picks) {
+      Map<String, String> picks,
+      Map<String, int> ranks) {
     final avatar = context.read<AvatarProvider>().avatar!;
     final skills = context.read<SkillProvider>();
     final hero = avatar.baseCharacter.toLowerCase();
@@ -630,6 +658,7 @@ class _World3DViewState extends State<World3DView> {
               'wears': HeroSprite.wearables[bossForZone(zone.id).accessoryId],
               'beaten': beaten.contains(zone.id),
               ...?sizes[zone.id],
+              'rank': ranks[zone.id] ?? 0,
             },
             if (guardianForZone(zone.id) case final guardian?)
               'guardian': {

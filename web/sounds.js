@@ -139,6 +139,39 @@
         // Silently ignore – audio never crashes the app
       }
     },
+    /** A soft footstep, a little different each time. */
+    step: function () {
+      try {
+        const ctx = getCtx();
+        noise(ctx, ctx.currentTime, 0.06, 0.05, 420 + Math.random() * 160, 160);
+      } catch (e) { /* audio never crashes the app */ }
+    },
+    /** Leaves moving. */
+    rustle: function () {
+      try {
+        const ctx = getCtx();
+        [0, 0.11, 0.2].forEach(function (d) { noise(ctx, ctx.currentTime + d, 0.12, 0.12, 5200, 2600); });
+      } catch (e) { /* audio never crashes the app */ }
+    },
+    /** A small animal's chirp. */
+    creature: function () {
+      try {
+        const ctx = getCtx();
+        const t = ctx.currentTime;
+        [0, 0.12, 0.3].forEach(function (d, i) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.setValueAtTime(900 + i * 160, t + d);
+          osc.frequency.exponentialRampToValueAtTime(1700 + i * 120, t + d + 0.07);
+          gain.gain.setValueAtTime(0.12, t + d);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + d + 0.1);
+          osc.start(t + d);
+          osc.stop(t + d + 0.12);
+        });
+      } catch (e) { /* audio never crashes the app */ }
+    },
     play: function (type) {
       try {
         switch (type) {

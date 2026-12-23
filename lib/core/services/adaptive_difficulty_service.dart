@@ -128,10 +128,11 @@ class AdaptiveDifficultyService extends ChangeNotifier {
     int count = 10,
     bool singles = false,
     Random? random,
+    int harder = 0,
   }) {
     final dealt = drawQuestions(
       skillId,
-      levelOf: levelOf,
+      levelOf: (subject) => min(maxLevel, levelOf(subject) + harder),
       count: count,
       singles: singles,
       seen: _seen,

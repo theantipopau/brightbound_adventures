@@ -38,6 +38,31 @@ void main() {
         reason: 'the power was spent on healing');
   });
 
+  test('a rematch adds a star, a bubble and then dares', () {
+    final fight = BossFight(level: 1, rank: 1);
+    expect(fight.maxHealth, 9);
+    while (!fight.bubble) {
+      fight.answer(correct: true);
+    }
+    final health = fight.bossHealth;
+    expect(fight.dares, isFalse);
+    fight.answer(correct: true);
+    expect([fight.bossHealth, fight.bubble], [health, false]);
+    while (!fight.won) {
+      fight.answer(correct: true);
+    }
+
+    final hard = BossFight(level: 1, rank: 3);
+    var popped = 0;
+    for (var turn = 0; !hard.won; turn++) {
+      expect(hard.dares, turn % 3 == 1);
+      final up = hard.bubble;
+      hard.answer(correct: true, worth: hard.dares ? 2 : 1);
+      if (up) popped++;
+    }
+    expect(popped, 2);
+  });
+
   test('levels add hearts', () {
     expect([1, 5, 10].map(BossFight.heartsFor), [3, 4, 5]);
   });

@@ -1,5 +1,6 @@
 import 'package:brightbound_adventures/core/models/companion_catalog.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
+import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_garden.dart';
 import 'package:brightbound_adventures/features/world3d/world_visitor.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,5 +59,14 @@ void main() {
       await plant('math-facts', old, monday);
     }
     expect((await gardens(old, monday))['math-facts'], hasLength(gardenSize));
+  });
+
+  test('a rare animal is kept once, and parents set the rest time', () async {
+    expect(await findRare('word-woods'), isTrue);
+    expect(await findRare('word-woods'), isFalse);
+    expect(await rareFound(), ['word-woods']);
+    expect(restChoices, contains(await restMinutes()));
+    await setRestMinutes(0);
+    expect(await restMinutes(), 0);
   });
 }

@@ -106,11 +106,12 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Daily visitor.** A travelling animal lands with one odd problem and a small gift. If a day is missed, the visitor simply comes another day. *Thirteen animals from real places in Australia, each with a true fact and a postcard, and 14 puzzles for each year band.* *Files:* `lib/features/world3d/world_visitor.dart`, `tool/world3d/main.js`.
 - [x] **Living islands.** Finished quests plant things that grow. Weather, day and night, and Australian seasons. *Up to five plants on each island, in flower after four days. A sky from the shop turns the weather off.* *Files:* `lib/features/world3d/world_garden.dart`, `tool/world3d/air.js`, `season.js`, `garden.js`.
 - [x] **Mini games that use the bank.** Seven games in three.js at the child's own level, in place of the six on the old map: rocket race (number facts), word dig (spelling), kite sort (categories), bridge builder (measurement), echo cave (memory), star maps (coordinates), shape shadows (space). Each takes two minutes. *Rocket race and word dig read the question bank. The other five make their own rounds for the same year level.* *Files:* `tool/world3d/games.js`, `rounds.js`, `rounds.test.mjs`, `lib/features/world3d/world_games.dart`.
-- [ ] **Boss rematches** at a higher level with a new move.
-- [ ] **Secrets.** Caves, hidden notes and rare creatures found by exploring and reading clues.
-- [ ] **Sound.** Recorded music for each island, footsteps, creature sounds, and clear read-aloud. Every file with a recorded licence.
-- [ ] **Smooth changes.** One transition for entering, one for leaving, one for winning. All respect reduced motion.
-- [ ] **A good place to stop.** After a set time the hero yawns and sits by a campfire. Parents choose the time.
+- [x] **Boss rematches** at a higher level with a new move. *Three for each boss: a bubble that soaks up a hit, then dares, then both with two bubbles.* *Files:* `lib/features/boss/boss_fight.dart`, `lib/features/world3d/world_boss.dart`, `tool/world3d/battle.js`.
+- [x] **Secrets.** Hidden notes and rare creatures found by exploring and reading clues. *Eight real Australian animals, one on each island. There are no walk-in caves; Echo Cave is a mini game instead.* *Files:* `tool/world3d/secrets.js`, `clues.js`.
+- [x] **Sound.** Music for each island, footsteps, creature sounds, and read-aloud. *The music is synthesised by our own script, not recorded, so no outside licence applies. Read-aloud uses the voice on the device.* *Files:* `tool/generate_audio_assets.py`, `web/sounds.js`.
+- [ ] **Recorded sound.** Real instruments and a recorded voice would sound warmer. Each file needs its licence written down.
+- [x] **Smooth changes.** One transition for entering and leaving, and one for winning. Both respect reduced motion. *Files:* `wipe` and `celebrate` in `tool/world3d/main.js`.
+- [x] **A good place to stop.** After a set time the hero yawns and sits by a campfire. Parents choose the time. *30 minutes a day unless a parent changes it. The game never locks.* *Files:* `RestPicker` in `lib/ui/screens/parent_dashboard_screen.dart`, `tool/world3d/main.js`.
 
 **Done when** a child can play three days running and meet something new each time, without any message pushing them to return.
 

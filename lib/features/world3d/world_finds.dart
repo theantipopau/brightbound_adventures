@@ -39,6 +39,34 @@ Future<void> pickStory(String zoneId, String choice) async {
       _storyKey, [for (final e in picks.entries) '${e.key}:${e.value}']);
 }
 
+/// Islands whose rare animal has been found.
+const _rareKey = 'world3d_rare';
+
+/// 5c coins for finding one, once each.
+const rarePrize = 10;
+
+Future<List<String>> rareFound() async =>
+    (await SharedPreferences.getInstance()).getStringList(_rareKey) ?? const [];
+
+/// Keeps a find. False when it was already kept, so it pays once.
+Future<bool> findRare(String zoneId) async {
+  final found = await rareFound();
+  if (found.contains(zoneId)) return false;
+  return (await SharedPreferences.getInstance())
+      .setStringList(_rareKey, [...found, zoneId]);
+}
+
+/// Minutes of play in a day before the hero gets sleepy. A parent chooses,
+/// and 0 turns it off.
+const _restKey = 'world3d_rest_minutes';
+const restChoices = [0, 15, 20, 30, 45, 60];
+
+Future<int> restMinutes() async =>
+    (await SharedPreferences.getInstance()).getInt(_restKey) ?? 30;
+
+Future<void> setRestMinutes(int minutes) async =>
+    (await SharedPreferences.getInstance()).setInt(_restKey, minutes);
+
 /// Islands whose crystal has all three shards.
 int wholeCrystals(List<String> shards) => {
       for (final id in shards)

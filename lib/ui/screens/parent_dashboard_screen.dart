@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/ui/themes/semantic_colors.dart';
 import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
@@ -703,6 +704,12 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                         _buildSectionHeader('📚 Question Levels'),
                         const SizedBox(height: 10),
                         _buildQuestionLevels(),
+                        const SizedBox(height: 20),
+
+                        // ── Play time ────────────────────────────────────
+                        _buildSectionHeader('🔥 A Good Place to Stop'),
+                        const SizedBox(height: 10),
+                        const RestPicker(),
                         const SizedBox(height: 20),
 
                         // ── Skills overview donut ────────────────────────
@@ -1613,4 +1620,63 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DonutPainter old) => old.animValue != animValue;
+}
+
+/// Sets how long a child plays before their hero gets sleepy.
+class RestPicker extends StatefulWidget {
+  const RestPicker({super.key});
+
+  @override
+  State<RestPicker> createState() => _RestPickerState();
+}
+
+class _RestPickerState extends State<RestPicker> {
+  int? _minutes;
+
+  @override
+  void initState() {
+    super.initState();
+    restMinutes().then((m) {
+      if (mounted) setState(() => _minutes = m);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = context.semanticColors;
+    return Material(
+      color: semantic.surfaceSubtle,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'After this much play in a day, the hero yawns and offers to sit '
+              'by a campfire. Your child can ask for 10 more minutes. '
+              'Nothing is lost, and the game never locks.',
+              style: TextStyle(color: semantic.textPrimary),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final m in restChoices)
+                  ChoiceChip(
+                    label: Text(m == 0 ? 'Off' : '$m minutes'),
+                    selected: m == _minutes,
+                    onSelected: (_) {
+                      setState(() => _minutes = m);
+                      setRestMinutes(m);
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

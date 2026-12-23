@@ -162,7 +162,19 @@ export const bounceOf = once((id) => spread(id, 1, [...taken(id), ...lettersOf(i
 /** Where a travelling visitor lands, and where quests plant things. Neither blocks the way. */
 export const visitorOf = once((id) => (id === 'word-woods' ? [-1.8, 5.2] : spread(id, 8, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
   .filter((p) => p[1] > 2).sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]))[0])); // in front, where the child looks
-export const gardenOf = once((id) => spread(id, 5, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ringOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)]));
+const busyOf = (id) => [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ringOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)];
+/** Three bushes that might hide somebody, and the note that says which. */
+export const marksOf = (id) => ({ guardian: guardianOf(id), boss: bossOf(id), crystal: crystalOf(id), chest: chestOf(id), toadstool: bounceOf(id), ring: ringOf(id), pad: padOf(id) });
+/** For each bush, the landmark it is most clearly the closest to: [name, how clearly], where 0 is best and 1 is a tie. */
+export const nearest = (id, spots) => spots.map((b, k) => Object.entries(marksOf(id)).map(([name, at]) => [name, gapTo(b, at) / Math.min(...spots.filter((_, j) => j !== k).map((o) => gapTo(o, at)))])
+  .reduce((a, c) => (c[1] < a[1] ? c : a)));
+export const bushesOf = once((id) => {
+  const all = spread(id, 9, busyOf(id)), sets = all.flatMap((a, i) => all.slice(i + 1).flatMap((b, j) => all.slice(i + j + 2).map((c) => [a, b, c])));
+  const doubt = (set) => { const m = nearest(id, set); return Math.max(...m.map(([, near]) => near)) + (new Set(m.map(([name]) => name)).size < 3); };
+  return sets.reduce((a, b) => (doubt(b) < doubt(a) ? b : a));
+});
+export const noteOf = once((id) => spread(id, 1, [...busyOf(id), ...bushesOf(id)])[0]);
+export const gardenOf = once((id) => spread(id, 5, [...bushesOf(id), noteOf(id), ...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ringOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)]));
 /** The ring that opens the island's mini game. */
 export const ringOf = once((id) => (id === 'word-woods' ? [7.2, 9] : spread(id, 9, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
   .sort((p, q) => q[1] - p[1])[0]));

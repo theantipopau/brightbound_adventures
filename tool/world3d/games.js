@@ -86,7 +86,7 @@ export class Game {
     $('aclock').firstChild.style.transform = `scaleX(${Math.max(0, this.left / LONG)})`;
     for (const job of this.later.filter(([at]) => at <= this.clock)) { this.later.splice(this.later.indexOf(job), 1); if (!this.ended) job[1](); }
     if (this.left <= 0) this.end();
-    if (this.ended) return;
+    if (this.ended) { renderer.render(this.scene, this.camera); return; }
     this.play.step?.(t, dt);
     this.hero.animate(dt, this.play.pace ?? 0, !!this.play.air);
     for (const { el, at } of this.spots) {
@@ -107,6 +107,12 @@ export class Game {
   end() {
     if (this.ended) return;
     this.ended = true;
+    this.freeze();
+    this.over({ id: this.d.id, right: this.score, tried: this.tried, extra: this.play.end?.() ?? '' });
+  }
+
+  /** Puts the hero back and clears the stage away. */
+  close() {
     this.clear();
     this.home.add(this.hero.root, this.bits);
     this.hero.root.scale.setScalar(1);
@@ -114,7 +120,6 @@ export class Game {
     this.sun.dispose();
     $('arcade').hidden = true;
     document.body.classList.remove('arcade');
-    this.over({ id: this.d.id, right: this.score, tried: this.tried, extra: this.play.end?.() ?? '' });
   }
 }
 const P = new THREE.Vector3();

@@ -34,4 +34,40 @@ void main() {
     expect(boss.toMessage(),
         allOf(containsPair('lost', true), containsPair('hearts', 0)));
   });
+
+  test('a dare is harder and worth two stars', () {
+    final harder = <int>[];
+    final boss =
+        WorldBoss('word-woods', level: 1, rank: 2, pick: (zone, levels, h) {
+      harder.add(h);
+      return (
+        id: 't',
+        subject: 'numeracy',
+        level: 1,
+        question: 'q${harder.length}',
+        options: const ['1', '2'],
+        correct: 0,
+        hint: '',
+        explanation: '',
+      );
+    });
+    final levels = AdaptiveDifficultyService();
+    boss.ask(levels, dare: true); // none offered yet, so an ordinary question
+    boss.answer(0);
+    final before = boss.fight.bossHealth;
+    expect(boss.fight.dares, isTrue);
+    boss.ask(levels, dare: true);
+    boss.answer(0);
+    expect(boss.fight.bossHealth, before - 2);
+    expect(harder, [1, 2]);
+  });
+
+  test('each rematch counts once, up to three', () async {
+    expect(await winRank('word-woods', 0), isFalse);
+    expect(await winRank('word-woods', 1), isTrue);
+    expect(await winRank('word-woods', 1), isFalse);
+    expect(await winRank('word-woods', 3), isTrue);
+    expect(await winRank('word-woods', 4), isFalse);
+    expect(await bossRanks(), {'word-woods': 3});
+  });
 }

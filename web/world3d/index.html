@@ -97,8 +97,15 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #fight { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: none; justify-content: space-between; gap: 10px; }
 .fighting #fight { display: flex; }
 .fighting #top, .fighting #guide, .fighting #hint, .fighting #act, .fighting #stick, .fighting #jump { display: none; }
-.fighting #panel { background: none; }
+.fighting #panel, .camping #panel { background: none; }
+.camping #top, .camping #guide, .camping #hint, .camping #act { display: none !important; }
 #fight .card { padding: 6px 14px 8px; }
+@property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
+#wipe { --hole: 76vmax; position: fixed; inset: 0; z-index: 9; pointer-events: none; background: #2b1c50; transition: --hole .36s cubic-bezier(.4, 0, .2, 1);
+  -webkit-mask: radial-gradient(circle, transparent var(--hole), #000 calc(var(--hole) + 1px)); mask: radial-gradient(circle, transparent var(--hole), #000 calc(var(--hole) + 1px)); }
+#wipe.on { --hole: 0px; pointer-events: auto; }
+.still #wipe { -webkit-mask: none; mask: none; opacity: 0; transition: opacity .15s; }
+.still #wipe.on { opacity: 1; }
 .arcade #top, .arcade #guide, .arcade #hint, .arcade #act, .arcade #stick, .arcade #jump, .arcade #moves, .arcade #tray, .arcade #banner { display: none !important; }
 #arcade { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
 #arcade[hidden] { display: none; }
@@ -304,6 +311,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 <div id="tray" class="card" hidden></div>
 <div id="closet" role="dialog" aria-modal="true" aria-labelledby="ctitle"><div class="card"><div id="chead"><h2 id="ctitle">Shop</h2><span class="pill"><span class="dot" aria-hidden="true"></span><span id="cpurse" aria-label="Money to spend"></span></span><button id="cclose" class="card">Done</button></div><div id="ckinds" role="group" aria-label="Kinds of things"></div><div id="citems"></div><div id="cabout" role="status" hidden></div></div></div>
 <div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div id="sheet" class="card"><div id="phead"><h2 id="ptitle"></h2><button id="say" hidden>Read aloud</button><button id="tip" hidden>Hint</button><button id="ask" hidden></button></div><p id="pread"></p><p id="ptext"></p><p id="phint" role="status"></p><div id="popts" class="opts"></div></div></div>
+<div id="wipe" aria-hidden="true"></div>
 <div id="arcade" hidden><div id="atop"><div class="card"><div id="aclock" aria-hidden="true"><i></i></div><p id="aask" role="status"></p><p id="aline" role="status"></p></div><div class="card pill"><span class="star" aria-hidden="true"></span><span id="ascore" aria-label="Score">0</span></div><button id="aleave" class="card">Stop</button></div><div id="apicks"></div></div>
 <div id="load" role="status"><div id="walk"></div><div id="loadtext">Packing your backpack</div><div id="bar" class="card"><div id="fill"></div></div></div>
 <script src="world.js"></script>

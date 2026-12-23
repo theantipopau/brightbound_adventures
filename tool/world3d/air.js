@@ -12,6 +12,7 @@ const HOURS = {
 };
 const RAIN = [0x7f9cb8, 0xc9d8e2, 0xe6eef5, 2.1, 0xdbe6ee, 1.35];
 
+export const nightAir = { hour: 'night', weather: 'fine', season: 'winter', look: HOURS.night };
 export const airAt = (date) => {
   const a = pick(date);
   return { ...a, look: a.weather === 'rain' && a.hour !== 'night' ? RAIN : HOURS[a.hour] };

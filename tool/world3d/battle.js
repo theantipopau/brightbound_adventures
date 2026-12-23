@@ -16,6 +16,9 @@ const starMat = new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xff
 const inkGeo = new THREE.IcosahedronGeometry(.45, 3);
 const inkMat = new THREE.MeshStandardMaterial({ color: 0x5a3aa8, roughness: .2 });
 
+const bubbleGeo = new THREE.SphereGeometry(2, 32, 20);
+const bubbleMat = new THREE.MeshStandardMaterial({ color: 0x9fe0ff, transparent: true, opacity: .38, roughness: .08, metalness: .1, depthWrite: false });
+
 export class Battle {
   constructor(index, id, npc, scene, still) {
     const [cx, , cz] = centreOf(index), at = standFor(id, FRIENDS[id]?.length ?? 0);
@@ -23,6 +26,10 @@ export class Battle {
     this.stand = new THREE.Vector3(cx + at.x, 0, cz + at.z);
     this.home = npc.at.clone();
     this.mid = this.stand.clone().add(this.home).multiplyScalar(.5);
+    this.bubble = new THREE.Mesh(bubbleGeo, bubbleMat);
+    this.bubble.position.copy(this.home).setY(1.5);
+    this.bubble.scale.setScalar(.001);
+    scene.add(this.bubble);
     document.body.classList.add('fighting');
   }
 
@@ -38,6 +45,7 @@ export class Battle {
       card.append(name, pips);
       return card;
     };
+    this.shield = !!d.bubble;
     $('fight').replaceChildren(row(heroName, d.hearts, d.maxHearts, '\u2665', 'hearts'), row(bossName, d.health, d.maxHealth, '\u2605', 'stars'));
   }
 
@@ -53,6 +61,8 @@ export class Battle {
   }
 
   animate(dt, hero, pos) {
+    const round = this.bubble.scale.x + ((this.shield ? 1 : .001) - this.bubble.scale.x) * (this.still ? 1 : 1 - Math.exp(-dt * 9));
+    this.bubble.scale.setScalar(round); this.bubble.visible = round > .02;
     pos.lerp(this.stand, this.still ? 1 : 1 - Math.exp(-dt * 7));
     this.flying = this.flying.filter((f) => {
       f.t += dt / FLIGHT;
@@ -82,6 +92,7 @@ export class Battle {
     this.flying.forEach((f) => this.scene.remove(f.m));
     hero.root.scale.y = this.npc.a.root.scale.y = 1;
     this.npc.a.root.position.copy(this.home);
+    this.scene.remove(this.bubble);
     document.body.classList.remove('fighting');
   }
 }

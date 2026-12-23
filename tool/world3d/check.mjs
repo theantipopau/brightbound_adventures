@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 import { FRIENDS } from './friends.js';
-import { DESK, SOLID, SPOTS, gardenOf, visitorOf, bossOf, bounceOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, ringOf, setHome, siteOf, standFor } from './layout.js';
+import { clue, hiding, signs } from './clues.js';
+import { bushesOf, noteOf, DESK, SOLID, SPOTS, gardenOf, visitorOf, bossOf, bounceOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, ringOf, setHome, siteOf, standFor } from './layout.js';
 
 const ids = Object.keys(SOLID);
 assert.equal(ids.length, 8);
@@ -24,7 +25,13 @@ ids.forEach((id, i) => {
   goals.visitor = visitorOf(id);
   assert(ringOf(id), `${id}: nowhere for a mini game`);
   goals['mini game'] = ringOf(id);
-  assert(gardenOf(id).length >= 3, `${id}: ${gardenOf(id).length} places to plant`);
+  assert.equal(gardenOf(id).length, 5, `${id}: ${gardenOf(id).length} places to plant`);
+  bushesOf(id).forEach((p, k) => { goals[`bush ${k}`] = p; });
+  goals.note = noteOf(id);
+  const names = { guardian: 'Quill', boss: 'The Muddler' }, marks = signs(id, names);
+  assert.equal(new Set(marks.map(([name]) => name)).size, 3, `${id}: two bushes share a clue`);
+  for (const [name, near] of marks) assert(near < .7, `${id}: it is hard to see which bush is closest to ${name} (${near.toFixed(2)})`);
+  assert(clue(id, 3, names).includes(marks[hiding(id)][0]) && !clue(id, 5, names).includes(marks[hiding(id)][0]));
   const letters = lettersOf(id);
   assert.equal(letters.length, 5, `${id}: no room for five letters`);
   letters.forEach((p, k) => {

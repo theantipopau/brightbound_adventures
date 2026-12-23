@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Rematches, secrets and a campfire
+
+**Boss rematches.** Each friend can be challenged three more times. In the first rematch they blow a bubble that soaks up one hit. In the second they dare the child to try a harder question for two stars. The third has two bubbles and more dares. Each new rematch won pays $1 and 20 XP extra. Getting a harder question wrong never lowers the child's level.
+
+**Rare animals.** One hides in a bush on every island: a numbat, bilby, eastern quoll, corroboree frog, Leadbeater's possum, Gouldian finch, mountain pygmy possum and cassowary. A hidden note says which of three bushes to try. Younger children are told the bush, and older ones rule two out. Each find pays 50c and adds a true fact to the book.
+
+**Sound.** Every island plays its own music, and there are footsteps, rustling leaves and animal chirps. All of it is made by our own code.
+
+**One way in and out.** A circle closes and opens when changing scenes, and every win has the same three bursts. With reduced motion on, scenes fade instead.
+
+**A good place to stop.** After 30 minutes of play in a day the hero yawns and offers a campfire. The child can ask for 10 more minutes, and the game never locks. Parents can change the time or turn it off in the Parent Dashboard.
+
 ## 2026-12-23 - Seven mini games
 
 A glowing ring on each island opens a two-minute game set at the child's own year level. Adventure Arena offers every game from islands that are open.
