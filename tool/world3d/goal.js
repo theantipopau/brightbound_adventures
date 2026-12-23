@@ -4,12 +4,12 @@
  * [zones] as Flutter sends them, [at] the island the hero was last on, [letters]
  * true during a quest, [focus] the islands a parent would like first. Returns { kind, zone, text } or null when all is done.
  */
-export function nextGoal({ zones, at, stars, place, letters, trail, focus = [] }) {
+export function nextGoal({ zones, at, stars, letters, trail, focus = [] }) {
   if (letters) return { kind: 'letter', zone: at, text: trail ? 'Go to a tall light' : 'Find a lost letter' };
   const open = zones.map((_, i) => i).filter((i) => zones[i].unlocked).sort((a, b) => focus.includes(zones[b].id) - focus.includes(zones[a].id) || (b === at) - (a === at) || a - b);
   for (const i of open) {
     const z = zones[i], where = i === at ? '' : ` in ${z.name}`;
-    const quests = z.guardian?.quests && ((z.crystal ?? 0) < 3 || place);
+    const quests = z.guardian?.quests && (z.crystal ?? 0) < 3;
     if (quests) return { kind: 'guardian', zone: i, text: `Talk to ${z.guardian.name}${where}` };
     if (z.boss && !z.boss.beaten) return { kind: 'boss', zone: i, text: `Challenge ${z.boss.name}${where}` };
   }

@@ -2,13 +2,14 @@ import assert from 'node:assert';
 import { dotsAlong, mapLine, nextGoal, starLine, starRows } from './goal.js';
 
 const zone = (name, more = {}) => ({ name, unlocked: true, required: 0, crystal: 0, guardian: { name: `${name} guide`, quests: true }, boss: { name: `${name} boss`, beaten: false }, ...more });
-const ask = (zones, more = {}) => nextGoal({ zones, at: 0, stars: 0, place: false, letters: false, ...more });
+const ask = (zones, more = {}) => nextGoal({ zones, at: 0, stars: 0, letters: false, ...more });
 const shut = zone('C', { unlocked: false, required: 6 });
 
 assert.equal(ask([zone('A'), shut], { letters: true }).kind, 'letter');
 assert.equal(ask([zone('A'), shut]).text, 'Talk to A guide');
 assert.equal(ask([zone('A', { crystal: 3 }), shut]).text, 'Challenge A boss');
-assert.equal(ask([zone('A', { crystal: 3 }), shut], { place: true }).kind, 'guardian');
+// Skipping the optional trail never hides the boss.
+assert.equal(ask([zone('A', { crystal: 3 }), shut], { place: true }).kind, 'boss');
 const done = (n) => zone(n, { crystal: 3, boss: { name: n, beaten: true } });
 assert.equal(ask([done('A'), zone('B'), shut]).text, 'Talk to B guide in B');
 assert.equal(ask([zone('A'), zone('B')], { at: 1 }).text, 'Talk to B guide'); // the island you are on comes first

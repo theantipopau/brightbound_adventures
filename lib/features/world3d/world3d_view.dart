@@ -9,6 +9,7 @@ import 'package:brightbound_adventures/core/models/skill_database.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/shop/wardrobe.dart';
+import 'package:brightbound_adventures/features/world_map/models/world_map_view_model.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
 import 'package:brightbound_adventures/features/world3d/trail_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
@@ -627,6 +628,9 @@ class _World3DViewState extends State<World3DView> {
     final guardian = guardianForZone(quest.zone.id)!;
     final reviews = context.read<SpacedRepetitionService>();
     final skills = context.read<SkillProvider>();
+    // The skill can earn stars too, so count them all.
+    const stars = WorldMapViewModel(zones: []);
+    final had = stars.calculateTotalStars(skills);
     try {
       final result = await completeSession(
         context,
@@ -682,6 +686,7 @@ class _World3DViewState extends State<World3DView> {
         ],
         'purse': result.coinBalance,
         'crystal': crystal,
+        'stars': stars.calculateTotalStars(skills) - had,
         'garden': garden,
       });
       reply('progress', _progress());

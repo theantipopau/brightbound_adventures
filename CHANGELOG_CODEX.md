@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - The first quest
+
+**Story first, then one clear choice.** Quill used to greet a new child with a ten question level check. Now the story opens, and the choice is to start a quest or keep exploring. The level check is still there after the first star, and levels move on their own without it.
+
+**Stars add up.** A quest can earn a star for the crystal and more for the skill, but the reward only mentioned one, and the counter jumped later. The reward now says the real number and the counter changes with it.
+
+**Small fixes.** The goal during a level check no longer asks for a lost letter. Skipping the check no longer hides the island's boss from the goal. A new island says who lives there instead of "0 of 14 skills mastered". The number pad on small phones has no gap in it.
+
 ## 2026-12-23 - A better first five minutes, and a website that shows the game
 
 **Making a hero looks like the game.** The hero maker now has the 3D world's own look on all four steps: plum ink, yellow buttons and chunky edges. It was a plain form in four different colours. If the name or age is missing, the message appears beside it instead of over the button.

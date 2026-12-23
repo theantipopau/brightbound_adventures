@@ -34,8 +34,8 @@ export function tiles(word, found) {
 }
 
 export class Quest {
-  constructor({ zone, skill, word, found }, index, [cx, , cz], colour, scene) {
-    Object.assign(this, { zone, skill, word, found: [...found], scene, flying: [] });
+  constructor({ zone, skill, word, found, trail }, index, [cx, , cz], colour, scene) {
+    Object.assign(this, { zone, skill, word, trail, found: [...found], scene, flying: [] });
     this.letters = lettersOf(zone).flatMap(([x, z], k) => {
       if (found.includes(k)) return [];
       const m = new THREE.Mesh(cube, new THREE.MeshStandardMaterial({ map: face(word[k], colour), roughness: .45, emissive: colour, emissiveIntensity: .12 }));

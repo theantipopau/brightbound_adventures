@@ -1776,7 +1776,7 @@ function tripped(d) {
 const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; if (place) placeTo(goal.at, run); else goTo(x, z + step, run); } };
 $('goal').onclick = () => { if (goal?.search) asked = true; walkToGoal(); $('goal').blur(); };
 function pointTheWay(t, dt) {
-  const g = !atHome && !place && errandGoal() || !atHome && tripGoal() || !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
+  const g = !atHome && !place && errandGoal() || !atHome && tripGoal() || !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
   const at = g && (g.at ?? goalSpot(g)), key = g && `${g.text} ${at.x} ${at.z} ${cfg.stars}`;
   if (key !== goal?.key) {
     goal = g && { ...g, at, key };
@@ -2028,18 +2028,18 @@ function talk(i) {
   sfx('popup');
   if (deliver(z.guardian.name)) return;
   const on = quest?.zone === z.id, left = on ? quest.letters.length : 0;
-  const fresh = cfg.place && z.guardian.quests && !on;
-  const story = !on && !fresh && tale(cfg.zones, i);
+  const fresh = !cfg.stars && z.guardian.quests && !on; // a new player: story first, and one thing to choose
+  const story = !on && tale(cfg.zones, i);
   const start = (trail) => (b) => { b.disabled = true; send('quest', { zone: z.id, trail }); };
-  const says = fresh ? 'Hello, explorer! Shall we find your trail first? Then I can pick quests that fit you just right.' : on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : story?.says ?? z.guardian.says;
+  const says = on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : story?.says ?? z.guardian.says;
   if (story?.picks) {
     open(`${z.guardian.name}: ${story.title}`, says, story.picks.map(([id, name]) => [name, () => choose(i, id), 'go']));
     converse(who.a, says);
     return;
   }
   open(story ? `${z.guardian.name}: ${story.title}` : `${z.guardian.name}, ${z.guardian.title}`, says, [
-    ...(on ? [['Keep looking', close, 'go']] : z.guardian.quests ? [...(fresh ? [['Find my trail', start(true), 'go']] : []), ['Start a quest', start(false), fresh ? '' : 'go']] : []),
-    ['Practise any skill', () => enter(i), on || z.guardian.quests ? '' : 'go'],
+    ...(on ? [['Keep looking', close, 'go']] : z.guardian.quests ? [['Start a quest', start(false), 'go'], ...(cfg.place && !fresh ? [['Find my trail', start(true)]] : [])] : []),
+    ...(fresh ? [] : [['Practise any skill', () => enter(i), on || z.guardian.quests ? '' : 'go']]),
     ...(z.gate && !on ? [[z.gate.text, z.gate.run]] : []),
     ...(on ? [] : [['Keep exploring', close]]),
   ]);
@@ -2059,7 +2059,7 @@ function questReply(q) {
   sfx('unlock');
   $('hint').style.opacity = 0;
   const s = cfg.zones.find((z) => z.id === q.zone).site;
-  const what = q.trail ? 'Find five tall lights. Each one has two questions. Some are easy and some are hard, so do your best!' : `Find five lost letters by their tall lights. Each question you answer wins a ${s.piece}.`;
+  const what = q.trail ? 'Ten questions show me which quests suit you best. Find five tall lights, with two questions at each. Some are meant to be tricky, and nothing is marked.' : `Find five lost letters by their tall lights. Each question you answer wins a ${s.piece}.`;
   open(`Quest: ${q.skill}`, `${s.broken}\n\n${what}`, [["Let's go!", close, 'go']]);
   const z = cfg.zones.find((v) => v.id === q.zone);
   if (talking) converse(npcs.find((n) => n.text === `Talk to ${z.guardian?.name}`)?.a, s.broken);
@@ -2076,6 +2076,7 @@ function reward(d) {
   quest = null;
   if (d.trail) cfg.place = false;
   purse(d.purse);
+  if (d.stars) { cfg.stars += d.stars; showStars(); }
   hero.cheer = 3;
   if (d.garden) {
     const had = cfg.zones[i].plants.length;
@@ -2091,7 +2092,7 @@ function reward(d) {
   const span = (name, ...inside) => { const s = document.createElement('span'); s.className = name; s.append(...inside); return s; };
   // What was won stands out. Everything else is one short line each.
   const prizes = span('prizes', ...[
-    shine && ['gain', '★', '+1 star'], d.coins && ['money', '$', `+${money(d.coins)}`],
+    d.stars > 0 && ['gain', '★', `+${d.stars} star${d.stars === 1 ? '' : 's'}`], d.coins && ['money', '$', `+${money(d.coins)}`],
     d.level ? ['level', d.level, `Level ${d.level}!`] : d.xp && ['level', 'XP', `+${d.xp}`],
   ].filter(Boolean).map(([kind, sign, text]) => {
     const icon = document.createElement('i');
@@ -2757,7 +2758,7 @@ function hud() {
   if (here >= 0 && here !== visited && !paused) {
     visited = here;
     const z = cfg.zones[here];
-    banner(z.name, `${z.mastered} of ${z.total} skills mastered`, z.color, 2600);
+    banner(z.name, z.mastered || !z.guardian ? `${z.mastered} of ${z.total} skills mastered` : `Home of ${z.guardian.name}`, z.color, 2600);
     send('at', { zone: z.id });
   }
 }
@@ -3101,7 +3102,7 @@ function title() {
   titled = true;
   pitch = .24;
   document.body.classList.add('titled');
-  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, cfg.zones.findIndex((z) => z.id === cfg.at)), stars: cfg.stars, place: cfg.place, letters: !!cfg.quest, trail: cfg.quest?.trail, focus: cfg.focus });
+  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, cfg.zones.findIndex((z) => z.id === cfg.at)), stars: cfg.stars, letters: !!cfg.quest, trail: cfg.quest?.trail, focus: cfg.focus });
   $('intro').textContent = cfg.title === 'new' ? `A storm has mixed up the islands. Wake up, ${cfg.name}!` : `Welcome back, ${cfg.name}!${g ? ` Next: ${g.text}.` : ''}`;
   $('grown').onclick = () => send('grownups');
   $('swap').hidden = !(cfg.players > 1);

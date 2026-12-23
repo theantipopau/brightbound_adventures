@@ -79,6 +79,7 @@ Asked for after the daily trips.
 
 - [x] **Hero maker in the world's own look,** with missing answers pointed out in place.
 - [x] **Quest rewards that feel like prizes** and fit a phone without scrolling.
+- [x] **First quest.** Story first, one clear choice, and stars that add up.
 - [x] **Website shows the game as it is now,** with a film of real play.
 
 ## Alongside every stage
