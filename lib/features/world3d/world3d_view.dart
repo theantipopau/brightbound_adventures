@@ -53,6 +53,9 @@ class World3DView extends StatefulWidget {
 
 class _World3DViewState extends State<World3DView> {
   static const _solvedKey = 'world3d_solved_blocks';
+
+  /// The opening plays once each time the game is started.
+  static bool _opened = false;
   Timer? _watchdog;
   String? _askedSubject;
   WorldQuest? _quest;
@@ -120,7 +123,11 @@ class _World3DViewState extends State<World3DView> {
           'ideas': writingIdeas(
               context.read<AdaptiveDifficultyService>().levelOf('language')),
           'coins': left,
+          if (!_opened)
+            'title': widget.totalStars == 0 && shards.isEmpty ? 'new' : 'back',
+          'name': context.read<AvatarProvider>().avatar!.name,
         });
+        _opened = true;
         if (_quest?.done ?? false) await _finishQuest(reply);
         if (_trail?.done ?? false) await _finishTrail(reply);
       case 'playing':
@@ -137,6 +144,21 @@ class _World3DViewState extends State<World3DView> {
         await _buy('${data['id']}', reply);
       case 'wear':
         await _wear('${data['id']}', data['on'] == true, reply);
+      case 'me':
+        final skills = context.read<SkillProvider>();
+        reply('me', {
+          'level': _level,
+          'skills': [
+            for (final zone in widget.zones)
+              for (final s in skills.getZoneSkills(zone.skillZoneId))
+                {
+                  'zone': zone.id,
+                  'name': s.name,
+                  'state': s.state.name,
+                  'tries': s.attempts,
+                },
+          ],
+        });
       case 'place':
         final progress = await challengeProgress(context);
         if (!mounted) return;

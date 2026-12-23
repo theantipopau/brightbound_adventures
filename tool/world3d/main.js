@@ -10,7 +10,7 @@ import { FRIENDS } from './friends.js';
 import { dotsAlong, nextGoal } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
-import { BODY, DESK, DOOR, HOME, RADIUS, S, SOLID, SPOTS, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf } from './layout.js';
+import { BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf } from './layout.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
@@ -18,6 +18,7 @@ import { verb } from './verbs.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 import { clue } from './friend.js';
 import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
+import { openBook } from './book.js';
 import { homeLand, onSpot } from './home.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
@@ -737,9 +738,10 @@ const owned = (id) => cfg.shop.items.find((i) => i.id === id);
 /** Everything on the island to walk up to: [place, words, run]. */
 const homeSpots = () => [
   [tmpHome.set(homeAt.x + DESK[0], 0, homeAt.z + DESK[1]), 'Sit at the writing desk', write],
+  [tmpDoor.set(homeAt.x + HOUSE[0], 0, homeAt.z + HOUSE[1] + 3), 'Open my book', () => send('me')],
   ...SPOTS.map((_, k) => [kept[k].position, cfg.home[k] ? `Look at the ${owned(cfg.home[k])?.name.toLowerCase()}` : 'Put something here', () => (cfg.home[k] ? lookAtThing(k) : fill(k))]),
 ];
-const tmpHome = new THREE.Vector3();
+const tmpHome = new THREE.Vector3(), tmpDoor = new THREE.Vector3();
 function put(k, id) {
   if (id) cfg.home[k] = id; else delete cfg.home[k];
   send('place', { spot: k, id });
@@ -760,6 +762,32 @@ function fill(k) {
   ]);
   $('popts').classList.add('pairs');
 }
+/** The hero in front of the cottage with every boss they won over, and the book beside them. */
+let guests = [];
+async function book(d) {
+  if (!atHome || panelOpen() || battle) return;
+  halt(); keys.clear();
+  paused = closable = true;
+  $('tray').hidden = true;
+  pos.set(homeAt.x, 0, homeAt.z - 1);
+  foe = talking = { mid: pos.clone(), yaw: 0, at: pos, shop: true, book: true };
+  turned = 0;
+  openBook({ ...d, name: cfg.name, zones: cfg.zones, items: cfg.shop.items }, close);
+  hero.wave = 1.6;
+  const here = talking, friends = cfg.zones.filter((z, i) => z.boss?.beaten && !(pal?.boss && pal.home === i)).map((z) => z.boss);
+  const came = await Promise.all(friends.map((b) => Actor.make(b.model, { accessory: b.wears })));
+  if (talking !== here) return;
+  came.forEach((a, k) => {
+    const side = k % 2 ? 1 : -1, out = Math.floor(k / 2);
+    a.root.scale.setScalar(SIZES[friends[k].stage ?? 0]);
+    a.root.position.set(pos.x + side * (1.5 + out * 1.35), 0, pos.z - .9 - out * .35);
+    a.root.rotation.y = -side * .2;
+    a.wave = 1.2 + k * .2;
+    scene.add(a.root);
+  });
+  guests = came;
+}
+
 function lookAtThing(k) {
   const i = owned(cfg.home[k]);
   open(i.name, i.says, [['Swap it', () => fill(k)], ['Put it away', () => put(k, null)], ['Leave it here', close, 'go']]);
@@ -910,7 +938,7 @@ function stepNose() {
   }
 }
 function next() {
-  if (!drawing || panelOpen() || mending) return;
+  if (titled || !drawing || panelOpen() || mending) return;
   const site = quest && cfg.zones.find((z) => z.id === quest.zone).site;
   if (site && site.count < quest.found.length) { mend(site); return; }
   if (news) {
@@ -987,7 +1015,8 @@ const keys = new Set(), stick = { x: 0, y: 0 };
 let hops = 0; // jumps left in the air
 let wantJump = 0, path = [], arrive = null, blocked = 0;
 const halt = () => { path = []; arrive = null; };
-let yaw = 0, pitch = .36, zoom = 1; // the player's own view
+const PITCHED = .36;
+let yaw = 0, pitch = PITCHED, zoom = 1; // the player's own view
 const MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
 addEventListener('keydown', (e) => {
   if (panelOpen()) { if (e.code === 'Escape' && shopping() && $('panel').classList.contains('on')) $('panel').classList.remove('on'); else if (e.code === 'Escape' && closable) close(); else if (!e.repeat) typing?.(e); return; }
@@ -1113,7 +1142,7 @@ function pointTheWay(t, dt) {
   const far = at ? Math.hypot(at.x - pos.x, at.z - pos.z) : 0, on = far > 3.2 && !paused && !mending && !battle && !talking;
   $('goal').style.display = on ? '' : 'none';
   dots.visible = guide.visible = on;
-  marker.visible = light.visible = !!g && g.kind !== 'letter' && !battle && !talking;
+  marker.visible = light.visible = !!g && g.kind !== 'letter' && !battle && !talking && !titled;
   if (marker.visible) {
     marker.position.set(at.x, 5.3 + (cfg.reduceMotion ? 0 : Math.abs(Math.sin(t * 3)) * .5), at.z);
     marker.rotation.y = cfg.reduceMotion ? 0 : t * 1.5;
@@ -1311,6 +1340,7 @@ function open(title, text, options, canClose = true) {
   $('sheet').scrollTop = 0;
 }
 function close() {
+  for (const g of guests.splice(0)) scene.remove(g.root);
   if (shopping()) { closeShop(); dress(lookOf(cfg.shop, null, cfg.skin)); }
   talking = null; hush(); $('panel').classList.remove('on'); paused = false; focus(); next();
 }
@@ -1702,7 +1732,7 @@ function banner(title, small, colour, ms) {
 function hud() {
   const text = !paused && action ? action.text : '';
   if (text !== shown) { shown = text; $('act').textContent = text; $('act').style.display = text ? 'block' : 'none'; }
-  if (here >= 0 && here !== visited) {
+  if (here >= 0 && here !== visited && !paused) {
     visited = here;
     const z = cfg.zones[here];
     banner(z.name, `${z.mastered} of ${z.total} skills mastered`, z.color, 2600);
@@ -1726,7 +1756,7 @@ function follow(k) {
   const mix = (mine, theirs) => mine + (theirs - mine) * blend;
   const turn = foe ? Math.atan2(Math.sin(foe.yaw - yaw), Math.cos(foe.yaw - yaw)) * blend + yaw : yaw;
   // It comes in close rather than sit inside a tree or a mountain.
-  const wish = mending && gazing > 0 ? (narrow ? 24 : 15) : (narrow ? 34 : 20) * zoom, room = Math.max(4.6, blocker(pos, yaw, 1.1) - .5) / Math.cos(pitch);
+  const wish = mending && gazing > 0 ? (narrow ? 24 : 15) : (titled ? narrow ? 19 : 12 : (narrow ? 34 : 20) * zoom), room = Math.max(4.6, blocker(pos, yaw, 1.1) - .5) / Math.cos(pitch);
   reach += (Math.min(wish, room) - reach) * k;
   const tilt = mix(pitch + Math.max(0, 7 - reach) * .12, .24); // and looks down when it is close
   const far = mix(reach, shot?.shop ? narrow ? 13 : 9 : battle ? narrow ? 21 : 13 : narrow ? 17 : 9.5), flat = Math.cos(tilt) * far;
@@ -1748,6 +1778,7 @@ function frame(now) {
   timer.update(now);
   renderer.shadowMap.needsUpdate = !(renderer.info.render.frame & 1);
   const dt = Math.min(timer.getDelta(), .05), t = timer.getElapsed();
+  opening(t, dt);
   if (!paused) step(dt); else { vel.x = vel.z = 0; if (!ground) { pos.y = Math.max(0, pos.y - 9 * dt); ground = pos.y === 0; } }
   hero.root.position.copy(pos);
   if (battle) {
@@ -1778,7 +1809,7 @@ function frame(now) {
   };
   for (const n of npcs) {
     n.a.root.visible = Math.abs(n.at.x - pos.x) < 60 && (n === battle?.npc || n.at === talking?.at || !clear(n.at));
-    n.l.visible = !battle && !talking && n.l.position.distanceTo(camera.position) > 7;
+    n.l.visible = !battle && !talking && !titled && n.l.position.distanceTo(camera.position) > 7;
   }
   for (const f of finds) f.m.visible = Math.abs(f.m.position.x - pos.x) < 60 && !clear(f.m.position);
   for (const c of [...coins, ...springs]) c.visible = !clear(c.position);
@@ -1788,6 +1819,7 @@ function frame(now) {
     if (z.sign) z.sign.visible = i !== here; // the banner has said where we are
   });
   for (const n of npcs) if (n.name) n.l.visible &&= Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
+  for (const g of guests) g.animate(dt, 0, false);
   for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const s of springs) if (s.squash > 0) { s.squash = Math.max(0, s.squash - dt * 1.6); s.scale.y = 1 - Math.sin(s.squash * 14) * s.squash * .45; }
@@ -1911,7 +1943,7 @@ function shop(d) {
       if (pick?.kind === 'voices') hero.say(HELLO);
       if (pick?.kind === 'cheers') hero.cheer = 2;
     }, paid: () => { hush(); $('panel').classList.remove('on'); closable = true; } });
-  } else if (shopping()) {
+  } else if (shopping() && !talking?.book) {
     shopNews(d);
     if (d.bought) { hero.cheer = 2; sfx('levelup'); burst(pos.x, 2.6, pos.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 60, 9); }
     dress(lookOf(d, null, cfg.skin));
@@ -1964,6 +1996,44 @@ function pose3d(now) {
   renderer.render(scene, camera);
 }
 
+// ---- the opening -----------------------------------------------------------
+
+let titled = false, waking = 0; // waking: seconds until the hero is up
+/** The hero naps where the child stopped, until Play. */
+function title() {
+  titled = true;
+  pitch = .24;
+  document.body.classList.add('titled');
+  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, cfg.zones.findIndex((z) => z.id === cfg.at)), stars: cfg.stars, place: cfg.place, letters: !!cfg.quest, trail: cfg.quest?.trail });
+  $('intro').textContent = cfg.title === 'new' ? `A storm has mixed up the islands. Wake up, ${cfg.name}!` : `Welcome back, ${cfg.name}!${g ? ` Next: ${g.text}.` : ''}`;
+  $('play').onclick = () => {
+    $('play').onclick = null;
+    document.body.classList.remove('titled');
+    titled = false;
+    hero.act = { name: 'stretch', at: 0 };
+    sfx('popup');
+    waking = cfg.reduceMotion ? .01 : 1.7;
+  };
+}
+/** The slow look around during the opening, then the swing back to the usual view. */
+function opening(t, dt) {
+  if (titled) {
+    if (!hero.act || hero.act.at > 3) hero.act = { name: 'nap', at: .6 };
+    yaw = cfg.reduceMotion ? 0 : Math.sin(t * .22) * .45;
+  } else if (waking > 0) {
+    const k = cfg.reduceMotion ? 1 : 1 - Math.exp(-dt * 3);
+    yaw -= yaw * k;
+    pitch += (PITCHED - pitch) * k;
+    if ((waking -= dt) <= 0) { begun(); next(); }
+  }
+}
+function begun() {
+  paused = false;
+  focus();
+  setTimeout(() => { $('hint').hidden = false; }, 3200); // after the island's name
+  setTimeout(() => { $('hint').style.opacity = 0; }, 15000);
+}
+
 async function start(data) {
   if (started) return;
   started = true;
@@ -1987,6 +2057,7 @@ async function start(data) {
   alive(0);
   beyond = horizon(scene, cfg.zones.length);
   beyond(3, centre(0).x);
+  if (cfg.title) title();
   const at = Math.max(0, cfg.zones.findIndex((z) => z.id === (cfg.at || first) && z.unlocked));
   pos.set(centre(at).x + 1.3, 0, centre(at).z + 5);
   resize();
@@ -1994,10 +2065,7 @@ async function start(data) {
   await renderer.compileAsync(scene, camera);
   draw();
   $('load').classList.add('off');
-  paused = false;
-  focus();
-  setTimeout(() => { $('hint').hidden = false; }, 3200); // after the island's name
-  setTimeout(() => { $('hint').style.opacity = 0; }, 15000);
+  if (titled) $('play').focus({ preventScroll: true }); else begun();
   send('playing');
   cfg.zones.forEach((_, i) => addPeople(i)); // after first paint: nice to have
   if (cfg.quest) begin(cfg.quest);
@@ -2011,6 +2079,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'pose') strike(d).catch((err) => send('failed', { why: String(err) }));
   if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
   if (d?.bb === 'question') question(d.q);
+  if (d?.bb === 'me') book(d);
   if (d?.bb === 'friend') grown(d);
   if (d?.bb === 'powers') gained(d);
   if (d?.bb === 'quest') questReply(d.quest);

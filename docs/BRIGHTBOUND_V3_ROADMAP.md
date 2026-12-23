@@ -89,7 +89,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 
 ## Release 3: A hero worth growing
 
-- [ ] **Opening scene.** The start screen is the world: the hero wakes on the first island. One button, "Play". Returning players start where they stopped.
+- [x] **Opening scene.** The start screen is the world: the hero wakes on the first island. One button, "Play". Returning players start where they stopped. *The hero naps under the logo until Play is pressed, once each time the game is opened.* *Files:* `tool/world3d/main.js`, `web/world3d/index.html`.
 - [x] **Hero maker in 3D.** Turn the hero with a finger, try things on live, pick a face, a voice sound and a cheer. Age is asked here. *Seven faces, four voices and four cheers, free for everyone, and in the shop to change later.* *Files:* `lib/features/world3d/hero_stage.dart`, `lib/ui/screens/avatar_creator_screen.dart`, `tool/world3d/face.js`.
 - [x] **More heroes.** Eight more Australian animals (kangaroo, echidna, wombat, kookaburra, cockatoo, Tasmanian devil, frill-necked lizard, emu), all on one shared skeleton so every animation and outfit fits. *Files:* `tool/blender/heroes.py`, `lib/core/models/companion_catalog.dart`.
 - [x] **Companions.** Befriended bosses and new creatures can follow the hero. Each grows by practising a subject and helps by giving a hint. *All eight bosses, once won over. They grow with any right first answer given together, not one subject. New creatures are not made.* *Files:* `lib/features/world3d/world_friends.dart`, `tool/world3d/friend.js`.
@@ -97,7 +97,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Characters that talk.** Mouths, brows and hands move with the words, ears twitch, and everyone has things to do while waiting. *Files:* `tool/world3d/face.js`, `speech.js`.
 - [x] **Story.** The Muddle has mixed up the islands. Each island has a short chapter in three parts, and choices the child makes appear later. *Seven chapters and an ending. Told in the 3D world only.* *Files:* `tool/world3d/story.js`, `keepsakes.js`, `lib/features/world3d/world_finds.dart`.
 - [x] **Shop and home island.** Furniture, plants, paths and trophies for the child's own island. Aim for 80 items, every one earned with play. Nothing sold for real money. *80 items, paid for by counting money or working out change. The island has ten spots for 18 things, and a writing desk.* *Files:* `tool/world3d/home.js`, `lib/features/world3d/world_home.dart`, `lib/core/models/shop_item.dart`.
-- [ ] **Profile.** The hero standing with their trophies, companions and a plain record of skills learned.
+- [x] **Profile.** The hero standing with their trophies, companions and a plain record of skills learned. *The book at the cottage door on the child's own island.* *Files:* `tool/world3d/book.js`, `book.test.mjs`.
 
 **Done when** two players at the same level can look and play differently.
 

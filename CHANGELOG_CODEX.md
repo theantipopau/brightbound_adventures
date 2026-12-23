@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Wake up, and open your book
+
+**The world is the start screen.** The game now opens on the island where the child stopped, with their hero asleep under the logo. One button says Play. The hero wakes, stretches, and the view swings round to begin. New players hear that a storm has mixed up the islands; returning players see what comes next.
+
+**My book.** The cottage door on the child's island opens a book with three pages. Skills lists only what the child has tried, as "I can do this", "Getting there" or "Just started". Friends shows the bosses they have won over. Trophies shows what they earned, what they made for the islands, and how far they are from the rest. While it is open, the hero stands in front of the cottage with every boss who became a friend.
+
+This finishes Release 3 of the roadmap.
+
 ## 2026-12-23 - An island of your own, and a new question pack
 
 **My island.** The house button flies the hero to an island that belongs to the child, with a cottage, a stone path and ten empty spots. Walk to a spot to put something there, swap it or put it away. The shop has 18 new things for it, which makes 80 in all: 12 are bought with pretend money, a bench is free, and five trophies are earned by befriending bosses, filling crystals, mastering skills or reaching level 9. Everything stays where it was put.

@@ -75,6 +75,7 @@ export const shopping = () => $('closet').classList.contains('on');
 /** [hooks]: send, sfx, look(look), move(id), pose, done. */
 export function openShop(d, hooks) {
   data = d; use = hooks; pick = null;
+  $('ctitle').textContent = 'Shop';
   $('closet').classList.add('on');
   document.body.classList.add('shopping');
   draw();
@@ -83,7 +84,7 @@ export function openShop(d, hooks) {
 }
 export function closeShop() {
   if (!shopping()) return;
-  $('closet').classList.remove('on');
+  $('closet').classList.remove('on', 'book');
   document.body.classList.remove('shopping');
   pick = null;
 }
