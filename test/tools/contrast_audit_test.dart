@@ -443,22 +443,19 @@ void main() {
       );
     });
 
-    // Large display headlines use WCAG's 3:1 large-text bar instead of
-    // 4.5:1 (all pinned text here is ≥20px bold).
-    test('welcome gradient ends on the light step tint', () {
-      final stepTint = Color.lerp(lightBase, const Color(0xFFFF4081), 0.15)!;
-      checkPair(
-        label: 'gradient start (primaryDark) on step tint',
-        foreground: const Color(0xFFC51162),
-        background: stepTint,
-        minRatio: 3.0,
-      );
-      checkPair(
-        label: 'gradient end (secondary) on step tint',
-        foreground: const Color(0xFF7C4DFF),
-        background: stepTint,
-        minRatio: 3.0,
-      );
+    test('ink on every fill of the 3D world look', () {
+      for (final fill in [
+        GameLook.sun,
+        GameLook.ice,
+        const Color(0xFFFFFFFF)
+      ]) {
+        checkPair(
+          label: 'GameLook ink on $fill',
+          foreground: GameLook.ink,
+          background: fill,
+          minRatio: 4.5,
+        );
+      }
     });
   });
 

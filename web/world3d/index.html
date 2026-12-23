@@ -179,8 +179,12 @@ body:has(#banner.on) #hint { visibility: hidden; }
 .tiles { display: inline-flex; gap: 4px; }
 .tiles b { width: 28px; height: 30px; display: grid; place-items: center; border: 3px dashed #2b1c5088; border-radius: 8px; font-weight: 600; }
 .tiles b.on { background: #ffd23f; border: 3px solid #2b1c50; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.chip { padding: 6px 14px; border-radius: 14px; background: #efe9ff; }
+.prizes { display: flex; gap: 10px; margin: 14px 0 4px; }
+.prize { flex: 1; display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 18px; background: #efe9ff; font-size: 18px; line-height: 1.2; text-align: center; animation: pop .45s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.prize:nth-child(2) { animation-delay: .15s; } .prize:nth-child(3) { animation-delay: .3s; }
+.prize i { width: 44px; height: 44px; display: grid; place-items: center; border: 3px solid #2b1c50; border-radius: 50%; background: #ffd23f; font: 700 20px/1 Fredoka, sans-serif; }
+.prize.gain { background: #fff3c4; } .prize.gain i { font-size: 26px; } .prize.money { background: #dff5d3; } .prize.money i { background: #a5e8a0; } .prize.level i { background: #cdb8ff; }
+.won { display: block; margin-top: 8px; font-size: 17px; line-height: 1.3; }
 #sheet p { margin: 0 0 14px; font-size: 20px; line-height: 1.35; white-space: pre-line; }
 .asks, .tells { display: block; }
 .asks { font-weight: 600; font-size: 22px; } .asks b { font-weight: 700; color: #5a1fb8; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
@@ -342,7 +346,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
 @media (max-width: 360px) { .base { gap: 3px; } .column .nudge button { min-width: 46px; } .column .count { font-size: 12.5px; } .stack { min-height: 78px; } .stack i { width: 11px; height: 11px; } .stack.b10 i { height: 34px; width: 9px; } .stack.b100 i, .stack.b1000 i { width: 16px; height: 16px; } .array { padding: 6px 2px; } .array div { gap: 4px; } .array i { width: 12px; height: 12px; } #sheet:has(.base, .array, .scales) p { margin-bottom: 6px; font-size: 18px; } .scales svg { width: 200px; } .does:has(.base, .array, .scales) { gap: 7px; } .working #popts .bank button { min-height: 48px; padding: 4px 10px; font-size: 19px; } .working .bank { gap: 7px; } .water { height: 80px; } .pathway { grid-template-columns: 18px repeat(3, 62px) 18px; gap: 4px; } #sheet:has(.pic, .compass, .drawn) p { font-size: 18px; margin-bottom: 6px; } #sheet:has(.pic) .does > p { display: none; } #sheet:has(.pic, .compass, .drawn) h2 { font-size: 17px; } .opts:has(.drawn), #sheet:has(.pic) .opts { gap: 8px; } #sheet:has(.pic) .opts button { min-height: 48px; } .compass + .time { font-size: 24px; line-height: 1; } .graph .row { grid-template-columns: 5.3em 1fr; font-size: 16px; } .signs { letter-spacing: 0; } #sheet:has(.squares) p { margin-bottom: 6px; font-size: 18px; } }
 @media (min-width: 561px) { #hint { max-width: calc(50vw - 170px); } }
 @media (max-width: 560px) { #act { bottom: 96px; } .touch #act { bottom: 216px; } }
-@media (prefers-reduced-motion: reduce) { .arrow, .tile svg, .scales .beam { transition: none; } .stack i, .array div { animation: none; } .water span { animation: none !important; } #walk, #sheet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .prize { animation: none; } .arrow, .tile svg, .scales .beam { transition: none; } .stack i, .array div { animation: none; } .water span { animation: none !important; } #walk, #sheet { animation: none; } }
 @media (max-width: 560px) { #phead h2 { font-size: 20px; } #phead button { padding: 6px 10px; } #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .dot { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
 </style>
 </head>

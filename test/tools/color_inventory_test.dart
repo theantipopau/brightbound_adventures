@@ -24,8 +24,10 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/ui/screens/world_map_screen.dart': 217,
   'lib/ui/screens/world_map/world_map_living_board.dart': 11,
   'lib/ui/themes/app_theme.dart': 158,
+  // The 3D world's own ink, sun and ice, for the screens around it.
+  'lib/ui/themes/game_look.dart': 4,
   'lib/ui/screens/parent_dashboard_screen.dart': 118,
-  'lib/ui/screens/avatar_creator_screen.dart': 118,
+  'lib/ui/screens/avatar_creator_screen.dart': 56,
   'lib/ui/screens/mini_games_screen.dart': 72,
   'lib/features/logic/widgets/logic_game.dart': 67,
   'lib/ui/themes/zone_palettes.dart': 64,

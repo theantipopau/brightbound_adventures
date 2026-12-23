@@ -15,14 +15,22 @@ import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 
-class AvatarCreatorScreen extends StatefulWidget {
+class AvatarCreatorScreen extends StatelessWidget {
   const AvatarCreatorScreen({super.key});
 
   @override
-  State<AvatarCreatorScreen> createState() => _AvatarCreatorScreenState();
+  Widget build(BuildContext context) =>
+      Theme(data: GameLook.theme, child: const _AvatarCreator());
 }
 
-class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
+class _AvatarCreator extends StatefulWidget {
+  const _AvatarCreator();
+
+  @override
+  State<_AvatarCreator> createState() => _AvatarCreatorState();
+}
+
+class _AvatarCreatorState extends State<_AvatarCreator>
     with TickerProviderStateMixin {
   late TextEditingController _nameController;
   final FocusNode _nameFocusNode = FocusNode(debugLabel: 'avatar_name');
@@ -41,6 +49,9 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   int _currentStep = 0;
   (String, int)? _act;
   bool _starting = false;
+
+  /// Continue was pressed, so say what is still missing.
+  bool _asked = false;
   String? _hoveredColor;
 
   final List<Map<String, dynamic>> _characters = [
@@ -363,27 +374,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
 
   Future<void> _createAvatar() async {
     if (_starting) return;
-    if (!_hasValidName) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.warning, color: Colors.white),
-              SizedBox(width: 8),
-              Text('Please enter at least 2 letters.'),
-            ],
-          ),
-          // Navy, not the bright tertiary cyan: the default SnackBar text
-          // is near-white, which measured ~1.6:1 on cyan.
-          backgroundColor: AppColors.textPrimary,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
-      return;
-    }
-
     _starting = true;
     try {
       final levels = context.read<AdaptiveDifficultyService>();
@@ -438,18 +428,9 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
 
   void _nextStep() {
     if (_currentStep == 0 && (!_hasValidName || _age == null)) {
-      ScaffoldMessenger.of(context).clearSnackBars();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          // Above the Continue button, which the child needs next.
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 72),
-          content: Text(_hasValidName
-              ? 'Please pick your age first.'
-              : 'Please enter at least 2 letters first.'),
-          backgroundColor: AppColors.textPrimary,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      // Said beside what is missing, not over the button.
+      setState(() => _asked = true);
+      if (!_hasValidName) _nameFocusNode.requestFocus();
       return;
     }
 
@@ -567,13 +548,10 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                               if (isWide) Expanded(child: _buildStage()),
                               Expanded(
                                 flex: 2,
-                                child: Card(
-                                  margin: EdgeInsets.all(isWide ? 16 : 8),
-                                  elevation: 6,
+                                child: Container(
+                                  margin: const EdgeInsets.fromLTRB(8, 8, 8, 6),
                                   clipBehavior: Clip.antiAlias,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(28),
-                                  ),
+                                  decoration: GameLook.panel,
                                   child: PageView(
                                     controller: _pageController,
                                     physics:
@@ -590,8 +568,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                             ],
                           ),
                         ),
-                        _buildNavigationButtons(context,
-                            isCompact: isSmallScreen),
+                        _buildNavigationButtons(isCompact: isSmallScreen),
                       ],
                     ),
                   ),
@@ -603,33 +580,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       ),
     );
   }
-
-  Color _getStepColor(int step) {
-    switch (step) {
-      case 0:
-        return AppColors.primary;
-      case 1:
-        return AppColors.secondary;
-      case 2:
-        return AppColors.tertiary;
-      case 3:
-        return AppColors.success;
-      default:
-        return AppColors.primary;
-    }
-  }
-
-  /// Ink for glyphs drawn ON a step colour (see [InkTokens.on]):
-  /// white below luminance 0.179, black above it — the old pinned white
-  /// failed on cyan (≈1.6:1) and green (≈2.0:1) steps.
-  Color _stepInk(Color bg) => InkTokens.on(bg);
-
-  /// Ink for a step colour drawn ON the white header/nav surfaces:
-  /// keeps the dark steps (purple) themed, falls back to the semantic
-  /// secondary ink when the step colour is too bright to read (pink,
-  /// cyan, green measured 1.6–3.3:1 on white).
-  Color _stepLabelInk(Color fg) =>
-      fg.computeLuminance() <= 0.183 ? fg : AppColors.textSecondary;
 
   Widget _buildAppBar({bool isSmallScreen = false}) {
     final titles = [
@@ -719,32 +669,20 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                   height: 36,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color:
-                        isActive ? _getStepColor(index) : Colors.grey.shade300,
-                    boxShadow: isActive
-                        ? [
-                            BoxShadow(
-                              color:
-                                  _getStepColor(index).withValues(alpha: 0.4),
-                              blurRadius: 8,
-                              spreadRadius: 2,
-                            ),
-                          ]
-                        : null,
+                    color: isActive ? GameLook.sun : GameLook.ice,
+                    border: Border.all(color: GameLook.ink, width: 3),
                   ),
                   child: Center(
                     child: isCompleted
-                        ? Icon(
+                        ? const Icon(
                             Icons.check,
-                            color: _stepInk(_getStepColor(index)),
+                            color: GameLook.ink,
                             size: 20,
                           )
                         : Text(
                             '${index + 1}',
-                            style: TextStyle(
-                              color: isActive
-                                  ? _stepInk(_getStepColor(index))
-                                  : AppColors.textPrimary,
+                            style: const TextStyle(
+                              color: GameLook.ink,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -758,9 +696,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(2),
-                        color: index < _currentStep
-                            ? _getStepColor(index)
-                            : Colors.grey.shade300,
+                        color:
+                            index < _currentStep ? GameLook.ink : GameLook.ice,
                       ),
                     ),
                   ),
@@ -777,9 +714,11 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     final hero = _characters[_selectedCharacterIndex];
     final name = _hasValidName ? _trimmedName : hero['name'] as String;
     return Padding(
-      padding: EdgeInsets.fromLTRB(margin, margin, margin, 0),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
+      padding: EdgeInsets.fromLTRB(margin, margin, margin, margin > 0 ? 6 : 0),
+      child: Container(
+        // The sliver kept on step one has no room for an edge.
+        decoration: margin > 0 ? GameLook.panel : null,
+        clipBehavior: margin > 0 ? Clip.antiAlias : Clip.none,
         child: LayoutBuilder(
           builder: (context, box) => Stack(
             fit: StackFit.expand,
@@ -807,6 +746,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: GameLook.ink, width: 3),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -832,7 +772,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                     icon: const Icon(Icons.casino_rounded),
                     style: IconButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: AppColors.textPrimary,
+                      foregroundColor: GameLook.ink,
+                      side: const BorderSide(color: GameLook.ink, width: 3),
                       minimumSize: const Size(48, 48),
                     ),
                   ),
@@ -855,149 +796,166 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
         final hasValidName = nameLength >= 2;
         final semantic = context.semanticColors;
 
+        final pad = isTinyScreen ? 12.0 : (isCompact ? 16.0 : 24.0);
         return SingleChildScrollView(
-          padding: EdgeInsets.all(isTinyScreen ? 12 : (isCompact ? 16 : 24)),
-          child: Column(
-            children: [
-              SizedBox(height: isTinyScreen ? 4 : (isCompact ? 10 : 20)),
-              SizedBox(height: isTinyScreen ? 8 : (isCompact ? 12 : 24)),
-
-              ShaderMask(
-                // Deepened ramp (primaryDark start): raw primary-pink read
-                // ≈2.7:1 on the light step tint, just under the 3:1 large-
-                // text bar — the ramp keeps its pink→purple character while
-                // both ends now clear it (pinned in contrast_audit_test).
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [AppColors.primaryDark, AppColors.secondary],
-                ).createShader(bounds),
-                child: Text(
-                  'Welcome, Adventurer!',
+          padding: EdgeInsets.all(pad),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+                minHeight: math.max(0, constraints.maxHeight - pad * 2)),
+            child: Column(
+              mainAxisAlignment: isTinyScreen
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.center,
+              children: [
+                SizedBox(height: isTinyScreen ? 4 : 12),
+                Text(
+                  'Who is going on this adventure?',
                   style: TextStyle(
                     fontSize: isTinyScreen ? 20 : (isCompact ? 24 : 32),
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: GameLook.ink,
                   ),
                   textAlign: TextAlign.center,
                 ),
-              ),
-              if (!isTinyScreen) ...[
-                SizedBox(height: isCompact ? 8 : 12),
-                Text(
-                  'Your learning journey begins here.\nFirst, tell us about you!',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textSecondary,
-                        height: 1.4,
-                        fontSize: isCompact ? 14 : 16,
-                      ),
+                if (!isTinyScreen) ...[
+                  SizedBox(height: isCompact ? 8 : 12),
+                  Text(
+                    'A nickname is fine. Your age picks the right questions.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                          fontSize: isCompact ? 14 : 16,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+                SizedBox(height: isTinyScreen ? 12 : (isCompact ? 20 : 40)),
+
+                // Name input
+                TextField(
+                  controller: _nameController,
                   textAlign: TextAlign.center,
+                  maxLength: 16,
+                  buildCounter: (
+                    context, {
+                    required int currentLength,
+                    required bool isFocused,
+                    required int? maxLength,
+                  }) {
+                    return const SizedBox.shrink();
+                  },
+                  style: TextStyle(
+                    fontSize: isTinyScreen ? 18 : (isCompact ? 20 : 24),
+                    fontWeight: FontWeight.bold,
+                    color: semantic.textPrimary,
+                  ),
+                  focusNode: _nameFocusNode,
+                  autofocus: _currentStep == 0,
+                  textCapitalization: TextCapitalization.words,
+                  keyboardType: TextInputType.name,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'Adventurer name',
+                    labelStyle: TextStyle(
+                      color: semantic.textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    floatingLabelStyle: TextStyle(
+                      color: semantic.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    hintText: 'Type your name...',
+                    hintStyle: TextStyle(
+                      color: semantic.textHint,
+                      fontWeight: FontWeight.normal,
+                    ),
+                    // No local filled/fillColor: this previously hard-coded
+                    // Colors.white regardless of theme, so in dark mode the
+                    // field showed a bright white box with near-white text
+                    // on top of it (Theme.of(context).inputDecorationTheme
+                    // already has a correct fillColor for both light and
+                    // dark — inherit it instead of overriding it).
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.only(left: 16),
+                      child: Text('✨',
+                          style: TextStyle(
+                              fontSize:
+                                  isTinyScreen ? 18 : (isCompact ? 20 : 24))),
+                    ),
+                    suffixIcon: _trimmedName.isEmpty
+                        ? const Icon(Icons.auto_awesome_rounded)
+                        : IconButton(
+                            tooltip: 'Clear name',
+                            onPressed: () {
+                              _nameController.clear();
+                              setState(() {});
+                              _nameFocusNode.requestFocus();
+                            },
+                            icon: const Icon(Icons.clear_rounded),
+                          ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide:
+                          const BorderSide(color: GameLook.ink, width: 3),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide:
+                          const BorderSide(color: GameLook.ink, width: 4),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.error, width: 4),
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.error, width: 4),
+                    ),
+                    helperText: hasValidName ? '✅ Ready!' : '2 to 16 letters',
+                    errorMaxLines: 2,
+                    errorText: _asked && !hasValidName
+                        ? 'Use 2 letters or more.'
+                        : null,
+                    helperStyle: TextStyle(
+                      color: semantic.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    contentPadding: EdgeInsets.symmetric(
+                        vertical: isCompact ? 16 : 20, horizontal: 24),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _nextStep(),
+                  onTapOutside: (_) => _nameFocusNode.unfocus(),
+                ),
+                SizedBox(height: isCompact ? 16 : 24),
+                Semantics(
+                  liveRegion: _asked && _age == null,
+                  child: Text(
+                    _asked && _age == null
+                        ? 'How old are you? Tap a number.'
+                        : 'How old are you?',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: _asked && _age == null
+                              ? Theme.of(context).colorScheme.error
+                              : null,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AgePicker(
+                  age: _age,
+                  onChanged: (age) => setState(() => _age = age),
                 ),
               ],
-              SizedBox(height: isTinyScreen ? 12 : (isCompact ? 20 : 40)),
-
-              // Name input
-              TextField(
-                controller: _nameController,
-                textAlign: TextAlign.center,
-                maxLength: 16,
-                buildCounter: (
-                  context, {
-                  required int currentLength,
-                  required bool isFocused,
-                  required int? maxLength,
-                }) {
-                  return const SizedBox.shrink();
-                },
-                style: TextStyle(
-                  fontSize: isTinyScreen ? 18 : (isCompact ? 20 : 24),
-                  fontWeight: FontWeight.bold,
-                  color: semantic.textPrimary,
-                ),
-                focusNode: _nameFocusNode,
-                autofocus: _currentStep == 0,
-                textCapitalization: TextCapitalization.words,
-                keyboardType: TextInputType.name,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: 'Adventurer name',
-                  labelStyle: TextStyle(
-                    color: semantic.textSecondary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  floatingLabelStyle: TextStyle(
-                    color: semantic.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  hintText: 'Type your name...',
-                  hintStyle: TextStyle(
-                    color: semantic.textHint,
-                    fontWeight: FontWeight.normal,
-                  ),
-                  // No local filled/fillColor: this previously hard-coded
-                  // Colors.white regardless of theme, so in dark mode the
-                  // field showed a bright white box with near-white text
-                  // on top of it (Theme.of(context).inputDecorationTheme
-                  // already has a correct fillColor for both light and
-                  // dark — inherit it instead of overriding it).
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.only(left: 16),
-                    child: Text('✨',
-                        style: TextStyle(
-                            fontSize:
-                                isTinyScreen ? 18 : (isCompact ? 20 : 24))),
-                  ),
-                  suffixIcon: _trimmedName.isEmpty
-                      ? const Icon(Icons.auto_awesome_rounded)
-                      : IconButton(
-                          tooltip: 'Clear name',
-                          onPressed: () {
-                            _nameController.clear();
-                            setState(() {});
-                            _nameFocusNode.requestFocus();
-                          },
-                          icon: const Icon(Icons.clear_rounded),
-                        ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide: BorderSide(
-                        color: AppColors.primary.withValues(alpha: 0.3),
-                        width: 2),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    borderSide:
-                        const BorderSide(color: AppColors.primary, width: 3),
-                  ),
-                  helperText: hasValidName ? '✅ Ready!' : '2 to 16 letters',
-                  helperStyle: TextStyle(
-                    color: semantic.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                      vertical: isCompact ? 16 : 20, horizontal: 24),
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _nextStep(),
-                onTapOutside: (_) => _nameFocusNode.unfocus(),
-              ),
-              SizedBox(height: isCompact ? 16 : 24),
-              Text(
-                'How old are you?',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AgePicker(
-                age: _age,
-                onChanged: (age) => setState(() => _age = age),
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -1017,7 +975,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       itemBuilder: (context, index) {
         final hero = _characters[index];
         final selected = _selectedCharacter == hero['id'];
-        final color = hero['color'] as Color;
         return Semantics(
           button: true,
           selected: selected,
@@ -1025,12 +982,11 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
           onTap: () => _selectCharacterAt(index),
           label: '${hero['name']}, ${hero['trait']}. ${hero['description']}',
           child: Material(
-            color:
-                selected ? Color.lerp(Colors.white, color, 0.16) : Colors.white,
+            color: selected ? GameLook.sun : GameLook.ice,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(
-                color: selected ? color : Colors.grey.shade300,
+                color: GameLook.ink,
                 width: selected ? 4 : 2,
               ),
             ),
@@ -1068,11 +1024,10 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                     Positioned(
                       top: 6,
                       right: 6,
-                      child: CircleAvatar(
+                      child: const CircleAvatar(
                         radius: 13,
-                        backgroundColor: color,
-                        child: Icon(Icons.check,
-                            color: InkTokens.on(color), size: 18),
+                        backgroundColor: GameLook.ink,
+                        child: Icon(Icons.check, color: Colors.white, size: 18),
                       ),
                     ),
                 ],
@@ -1179,10 +1134,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                                 ),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.tertiary
-                                      : Colors.white,
-                                  width: isSelected ? 4 : 3,
+                                  color: GameLook.ink,
+                                  width: isSelected ? 5 : 2,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
@@ -1211,10 +1164,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
 
                   SizedBox(height: isTiny ? 10 : 16),
                   _buildOutfitSelector(isCompact: isCompact),
-                  if (!isTiny) ...[
-                    const SizedBox(height: 10),
-                    _buildUnlockPreview(isCompact: isCompact),
-                  ],
                 ],
               ),
             ),
@@ -1260,25 +1209,12 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                     vertical: isCompact ? 8 : 10,
                   ),
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? outfitColor.withValues(alpha: 0.16)
-                        : Colors.white.withValues(alpha: 0.82),
+                    color: isSelected ? GameLook.sun : GameLook.ice,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color: isSelected
-                          ? outfitColor
-                          : AppColors.divider.withValues(alpha: 0.8),
-                      width: isSelected ? 2.5 : 1.2,
+                      color: GameLook.ink,
+                      width: isSelected ? 3 : 2,
                     ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: outfitColor.withValues(alpha: 0.25),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1328,108 +1264,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             },
           ),
         ]).toList(),
-      ),
-    );
-  }
-
-  Widget _buildUnlockPreview({required bool isCompact}) {
-    final soon = ShopDatabase.earned(Challenge.level, 1, 999)
-      ..sort((a, b) => a.need!.$2.compareTo(b.need!.$2));
-
-    return SizedBox(
-      height: isCompact ? 58 : 68,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
-        children: [
-          _buildUnlockChip(
-            icon: Icons.lock_open_rounded,
-            title: 'Starter styles unlocked',
-            subtitle: '3 outfits ready now',
-            color: AppColors.success,
-            isCompact: isCompact,
-          ),
-          for (final item in soon.take(5))
-            _buildUnlockChip(
-              icon: ShopHelper.getCategoryIcon(item.category),
-              title: item.name,
-              subtitle: 'Level ${item.need!.$2}',
-              color: ShopHelper.getCategoryColor(item.category),
-              isCompact: isCompact,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildUnlockChip({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required bool isCompact,
-  }) {
-    return Container(
-      width: isCompact ? 150 : 176,
-      margin: const EdgeInsets.only(right: 10),
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 10 : 12,
-        vertical: isCompact ? 8 : 10,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.24)),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: isCompact ? 32 : 38,
-            height: isCompact ? 32 : 38,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: isCompact ? 18 : 20),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: isCompact ? 11 : 12,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: isCompact ? 10 : 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1491,99 +1325,41 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     );
   }
 
-  Widget _buildNavigationButtons(BuildContext context,
-      {bool isCompact = false}) {
-    return Container(
-      padding: EdgeInsets.all(isCompact ? 12 : 20),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = isCompact || constraints.maxWidth < 400;
-
-          return Row(
-            children: [
-              if (_currentStep > 0)
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () {
-                      _previousStep();
-                      HapticFeedback.lightImpact();
-                    },
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      padding:
-                          EdgeInsets.symmetric(vertical: compact ? 10 : 16),
-                      side: BorderSide(
-                          color: _getStepColor(_currentStep), width: 2),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.arrow_back,
-                            color: _stepLabelInk(_getStepColor(_currentStep)),
-                            size: compact ? 18 : 24),
-                        SizedBox(width: compact ? 4 : 8),
-                        Flexible(
-                            child: Text(
-                          'Back',
-                          style: TextStyle(
-                            fontSize: compact ? 13 : 16,
-                            fontWeight: FontWeight.bold,
-                            color: _stepLabelInk(_getStepColor(_currentStep)),
-                          ),
-                        )),
-                      ],
-                    ),
-                  ),
-                ),
-              if (_currentStep > 0) SizedBox(width: isCompact ? 8 : 16),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
-                    if (_currentStep < 3) {
-                      _nextStep();
-                    } else {
-                      _createAvatar();
-                    }
-                    HapticFeedback.mediumImpact();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _getStepColor(_currentStep),
-                    foregroundColor: _stepInk(_getStepColor(_currentStep)),
-                    padding:
-                        EdgeInsets.symmetric(vertical: isCompact ? 12 : 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    elevation: 4,
-                    shadowColor:
-                        _getStepColor(_currentStep).withValues(alpha: 0.4),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                          child: Text(
-                        _currentStep < 3 ? 'Continue' : '🚀 Start Adventure!',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: isCompact ? 14 : 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      )),
-                      if (_currentStep < 3) ...[
-                        SizedBox(width: isCompact ? 4 : 8),
-                        Icon(Icons.arrow_forward, size: isCompact ? 20 : 24),
-                      ],
-                    ],
-                  ),
-                ),
+  Widget _buildNavigationButtons({bool isCompact = false}) {
+    final last = _currentStep == 3;
+    return Padding(
+      padding: isCompact
+          ? const EdgeInsets.fromLTRB(12, 8, 12, 14)
+          : const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: Row(
+        children: [
+          if (_currentStep > 0) ...[
+            Expanded(
+              child: GameLook.button(
+                main: false,
+                onPressed: () {
+                  _previousStep();
+                  HapticFeedback.lightImpact();
+                },
+                child: const Text('Back'),
               ),
-            ],
-          );
-        },
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            flex: 2,
+            child: GameLook.button(
+              onPressed: () {
+                last ? _createAvatar() : _nextStep();
+                HapticFeedback.mediumImpact();
+              },
+              child: Text(
+                last ? 'Start the adventure' : 'Continue',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

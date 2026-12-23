@@ -2088,15 +2088,21 @@ function reward(d) {
   sfx(d.level ? 'levelup' : 'perfect');
   // A new shard is a new part of the story, and the trail leads to part one. Both come before the next quest.
   open(d.title, d.says, [shine || d.trail ? ['What happens next?', () => { tell = i; close(); }, 'go'] : ['Another quest', (b) => { b.disabled = true; send('quest', { zone: d.zone }); }, 'go'], ['Keep exploring', close]]);
-  const chip = (t) => Object.assign(document.createElement('span'), { className: 'chip', textContent: t });
-  const chips = document.createElement('span');
-  chips.className = 'chips';
-  chips.append(...[
-    shine && '+1 star', d.right && `${d.right} of ${d.total} right first try`, d.xp && `+${d.xp} XP`,
-    d.coins && `+${money(d.coins)} to spend`, d.planted && 'A new plant is growing here',
-    d.level && `Level ${d.level}!`, ...d.unlocks.map((u) => `New: ${u}`),
-  ].filter(Boolean).map(chip));
-  $('phint').replaceChildren(tiles(word, [...word].map((_, k) => k)), chips);
+  const span = (name, ...inside) => { const s = document.createElement('span'); s.className = name; s.append(...inside); return s; };
+  // What was won stands out. Everything else is one short line each.
+  const prizes = span('prizes', ...[
+    shine && ['gain', '★', '+1 star'], d.coins && ['money', '$', `+${money(d.coins)}`],
+    d.level ? ['level', d.level, `Level ${d.level}!`] : d.xp && ['level', 'XP', `+${d.xp}`],
+  ].filter(Boolean).map(([kind, sign, text]) => {
+    const icon = document.createElement('i');
+    icon.textContent = sign;
+    icon.setAttribute('aria-hidden', true);
+    return span(`prize ${kind}`, icon, text);
+  }));
+  $('phint').replaceChildren(tiles(word, [...word].map((_, k) => k)), prizes, ...[
+    d.right && `${d.right} of ${d.total} right first try.${d.planted ? ' A new plant is growing here.' : ''}`,
+    d.unlocks.length && `New for you: ${d.unlocks.join(', ')}.`,
+  ].filter(Boolean).map((t) => span('won', t)));
 }
 function enter(i) { sfx('whoosh'); wipe(() => send('enter', { zone: cfg.zones[i].id })); }
 
