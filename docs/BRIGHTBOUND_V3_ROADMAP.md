@@ -47,7 +47,7 @@ Today a child walks through a lovely 3D world, then steps into flat menus and qu
 | Zone screen | A training place: every skill open, next step first | Star labels only; no sign yet of which skills a review is due for |
 | Quiz screen | Teaches after an answer | Shows the question number twice and four labels before the question. The hint button covers the corner of an answer on a phone |
 | Mini games | Six playable | They do not use the bank or the child's level |
-| Rewards | One safe transaction, shop works | Shop has 62 items, bought with pretend money or earned. No home island yet |
+| Rewards | One safe transaction, shop works | Shop has 80 items, bought with pretend money or earned, and a home island to fill |
 | Parents | Skill, year and session information | No advice about what to do next |
 | Sound | Menu music and synthesised effects | No recorded voices, few real effects |
 
@@ -96,7 +96,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Levels that mean something.** Each level gives a choice: more hearts, a new move, or a tool for finding secrets. No level is needed for school content. *Five powers with two ranks each, so the choices run out at level 11.* *Files:* `lib/features/world3d/world_powers.dart`, `tool/world3d/main.js`.
 - [x] **Characters that talk.** Mouths, brows and hands move with the words, ears twitch, and everyone has things to do while waiting. *Files:* `tool/world3d/face.js`, `speech.js`.
 - [x] **Story.** The Muddle has mixed up the islands. Each island has a short chapter in three parts, and choices the child makes appear later. *Seven chapters and an ending. Told in the 3D world only.* *Files:* `tool/world3d/story.js`, `keepsakes.js`, `lib/features/world3d/world_finds.dart`.
-- [ ] **Shop and home island.** Furniture, plants, paths and trophies for the child's own island. Aim for 80 items, every one earned with play. Nothing sold for real money. *62 items are in, paid for by counting money or working out change. The home island is not.*
+- [x] **Shop and home island.** Furniture, plants, paths and trophies for the child's own island. Aim for 80 items, every one earned with play. Nothing sold for real money. *80 items, paid for by counting money or working out change. The island has ten spots for 18 things, and a writing desk.* *Files:* `tool/world3d/home.js`, `lib/features/world3d/world_home.dart`, `lib/core/models/shop_item.dart`.
 - [ ] **Profile.** The hero standing with their trophies, companions and a plain record of skills learned.
 
 **Done when** two players at the same level can look and play differently.

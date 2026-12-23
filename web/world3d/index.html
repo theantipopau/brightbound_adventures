@@ -14,6 +14,7 @@ button:focus-visible { outline: 4px solid #2b1c50; outline-offset: 3px; }
 .card { background: #fff; border: 4px solid #2b1c50; border-radius: 22px; box-shadow: 0 6px 0 #2b1c50; }
 #top { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 10px; align-items: flex-start; pointer-events: none; }
 #top > * { pointer-events: auto; }
+#home { position: absolute; right: 0; top: 62px; width: 56px; height: 52px; padding: 0; font-size: 26px; line-height: 1; }
 .pill { min-height: 48px; padding: 6px 16px; display: flex; align-items: center; gap: 8px; }
 .spacer { flex: 1; pointer-events: none; }
 button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 0 #2b1c50; }
@@ -79,7 +80,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #sheet p:empty { display: none; }
 #sheet #pread { font: 500 18px/1.5 Nunito, "Segoe UI", sans-serif; }
 #sheet #phint { font-size: 18px; }
-#guide { position: fixed; top: 78px; left: 12px; right: 12px; display: grid; justify-items: start; gap: 12px; pointer-events: none; }
+#guide { position: fixed; top: 78px; left: 12px; right: 78px; display: grid; justify-items: start; gap: 12px; pointer-events: none; }
 #goal { display: flex; align-items: center; gap: 12px; min-height: 52px; max-width: 100%; padding: 4px 6px 4px 16px; font-size: 18px; line-height: 1.15; text-align: left; background: #fff; pointer-events: auto; }
 #goal b { flex: none; padding: 8px 16px; font-weight: 600; background: #ffd23f; border-radius: 14px; }
 #quest { max-width: 100%; padding: 8px 14px; display: none; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 17px; pointer-events: none; }
@@ -103,6 +104,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .opts { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .opts button { min-height: 56px; padding: 10px 16px; font-size: 20px; background: #eaf4ff; }
 .opts button.go { background: #ffd23f; }
+.pairs { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .opts button small { display: block; font-size: 15px; font-weight: 500; }
 #popts .skip { min-height: 48px; background: #efe9ff; font-size: 18px; } .opts .skip { grid-column: 1 / -1; }
 .opts button.yes { background: #a5e8a0; }
@@ -239,6 +241,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
   <span class="spacer"></span>
   <button id="shop" class="card pill">Shop <span class="dot" aria-hidden="true"></span><span id="purse">$0.00</span></button>
   <button id="map" class="card pill">Map</button>
+  <button id="home" class="card" aria-label="Go to my island">🏠</button>
 </div>
 <div id="guide"><div id="quest" class="card" role="status"></div><button id="goal" class="card" style="display:none"><span id="goaltext"></span><b>Go</b></button></div>
 <div id="fight"></div>

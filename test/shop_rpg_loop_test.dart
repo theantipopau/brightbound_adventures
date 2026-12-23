@@ -7,6 +7,7 @@ import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/services/shop_service.dart';
 import 'package:brightbound_adventures/features/shop/wardrobe.dart';
 import 'package:brightbound_adventures/features/world3d/hero_stage.dart';
+import 'package:brightbound_adventures/features/world3d/world_home.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,6 +31,25 @@ void main() {
     }
     for (final o in CosmeticsLibrary.defaultOutfits) {
       expect(ShopDatabase.find(o.id)?.color, o.color);
+    }
+  });
+
+  test('things for the island are saved once each and only on real spots',
+      () async {
+    ShopItem get(String id) => ShopDatabase.find(id)!;
+    await placeAtHome(0, get('home_bench'));
+    await placeAtHome(3, get('home_gum'));
+    await placeAtHome(4, get('home_bench')); // moves
+    await placeAtHome(homeSpots, get('home_pond'));
+    await placeAtHome(1, get('accessory_cap'));
+    expect(await homeThings(), {3: 'home_gum', 4: 'home_bench'});
+    await placeAtHome(3, null);
+    expect(await homeThings(), {4: 'home_bench'});
+
+    // Each one has a shape in 3D.
+    final js = File('web/world3d/world.js').readAsStringSync();
+    for (final i in ShopDatabase.getByCategory(ShopCategory.home)) {
+      expect(js, contains(RegExp('[,{]${i.id}:')));
     }
   });
 

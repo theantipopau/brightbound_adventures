@@ -72,6 +72,15 @@ export const SOLID = Object.fromEntries(IDS.map((id) => [id, [
   ...(siteOf(id) ? [[...siteOf(id), 1.5, true], [...keepOf(id), 1.05, true]] : []),
 ]]));
 
+// The child's own island, out past Word Woods. Not part of the row, so it has no number.
+export const HOME = [-38, 0, -10], HOUSE = [0, -6.4], DESK = [4.6, -3.4];
+/** Ten places to put things from the shop. The world saves them by position, so only add to the end. */
+export const SPOTS = [[-3.8, 3], [3.8, 3], [-7.6, 1.6], [7.6, 1.6], [-6.2, 6], [6.2, 6], [-2.2, 8], [2.2, 8], [-8.6, -2.8], [8.6, -2.8]];
+/** [placed] says what is on each spot. Stepping stones are for walking on. */
+export function setHome(placed) {
+  SOLID.home = [[...HOUSE, 2.7, false], [...DESK, 1.25, true], ...SPOTS.flatMap((p, k) => (placed[k] && placed[k] !== 'home_stones' ? [[...p, 1.05, true]] : []))];
+}
+
 /** Can the hero stand at [x, z] from the island's centre? */
 export const free = (id, x, z, gap = BODY) => Math.hypot(x, z) <= RADIUS &&
   SOLID[id].every(([sx, sz, r]) => Math.hypot(x - sx, z - sz) >= r + gap);

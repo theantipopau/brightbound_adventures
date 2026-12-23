@@ -2,6 +2,16 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - An island of your own, and a new question pack
+
+**My island.** The house button flies the hero to an island that belongs to the child, with a cottage, a stone path and ten empty spots. Walk to a spot to put something there, swap it or put it away. The shop has 18 new things for it, which makes 80 in all: 12 are bought with pretend money, a bench is free, and five trophies are earned by befriending bosses, filling crystals, mastering skills or reaching level 9. Everything stays where it was put.
+
+**A writing desk.** It gives an idea for a story or for changing someone's mind, at the child's year level, with three tips. The writing is done on paper, and nothing marks it.
+
+**The pilot question pack.** 28 maths questions, 16 language questions and four reading texts now come up among the rest. Every maths answer was worked out again and matched. They keep the ids and sources they came with, and each text gained a fifth question. No teacher has checked them yet.
+
+**Credits.** Settings, About now has Question Credits. Four maths questions are adapted from Illustrative Mathematics under CC BY 4.0, and each one says what was changed.
+
 ## 2026-12-23 - The islands have a story
 
 **Follow the Muddle.** A purple storm has mixed up the islands, and nobody knows why. Each island is one chapter. Its guardian tells a new part before each of the three quests, and winning over the boss ends the chapter. Every boss remembers a clue, and the clues lead to the Adventure Arena.

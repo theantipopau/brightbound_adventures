@@ -37,12 +37,13 @@ List<ShopItem> wardrobe(Avatar avatar, ShopService shop) => [
       ...shop.items,
     ];
 
-/// Whether the hero has [item] on right now. Moves are never worn.
+/// Whether the hero has [item] on right now. Moves and things for the island
+/// are never worn.
 bool isOn(ShopItem item, Avatar avatar, ShopService shop) =>
     switch (item.category) {
       ShopCategory.outfits => avatar.outfitId == item.id,
       ShopCategory.fur => avatar.skinColor == item.color,
-      ShopCategory.emotes => false,
+      ShopCategory.emotes || ShopCategory.home => false,
       ShopCategory.effects ||
       ShopCategory.backgrounds =>
         shop.equippedIn(item.category) == item.id,
@@ -72,6 +73,7 @@ Future<void> wear(ShopItem item, AvatarProvider avatars, ShopService shop,
     case ShopCategory.fur:
       if (on) await avatars.changeSkinColor(item.color!);
     case ShopCategory.emotes:
+    case ShopCategory.home:
       break;
     case ShopCategory.effects:
     case ShopCategory.backgrounds:

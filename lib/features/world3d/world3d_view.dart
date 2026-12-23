@@ -6,6 +6,7 @@ import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart'
     show yearOf;
+import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/shop/wardrobe.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
@@ -13,6 +14,7 @@ import 'package:brightbound_adventures/features/world3d/trail_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_friends.dart';
+import 'package:brightbound_adventures/features/world3d/world_home.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
@@ -107,12 +109,16 @@ class _World3DViewState extends State<World3DView> {
         final along = await friendAlong();
         final sizes = {for (final id in beaten) id: await friendSize(id)};
         final chosen = await powersMessage(_level);
+        final things = await homeThings();
         if (!mounted) return;
         reply('init', {
           ..._initData(done, beaten, shards, sizes, picks),
           'friend': beaten.contains(along) ? along : null,
           'shop': clothes,
           'powers': chosen,
+          'home': {for (final e in things.entries) '${e.key}': e.value},
+          'ideas': writingIdeas(
+              context.read<AdaptiveDifficultyService>().levelOf('language')),
           'coins': left,
         });
         if (_quest?.done ?? false) await _finishQuest(reply);
@@ -131,6 +137,17 @@ class _World3DViewState extends State<World3DView> {
         await _buy('${data['id']}', reply);
       case 'wear':
         await _wear('${data['id']}', data['on'] == true, reply);
+      case 'place':
+        final progress = await challengeProgress(context);
+        if (!mounted) return;
+        final item = context
+            .read<ShopService>()
+            .items
+            .where((i) => i.id == data['id'] && i.ownedWith(progress))
+            .firstOrNull;
+        if (data['id'] == null || item != null) {
+          await placeAtHome((data['spot'] as num?)?.toInt() ?? -1, item);
+        }
       case 'coin':
         final shop = context.read<ShopService>();
         final counted = await takeCoin(_today);

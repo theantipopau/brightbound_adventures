@@ -1,7 +1,7 @@
 // Decoration only: sea, plants, butterflies, balloons and light. Nothing here
 // affects where the hero can go. Repeated things are instanced (one draw each).
 import * as THREE from 'three';
-import { RADIUS, bossOf, centreOf, doorsOf, free, guardianOf, padOf } from './layout.js';
+import { DESK, HOME, HOUSE, SPOTS, RADIUS, bossOf, centreOf, doorsOf, free, guardianOf, padOf } from './layout.js';
 
 /** Seconds, shared by every moving shader. */
 export const clock = { value: 0 };
@@ -49,6 +49,11 @@ export function plants(zones) {
       (k % 4 ? tufts : flowers).push([cx + x, cz + y, k, z.unlocked ? (k % 4 ? leaf : bloom) : 0x9c96a3]);
     }
   });
+  for (let k = 0; k < 420; k++) { // the child's island, clear around the spots and the path
+    const a = k * 2.39996, r = RADIUS * Math.sqrt((k + .5) / 420) * 1.02, x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (Math.hypot(x - HOUSE[0], y - HOUSE[1]) < 3.4 || Math.abs(x) < 1.3 && y < 5.5 || [DESK, ...SPOTS].some((p) => Math.hypot(x - p[0], y - p[1]) < 1.7)) continue;
+    (k % 4 ? tufts : flowers).push([HOME[0] + x, HOME[2] + y, k, k % 4 ? 0x5fbf45 : [0xff8fb3, 0xffd23f, 0xffffff][k / 4 % 3]]);
+  }
   const sway = (m) => { // bend more towards the tip
     m.onBeforeCompile = (s) => {
       s.uniforms.sway = clock;

@@ -65,7 +65,7 @@ class BossBattleScreen extends StatefulWidget {
       again
           ? 'You already won today\'s prize. Come back tomorrow for more!'
           : '+${money(boss.prize)} to spend and +${ZoneBoss.xp} XP',
-      for (final item in items) 'New to wear or do: ${item.name}!',
+      for (final item in items) 'New for you: ${item.name}!',
     ].join('\n');
   }
 

@@ -222,9 +222,7 @@ void main() {
     await tap('Start the battle');
     await win();
     expect(shop.coins, before + 65);
-    expect(
-        find.text(
-            '+\$3.25 to spend and +50 XP\nNew to wear or do: Star Medal!'),
+    expect(find.text('+\$3.25 to spend and +50 XP\nNew for you: Star Medal!'),
         findsOneWidget);
     expect(await BossBattleScreen.beaten(), ['word-woods']);
 

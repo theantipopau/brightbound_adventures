@@ -416,7 +416,8 @@ class _ShopScreenState extends State<ShopScreen>
         final avatarProvider = dialogContext.watch<AvatarProvider>();
         final avatar = avatarProvider.avatar;
         final stays = item.category.stays;
-        final isMove = item.category == ShopCategory.emotes;
+        final isMove = item.category == ShopCategory.emotes ||
+            item.category == ShopCategory.home;
         final isEquipped = avatar != null && isOn(item, avatar, shop);
         final owned = item.ownedWith(_progress);
 
@@ -656,6 +657,7 @@ class _ShopScreenState extends State<ShopScreen>
       ShopCategory.cheers =>
         'See and hear it in the 3D world.',
       ShopCategory.emotes => 'Press Moves in the 3D world to do this.',
+      ShopCategory.home => 'Put this on your island in the 3D world.',
       _ => isEquipped
           ? 'Your hero is wearing this right now.'
           : 'Your hero wears this everywhere in the game.',

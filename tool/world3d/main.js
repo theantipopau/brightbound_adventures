@@ -10,14 +10,15 @@ import { FRIENDS } from './friends.js';
 import { dotsAlong, nextGoal } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
-import { BODY, DOOR, RADIUS, S, SOLID, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, siteOf } from './layout.js';
+import { BODY, DESK, DOOR, HOME, RADIUS, S, SOLID, SPOTS, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf } from './layout.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
 import { verb } from './verbs.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 import { clue } from './friend.js';
-import { closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
+import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
+import { homeLand, onSpot } from './home.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
 import { chest, crystal, muddlet, props } from './things.js';
@@ -303,10 +304,10 @@ const UP = new THREE.Vector3(0, 1, 0), QA = new THREE.Quaternion(), QB = new THR
 
 /** How far the hero is from the nearest tall thing on the way to the camera, or Infinity. */
 function blocker(at, turn, wide) {
-  if (here < 0) return Infinity;
-  const c = islands[here];
+  if (here < 0 && !atHome) return Infinity;
+  const c = atHome ? homeAt : islands[here];
   let near = Infinity;
-  for (const [x, z, r, low] of SOLID[cfg.zones[here].id]) {
+  for (const [x, z, r, low] of SOLID[atHome ? 'home' : cfg.zones[here].id]) {
     const dx = c.x + x - at.x, dz = c.z + z - at.z, along = dx * Math.sin(turn) + dz * Math.cos(turn);
     if (low || r < wide || along < 0 || Math.abs(dx * Math.cos(turn) - dz * Math.sin(turn)) > Math.max(r, 1.2)) continue;
     near = Math.min(near, along - r);
@@ -695,6 +696,83 @@ async function unlock(i) {
 
 // ---- friends ---------------------------------------------------------------
 
+// ---- home ------------------------------------------------------------------
+
+const homeAt = new THREE.Vector3(...HOME), kept = []; // kept: what stands on each spot
+let atHome = false, back = null; // back: where the hero left the islands
+function buildHome() {
+  cfg.home ??= {};
+  const land = homeLand();
+  land.position.copy(homeAt);
+  scene.add(land);
+  lands.push(land);
+  SPOTS.forEach((_, k) => stand(k));
+}
+function stand(k) {
+  if (kept[k]) { scene.remove(kept[k]); kept[k].geometry.dispose(); }
+  const m = kept[k] = onSpot(cfg.home[k], k);
+  m.position.add(homeAt);
+  scene.add(m);
+  setHome(cfg.home);
+}
+/** To the child's island, or back to where they were. */
+function travel() {
+  if (paused || battle || mending) return;
+  halt(); keys.clear();
+  burst(pos.x, 1.6, pos.z, [0xffffff, 0xffd23f, 0x4dabff], 40, 8);
+  if (atHome) pos.copy(back); else { back = pos.clone().setY(0); pos.set(homeAt.x, 0, homeAt.z + 1); }
+  atHome = !atHome;
+  vel.set(0, 0, 0); facing = 0; yaw = 0;
+  crumbs.length = 0;
+  if (pal) pal.at.set(pos.x - 1.6, 0, pos.z + .6);
+  burst(pos.x, 1.6, pos.z, [0xffffff, 0xffd23f, 0x4dabff], 40, 8);
+  sfx('whoosh');
+  $('home').textContent = atHome ? '🗺️' : '🏠';
+  $('home').setAttribute('aria-label', atHome ? 'Back to the islands' : 'Go to my island');
+  if (atHome) banner('My island', 'Walk to a spot to put something there.', '#2f7fd6', 3000);
+}
+$('home').onclick = () => { travel(); $('home').blur(); };
+
+const owned = (id) => cfg.shop.items.find((i) => i.id === id);
+/** Everything on the island to walk up to: [place, words, run]. */
+const homeSpots = () => [
+  [tmpHome.set(homeAt.x + DESK[0], 0, homeAt.z + DESK[1]), 'Sit at the writing desk', write],
+  ...SPOTS.map((_, k) => [kept[k].position, cfg.home[k] ? `Look at the ${owned(cfg.home[k])?.name.toLowerCase()}` : 'Put something here', () => (cfg.home[k] ? lookAtThing(k) : fill(k))]),
+];
+const tmpHome = new THREE.Vector3();
+function put(k, id) {
+  if (id) cfg.home[k] = id; else delete cfg.home[k];
+  send('place', { spot: k, id });
+  stand(k);
+  close();
+  confine(pos, pos);
+  const p = kept[k].position;
+  burst(p.x, 1.6, p.z, [0xffd23f, 0xffffff, 0x6fe3a0], id ? 50 : 16, 8);
+  sfx(id ? 'unlock' : 'click');
+  if (id) hero.cheer = 1.6;
+}
+function fill(k) {
+  const used = Object.values(cfg.home), spare = cfg.shop.items.filter((i) => i.kind === 'home' && i.mine && !used.includes(i.id));
+  open('Put something here', spare.length ? 'What would you like on this spot?' : 'You have nothing spare to put here. The shop has things for your island, and some you can earn.', [
+    ...spare.map((i) => [`${i.emoji} ${i.name}`, () => put(k, i.id)]),
+    ['Visit the shop', () => { close(); browse('home'); send('shop'); }, spare.length ? '' : 'go'],
+    ['Not now', close],
+  ]);
+  $('popts').classList.add('pairs');
+}
+function lookAtThing(k) {
+  const i = owned(cfg.home[k]);
+  open(i.name, i.says, [['Swap it', () => fill(k)], ['Put it away', () => put(k, null)], ['Leave it here', close, 'go']]);
+}
+/** Ideas for writing on real paper. Nobody marks it. */
+let idea = 0;
+function write() {
+  const w = cfg.ideas[idea % cfg.ideas.length], says = `${w.text}\n\n${w.check.map((c) => `• ${c}`).join('\n')}\n\nWrite it on paper, then read it to someone.`;
+  open(w.kind === 'narrative' ? 'Write a story' : 'Change their mind', says, [['Another idea', () => { idea++; write(); }], ['Finished for now', close, 'go']]);
+  $('say').hidden = !window.speechSynthesis;
+  $('say').onclick = () => speak(says.replaceAll('• ', ''), hero);
+}
+
 let pal = null; // the friend walking with the hero
 const crumbs = []; // where the hero has been, so a pal never cuts through scenery
 function chat(name) {
@@ -954,6 +1032,8 @@ const nearest = (x, z) => islands.reduce((best, c, i) =>
 
 /** The corners to turn at on the way to [x, z], over as many bridges as it takes. */
 function route(x, z) {
+  const c = homeAt;
+  if (atHome) return pathOn('home', [pos.x - c.x, pos.z - c.z], [x - c.x, z - c.z]).map((v) => [v[0] + c.x, v[1] + c.z]);
   let path = [];
   const to = onBridge(x, z), from = onBridge(pos.x, pos.z);
   let i = nearest(pos.x, pos.z), at = [pos.x, pos.z];
@@ -1022,7 +1102,7 @@ function goalSpot(g) {
 const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; goTo(x, z + step, run); } };
 $('goal').onclick = () => { walkToGoal(); $('goal').blur(); };
 function pointTheWay(t, dt) {
-  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail });
+  const g = !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail });
   const at = g && goalSpot(g), key = g && `${g.text} ${at.x} ${at.z}`;
   if (key !== goal?.key) {
     goal = g && { ...g, at, key };
@@ -1072,7 +1152,10 @@ function tap(px, py) {
   if (posing) { hero.cheer = 1.6; sfx('popup'); }
   if (paused) return;
   // Everything useful gets a finger-sized target, however small it looks.
-  const use = [
+  const use = atHome ? [
+    ...homeSpots().map(([p, , run]) => [p, .6, () => goTo(p.x, p.z + 1.3, run)]),
+    [pos, 1.3, () => { hero.cheer = 1.2; wantJump = .12; sfx('popup'); }],
+  ] : [
     ...npcs.map((n) => [n.at, 1.5, () => goTo(n.at.x, n.at.z + 1.3, () => { facing = Math.PI; n.run(); })]),
     ...(quest?.letters ?? []).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => ask(b))]),
     ...finds.filter((f) => !f.done).map((f) => [f.m.position, .8, () => goTo(f.m.position.x, f.m.position.z + 1, () => ask(f))]),
@@ -1097,7 +1180,8 @@ function tap(px, py) {
   }
   const p = hit?.point ?? ray.ray.intersectPlane(plane, new THREE.Vector3());
   if (!p) return;
-  const near = Math.min(...islands.map((c) => Math.hypot(p.x - c.x, p.z - c.z)));
+  const near = Math.min(...(atHome ? [homeAt] : islands).map((c) => Math.hypot(p.x - c.x, p.z - c.z)));
+  if (!atHome && Math.hypot(p.x - homeAt.x, p.z - homeAt.z) < RADIUS) return travel();
   if (near < RADIUS + 5 || onBridge(p.x, p.z) >= 0) goTo(p.x, p.z);
 }
 
@@ -1483,6 +1567,12 @@ function question(q) {
 
 /** Keep [p] on an island or an open bridge, and out of scenery. No falling. */
 function confine(p, from) {
+  if (atHome) {
+    const dx = p.x - homeAt.x, dz = p.z - homeAt.z, d = Math.hypot(dx, dz);
+    if (d > RADIUS) { p.x = homeAt.x + dx / d * RADIUS; p.z = homeAt.z + dz / d * RADIUS; }
+    pushOut(p, homeAt, 'home');
+    return;
+  }
   let ok = false;
   let best = null, bestD = Infinity;
   islands.forEach((c, i) => {
@@ -1502,12 +1592,14 @@ function confine(p, from) {
   }
   if (!ok) { if (best && bestD < 3) { p.x = best[0]; p.z = best[1]; } else p.copy(from); }
   islands.forEach((c, i) => {
-    if (Math.abs(p.x - c.x) > RADIUS) return;
-    for (const [x, z, r] of SOLID[cfg.zones[i].id] ?? []) {
-      const dx = p.x - c.x - x, dz = p.z - c.z - z, d = Math.hypot(dx, dz) || .01, R = r + BODY;
-      if (d < R) { p.x += dx / d * (R - d); p.z += dz / d * (R - d); }
-    }
+    if (Math.abs(p.x - c.x) <= RADIUS) pushOut(p, c, cfg.zones[i].id);
   });
+}
+function pushOut(p, c, id) {
+  for (const [x, z, r] of SOLID[id] ?? []) {
+    const dx = p.x - c.x - x, dz = p.z - c.z - z, d = Math.hypot(dx, dz) || .01, R = r + BODY;
+    if (d < R) { p.x += dx / d * (R - d); p.z += dz / d * (R - d); }
+  }
 }
 
 const prev = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3();
@@ -1588,6 +1680,10 @@ function step(dt) {
     else if (!action && zone.gem && Math.hypot(pos.x - zone.gem.position.x, pos.z - zone.gem.position.z) < 2.9) action = { text: 'Look at the crystal', run: () => lookAtCrystal(i) };
     else if (pal && !action && Math.hypot(vel.x, vel.z) < .5) action = pal;
   });
+  if (atHome) {
+    const far = ([p]) => Math.hypot(pos.x - p.x, pos.z - p.z), [p, text, run] = homeSpots().reduce((a, b) => (far(b) < far(a) ? b : a));
+    action = far([p]) < 2.4 ? { text, run } : pal && Math.hypot(vel.x, vel.z) < .5 ? pal : null;
+  }
 
   const speed = Math.hypot(vel.x, vel.z);
   if (trail && speed > 2 && (trailT -= dt) < 0) { trailT = .06; burst(pos.x, pos.y + .5, pos.z, [trail[Math.floor(Math.random() * trail.length)]], 1, 2); }
@@ -1885,6 +1981,7 @@ async function start(data) {
   sky(dress.sky = mine.sky);
   await Promise.all([tick(dress(mine)), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
   for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
+  buildHome();
   scene.add(plants(cfg.zones), props(cfg.zones));
   alive = life(scene, cfg.zones.length);
   alive(0);

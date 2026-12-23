@@ -1,7 +1,8 @@
 // Walks every island: bridges, golden step, guardian and boss must all connect.
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 import { FRIENDS } from './friends.js';
-import { SOLID, bossOf, bounceOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, siteOf, standFor } from './layout.js';
+import { DESK, SOLID, SPOTS, bossOf, bounceOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, setHome, siteOf, standFor } from './layout.js';
 
 const ids = Object.keys(SOLID);
 assert.equal(ids.length, 8);
@@ -35,4 +36,11 @@ ids.forEach((id, i) => {
     assert(Math.hypot(end[0] - to[0], end[1] - to[1]) < .01, `${id}: cannot walk from ${a} to ${b}`);
   }
 });
+// Home with something on every spot: each can still be reached, and so can the desk.
+assert.equal(SPOTS.length, +/homeSpots = (\d+)/.exec(readFileSync(new URL('../../lib/features/world3d/world_home.dart', import.meta.url), 'utf8'))[1]);
+setHome(Object.fromEntries(SPOTS.map((_, k) => [k, 'home_gum'])));
+for (const [x, z] of [...SPOTS, DESK]) {
+  const end = pathOn('home', [0, 0], [x, z]).at(-1);
+  assert(Math.hypot(end[0] - x, end[1] - z) < 2.4, `home: cannot walk to ${x}, ${z}`);
+}
 console.log('all islands connected');

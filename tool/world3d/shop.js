@@ -67,6 +67,8 @@ function picture({ model, color, emoji, kind }) {
 }
 
 let data, pick, kind = 'avatarAccessories', use;
+/** Opens at this kind next time. */
+export const browse = (k) => { kind = k; };
 const find = (id) => data.items.find((i) => i.id === id);
 export const shopping = () => $('closet').classList.contains('on');
 
@@ -119,7 +121,7 @@ function choose(i) {
   if (i.kind === 'emotes') use.move(i.id);
   else use.look(i);
   use.sfx('click');
-  if (i.mine && !i.on && i.kind !== 'emotes') use.send('wear', { id: i.id, on: true });
+  if (i.mine && !i.on && i.kind !== 'emotes' && i.kind !== 'home') use.send('wear', { id: i.id, on: true });
   draw();
   $('citems').querySelector(`[data-id="${i.id}"]`)?.focus({ preventScroll: true });
 }
@@ -140,6 +142,7 @@ function about(news) {
       ? el('span', 'ask', `It costs ${dollars(pick.price)}. You have ${dollars(data.purse)}, so you need ${money(short)} more.`)
       : button(`Buy for ${dollars(pick.price)}`, () => pay(pick), 'go'));
   } else if (pick.kind === 'emotes') acts.push(el('span', 'ask', 'Press Moves in the world to do this.'));
+  else if (pick.kind === 'home') acts.push(el('span', 'ask', 'Walk to a spot on your island to put it there.'));
   else if (pick.on && !STAYS.includes(pick.kind)) acts.push(button('Take it off', () => { const { id } = pick; pick = null; use.send('wear', { id, on: false }); }));
   box.replaceChildren(text, ...acts);
 }

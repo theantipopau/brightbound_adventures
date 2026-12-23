@@ -124,7 +124,8 @@ enum ShopCategory {
   cheers,
   emotes,
   effects,
-  backgrounds;
+  backgrounds,
+  home;
 
   /// One of each of these can be worn at once.
   bool get isWorn => this == avatarAccessories || this == faces || this == neck;
@@ -776,6 +777,151 @@ class ShopDatabase {
       category: ShopCategory.emotes,
       need: (Challenge.level, 8),
     ),
+
+    // Things for the child's own island
+    ShopItem(
+      id: 'home_bench',
+      name: 'Garden Bench',
+      description: 'Sit down and look at your island.',
+      emoji: '🪑',
+      category: ShopCategory.home,
+    ),
+    ShopItem(
+      id: 'home_stones',
+      name: 'Stepping Stones',
+      description: 'A path you can walk on.',
+      emoji: '🪨',
+      category: ShopCategory.home,
+      starCost: 30,
+    ),
+    ShopItem(
+      id: 'home_flowers',
+      name: 'Flower Bed',
+      description: 'Five bright flowers in a round bed.',
+      emoji: '🌼',
+      category: ShopCategory.home,
+      starCost: 35,
+    ),
+    ShopItem(
+      id: 'home_lantern',
+      name: 'Lantern',
+      description: 'A warm light for the path.',
+      emoji: '🏮',
+      category: ShopCategory.home,
+      starCost: 40,
+    ),
+    ShopItem(
+      id: 'home_veg',
+      name: 'Vegie Patch',
+      description: 'Carrots and cabbages in rows.',
+      emoji: '🥕',
+      category: ShopCategory.home,
+      starCost: 55,
+    ),
+    ShopItem(
+      id: 'home_brush',
+      name: 'Bottlebrush',
+      description: 'A native bush with red, brushy flowers.',
+      emoji: '🌺',
+      category: ShopCategory.home,
+      starCost: 60,
+    ),
+    ShopItem(
+      id: 'home_gum',
+      name: 'Gum Tree',
+      description: 'A tall tree with pale bark.',
+      emoji: '🌳',
+      category: ShopCategory.home,
+      starCost: 70,
+    ),
+    ShopItem(
+      id: 'home_table',
+      name: 'Picnic Table',
+      description: 'Set for a snack with a friend.',
+      emoji: '🧺',
+      category: ShopCategory.home,
+      starCost: 90,
+    ),
+    ShopItem(
+      id: 'home_arch',
+      name: 'Rose Arch',
+      description: 'Roses that climb over an arch.',
+      emoji: '🌹',
+      category: ShopCategory.home,
+      starCost: 110,
+    ),
+    ShopItem(
+      id: 'home_tent',
+      name: 'Camping Tent',
+      description: 'For a night under the stars.',
+      emoji: '⛺',
+      category: ShopCategory.home,
+      starCost: 140,
+    ),
+    ShopItem(
+      id: 'home_pond',
+      name: 'Duck Pond',
+      description: 'One duck lives here already.',
+      emoji: '🦆',
+      category: ShopCategory.home,
+      starCost: 160,
+    ),
+    ShopItem(
+      id: 'home_swing',
+      name: 'Swing',
+      description: 'High as you like.',
+      emoji: '🎠',
+      category: ShopCategory.home,
+      starCost: 180,
+    ),
+    ShopItem(
+      id: 'home_slide',
+      name: 'Slide',
+      description: 'Up the ladder and down you go.',
+      emoji: '🛝',
+      category: ShopCategory.home,
+      starCost: 210,
+    ),
+    ShopItem(
+      id: 'home_books',
+      name: 'Giant Books',
+      description: 'A stack for someone who has mastered so much.',
+      emoji: '📚',
+      category: ShopCategory.home,
+      need: (Challenge.skills, 8),
+    ),
+    ShopItem(
+      id: 'home_cup',
+      name: 'Golden Cup',
+      description: 'For making friends with bosses.',
+      emoji: '🏆',
+      category: ShopCategory.home,
+      need: (Challenge.bosses, 2),
+    ),
+    ShopItem(
+      id: 'home_statue',
+      name: 'Hero Statue',
+      description: 'You, in gold, holding a star.',
+      emoji: '🗿',
+      category: ShopCategory.home,
+      need: (Challenge.bosses, 5),
+    ),
+    ShopItem(
+      id: 'home_crystal',
+      name: 'Crystal Trophy',
+      description: 'Three crystals that never fade.',
+      emoji: '💎',
+      category: ShopCategory.home,
+      need: (Challenge.crystals, 2),
+    ),
+    ShopItem(
+      id: 'home_star',
+      name: 'Star Trophy',
+      description: 'A star for a real adventurer.',
+      emoji: '🌟',
+      category: ShopCategory.home,
+      need: (Challenge.level, 9),
+    ),
   ];
 
   /// Get items by category
@@ -834,6 +980,7 @@ class ShopHelper {
         ShopCategory.emotes => 'Moves',
         ShopCategory.effects => 'Trails',
         ShopCategory.backgrounds => 'Skies',
+        ShopCategory.home => 'My island',
       };
 
   static IconData getCategoryIcon(ShopCategory category) => switch (category) {
@@ -848,6 +995,7 @@ class ShopHelper {
         ShopCategory.emotes => Icons.directions_run,
         ShopCategory.effects => Icons.auto_awesome,
         ShopCategory.backgrounds => Icons.wallpaper,
+        ShopCategory.home => Icons.cottage,
       };
 
   static Color getCategoryColor(ShopCategory category) => switch (category) {
