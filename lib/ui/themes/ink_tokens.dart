@@ -26,6 +26,18 @@ class InkTokens {
   /// (teal ≈ 2.7:1, red zone ≈ 4.0:1 at 11 px).
   static Color onTint(Color tint) => on(Color.lerp(Colors.white, tint, 0.15)!);
 
+  /// [tint], darkened only as far as text on white, or on a pale wash of the
+  /// same colour, needs (5.5:1 on white).
+  static Color dark(Color tint) {
+    var ink = tint;
+    for (var i = 1;
+        i <= 20 && 1.05 / (ink.computeLuminance() + 0.05) < 5.5;
+        i++) {
+      ink = Color.lerp(tint, Colors.black, i / 20)!;
+    }
+    return ink;
+  }
+
   /// Lerp from [from] toward [to] but stop at the luminance floor where
   /// [on] flips its answer, so a gradient painted with `on(from)` ink
   /// stays ≥ 4.5:1 across every stop.

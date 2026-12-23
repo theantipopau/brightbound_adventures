@@ -89,5 +89,6 @@ Asked for after the daily trips.
 
 - [ ] **Watch children play.** Five children, 20 minutes each. Note where they stop, ask for help or smile.
 - [ ] **Teacher review.** A qualified teacher checks a sample from every topic and level. Nobody has yet.
+- [x] **Words you can read and buttons you can press.** Contrast, button size and button names measured on every main screen, with a test that keeps them that way.
 - [ ] **Access check** with a real screen reader and a switch.
 - [ ] **Privacy Code review** by someone qualified.

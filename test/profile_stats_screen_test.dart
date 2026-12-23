@@ -5,7 +5,7 @@
 // the "simplified mock that can conceal route and hydration failures"
 // pattern the diagnostic protocol warns about. It could pass while the
 // screen displayed a StatsService-backed model nothing in the app ever
-// wrote to (see docs/PROMPT_MD_EXECUTION_TRACKER.md for the root cause).
+// wrote to (see docs/archive/PROMPT_MD_EXECUTION_TRACKER.md for the root cause).
 //
 // This version pumps the real provider graph (matching the pattern used in
 // test/world_map/world_map_regression_test.dart) so the assertions actually

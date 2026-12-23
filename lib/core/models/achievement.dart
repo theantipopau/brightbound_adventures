@@ -133,8 +133,8 @@ class AchievementDatabase {
     ),
     Achievement(
       id: 'all_zones',
-      name: 'World Traveler',
-      description: 'Visit all 5 zones',
+      name: 'World Traveller',
+      description: 'Visit 5 islands',
       emoji: '🌍',
       category: AchievementCategory.exploration,
       tier: AchievementTier.gold,

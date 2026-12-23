@@ -2,7 +2,6 @@ import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'dart:math' as math;
 import 'package:brightbound_adventures/core/utils/boot_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/loading_screen.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +11,6 @@ import 'package:brightbound_adventures/features/shop/wardrobe.dart';
 import 'package:brightbound_adventures/features/world3d/hero_stage.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
-import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 
 class AvatarCreatorScreen extends StatelessWidget {
@@ -388,42 +386,21 @@ class _AvatarCreatorState extends State<_AvatarCreator>
           );
 
       if (!mounted) return;
-      if (kIsWeb) {
-        // A cheer, one loading screen, then the world, where the hero can move.
-        setState(() => _perform('cheer'));
-        await Future<void>.delayed(const Duration(milliseconds: 900));
-        if (!mounted) return;
-        showBootScreen();
-        Navigator.of(context).pushReplacementNamed('/world-map');
-      } else {
-        await _showCelebration();
-      }
-    } catch (e) {
+      // A cheer, one loading screen, then the world, where the hero can move.
+      setState(() => _perform('cheer'));
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      if (!mounted) return;
+      showBootScreen();
+      Navigator.of(context).pushReplacementNamed('/world-map');
+    } catch (_) {
       _starting = false;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          const SnackBar(
+              content: Text('Your hero did not save. Please try again.')),
         );
       }
     }
-  }
-
-  Future<void> _showCelebration() async {
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => _CelebrationDialog(
-        character: _selectedCharacter,
-        skinColor: _selectedColor,
-        outfitId: _selectedOutfit,
-        accessoryId: _worn,
-        name: _trimmedName,
-        onComplete: () {
-          Navigator.of(context).pop();
-          Navigator.of(context).pushReplacementNamed('/world-entry');
-        },
-      ),
-    );
   }
 
   void _nextStep() {
@@ -1362,229 +1339,5 @@ class _AvatarCreatorState extends State<_AvatarCreator>
         ],
       ),
     );
-  }
-}
-
-// Celebration dialog with animated character
-class _CelebrationDialog extends StatefulWidget {
-  final String character;
-  final String skinColor;
-  final String outfitId;
-  final String accessoryId;
-  final String name;
-  final VoidCallback onComplete;
-
-  const _CelebrationDialog({
-    required this.character,
-    required this.skinColor,
-    required this.outfitId,
-    required this.accessoryId,
-    required this.name,
-    required this.onComplete,
-  });
-
-  @override
-  State<_CelebrationDialog> createState() => _CelebrationDialogState();
-}
-
-class _CelebrationDialogState extends State<_CelebrationDialog>
-    with TickerProviderStateMixin {
-  late AnimationController _scaleController;
-  late AnimationController _confettiController;
-  late Animation<double> _scale;
-  bool _reduceMotion = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _scaleController = AnimationController(
-      duration: const Duration(milliseconds: 600),
-      vsync: this,
-    );
-    _scale =
-        CurvedAnimation(parent: _scaleController, curve: Curves.elasticOut);
-
-    _confettiController = AnimationController(
-      duration: const Duration(seconds: 3),
-      vsync: this,
-    );
-
-    _scaleController.forward();
-    _confettiController.forward();
-
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) widget.onComplete();
-    });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    if (_reduceMotion == reduceMotion) return;
-    _reduceMotion = reduceMotion;
-    if (_reduceMotion) {
-      _scaleController.value = 1;
-      _confettiController.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _scaleController.dispose();
-    _confettiController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final dialogWidth = (size.width - 32).clamp(280.0, 420.0).toDouble();
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          AnimatedBuilder(
-            animation: _confettiController,
-            builder: (context, child) {
-              return CustomPaint(
-                painter: _ConfettiPainter(
-                  _reduceMotion ? 0 : _confettiController.value,
-                ),
-                size: Size(dialogWidth, 400),
-              );
-            },
-          ),
-          ScaleTransition(
-            scale: _scale,
-            child: Container(
-              width: dialogWidth,
-              padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(32),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 30,
-                    spreadRadius: 5,
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('🎉', style: TextStyle(fontSize: 50)),
-                  const SizedBox(height: 16),
-                  AnimatedCharacter(
-                    character: widget.character,
-                    skinColor: widget.skinColor,
-                    outfitId: widget.outfitId,
-                    accessoryId: widget.accessoryId,
-                    size: 80,
-                    animation: CharacterAnimation.celebrating,
-                    showParticles: !_reduceMotion,
-                  ),
-                  const SizedBox(height: 16),
-                  ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [AppColors.primary, AppColors.secondary],
-                    ).createShader(bounds),
-                    child: const Text(
-                      'Welcome!',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.name,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Your adventure begins now!',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const CircularProgressIndicator(),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// Confetti painter
-class _ConfettiPainter extends CustomPainter {
-  final double animation;
-
-  _ConfettiPainter(this.animation);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final colors = [
-      AppColors.primary,
-      AppColors.secondary,
-      AppColors.tertiary,
-      AppColors.success,
-      Colors.purple,
-      Colors.orange,
-    ];
-
-    final paint = Paint()..style = PaintingStyle.fill;
-    final random = math.Random(42);
-
-    for (int i = 0; i < 40; i++) {
-      final startX = random.nextDouble() * size.width;
-      const startY = -50.0;
-      final endX = startX + (random.nextDouble() - 0.5) * 100;
-      final endY = size.height + 50;
-
-      final x = startX + (endX - startX) * animation;
-      final y = startY + (endY - startY) * animation;
-      final rotation = animation * math.pi * 4 + i;
-      final opacity = (1.0 - animation * 0.5).clamp(0.0, 1.0);
-
-      paint.color = colors[i % colors.length].withValues(alpha: opacity);
-
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(rotation);
-
-      if (i % 3 == 0) {
-        canvas.drawRect(const Rect.fromLTWH(-4, -8, 8, 16), paint);
-      } else if (i % 3 == 1) {
-        canvas.drawCircle(Offset.zero, 5, paint);
-      } else {
-        final path = Path()
-          ..moveTo(0, -6)
-          ..lineTo(6, 6)
-          ..lineTo(-6, 6)
-          ..close();
-        canvas.drawPath(path, paint);
-      }
-
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) {
-    return oldDelegate.animation != animation;
   }
 }

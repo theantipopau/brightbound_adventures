@@ -315,6 +315,7 @@ class _LogicGameState extends State<LogicGame>
       child: Row(
         children: [
           IconButton(
+            tooltip: 'Close',
             icon: const Icon(Icons.close, color: Colors.white70),
             onPressed: () => Navigator.of(context).pop(),
           ),

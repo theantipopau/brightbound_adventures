@@ -1,7 +1,4 @@
 /// Question model for literacy activities
-///
-/// Enhanced with support for curriculum metadata (ACARA, NAPLAN, Bloom's taxonomy)
-/// via optional metadata field for Phase 7+ integration.
 class LiteracyQuestion {
   final String id;
   final String skillId;
@@ -11,8 +8,6 @@ class LiteracyQuestion {
   final String? hint;
   final String? explanation;
   final int difficulty; // 1-5
-  final dynamic
-      metadata; // QuestionMetadata (optional for backwards compatibility)
 
   const LiteracyQuestion({
     required this.id,
@@ -23,7 +18,6 @@ class LiteracyQuestion {
     this.hint,
     this.explanation,
     this.difficulty = 1,
-    this.metadata,
   });
 
   String get correctAnswer => options[correctIndex];

@@ -81,6 +81,7 @@ class _MiniGamesScreenState extends State<MiniGamesScreen>
                   child: Row(
                     children: [
                       IconButton(
+                        tooltip: 'Back',
                         icon: const Icon(Icons.arrow_back,
                             color: Colors.white, size: 28),
                         onPressed: () => Navigator.pop(context),
@@ -181,17 +182,17 @@ class _MiniGamesScreenState extends State<MiniGamesScreen>
                               _buildGameCard(
                                 index: 2,
                                 emoji: '⏱️',
-                                title: 'Speed\nMath',
+                                title: 'Speed\nMaths',
                                 description:
                                     'Solve problems\nas fast as you can!',
-                                color: Colors.orange,
+                                color: Colors.pink,
                                 game: () => _launchGame(context, 'speed_round'),
                               ),
                               _buildGameCard(
                                 index: 3,
                                 emoji: '🎨',
-                                title: 'Color\nMatch',
-                                description: 'Match word color\nwith the name!',
+                                title: 'Colour\nMatch',
+                                description: 'Match the word\nto its colour!',
                                 color: Colors.cyan,
                                 game: () =>
                                     _launchGame(context, 'color_splash'),
@@ -247,7 +248,7 @@ class _MiniGamesScreenState extends State<MiniGamesScreen>
     const colors = {
       'easy': Colors.green,
       'medium': Colors.orange,
-      'hard': Colors.red,
+      'hard': Colors.redAccent,
     };
 
     return Padding(
@@ -261,7 +262,7 @@ class _MiniGamesScreenState extends State<MiniGamesScreen>
           const Text(
             'Difficulty:',
             style: TextStyle(
-              color: Colors.white70,
+              color: Colors.white,
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
@@ -271,50 +272,53 @@ class _MiniGamesScreenState extends State<MiniGamesScreen>
             final isSelected = _selectedDifficulty == d;
             final c = colors[d]!;
             return Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: GestureDetector(
-                onTap: () => setState(() {
-                  _selectedDifficulty = d;
-                  // Replay entrance animation so cards feel refreshed
-                  _entranceController
-                    ..reset()
-                    ..forward();
-                }),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? c.withValues(alpha: 0.9)
-                        : Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isSelected ? c : Colors.white30,
-                      width: 1.5,
+                padding: const EdgeInsets.only(right: 8),
+                child: Semantics(
+                  button: true,
+                  selected: isSelected,
+                  child: GestureDetector(
+                    onTap: () => setState(() {
+                      _selectedDifficulty = d;
+                      // Replay entrance animation so cards feel refreshed
+                      _entranceController
+                        ..reset()
+                        ..forward();
+                    }),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 15),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? c
+                            : Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isSelected ? c : Colors.white30,
+                          width: 1.5,
+                        ),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: c.withValues(alpha: 0.45),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                )
+                              ]
+                            : [],
+                      ),
+                      child: Text(
+                        labels[d]!,
+                        style: TextStyle(
+                          color: isSelected ? InkTokens.on(c) : Colors.white,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.normal,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: c.withValues(alpha: 0.45),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            )
-                          ]
-                        : [],
                   ),
-                  child: Text(
-                    labels[d]!,
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : Colors.white60,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.normal,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ),
-            );
+                ));
           }),
         ],
       ),
@@ -329,6 +333,7 @@ class _MiniGamesScreenState extends State<MiniGamesScreen>
     required Color color,
     required VoidCallback game,
   }) {
+    color = InkTokens.dark(color); // white words on it, and it on white
     final delay = index * 0.12;
     final animation = CurvedAnimation(
       parent: _entranceController,
@@ -758,6 +763,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close, color: Colors.white),
                       onPressed: () => _showExitDialog(),
                     ),
@@ -869,6 +875,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               Align(
                 alignment: Alignment.topLeft,
                 child: IconButton(
+                  tooltip: 'Back',
                   icon: const Icon(Icons.arrow_back,
                       color: Colors.white, size: 28),
                   onPressed: () => Navigator.pop(context),

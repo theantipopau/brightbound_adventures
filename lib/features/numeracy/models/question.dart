@@ -1,7 +1,4 @@
 /// Question model for numeracy activities
-///
-/// Enhanced with support for curriculum metadata (ACARA, NAPLAN, Bloom's taxonomy)
-/// via optional metadata field for Phase 7+ integration.
 class NumeracyQuestion {
   final String id;
   final String skillId;
@@ -12,9 +9,6 @@ class NumeracyQuestion {
   final String? explanation;
   final int difficulty; // 1-5
   final NumeracyQuestionType type;
-  final String? imageAsset; // Optional visual for the question
-  final dynamic
-      metadata; // QuestionMetadata (optional for backwards compatibility)
 
   const NumeracyQuestion({
     required this.id,
@@ -26,8 +20,6 @@ class NumeracyQuestion {
     this.explanation,
     this.difficulty = 1,
     this.type = NumeracyQuestionType.multipleChoice,
-    this.imageAsset,
-    this.metadata,
   });
 
   String get correctAnswer => options[correctIndex];

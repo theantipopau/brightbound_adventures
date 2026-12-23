@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Wraps a card so it reads as a *physical* slab lying on the surface —
 /// the "storybook board-game diorama" cue from the v2.1 3D direction spec
-/// (docs/V2_1_3D_VISUAL_DIRECTION.md §6 A3D-6/A3D-7), applied to question
+/// (docs/archive/V2_1_3D_VISUAL_DIRECTION.md §6 A3D-6/A3D-7), applied to question
 /// cards, feedback panels and preview banners.
 ///
 /// Renders, back to front:

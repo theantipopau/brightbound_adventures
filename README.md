@@ -118,7 +118,7 @@ BrightBound bundles Fredoka and Comfortaa, islands and heroes modelled in Blende
 - Light, dark, system, high-contrast, larger-text, and reduced-motion modes.
 - Mouse, touch, stylus, trackpad, keyboard, text-to-speech, spoken story lines, and optional sound.
 
-Accessibility and theme parity are v2.1 release gates, including contrast, focus, 200% text, reduced motion, and target viewports.
+A test opens each main screen in light, dark and high contrast, and fails if words are too pale, a button is too small or a button has no name. Nobody has tried the game with a real screen reader or switch yet.
 
 ## Architecture
 

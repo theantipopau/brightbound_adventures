@@ -1767,13 +1767,13 @@ class _WorldMapScreenState extends State<WorldMapScreen>
       physics: const BouncingScrollPhysics(),
       child: Row(
         children: [
-          const Padding(
-            padding: EdgeInsets.only(right: 8),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
             child: Text('▶ Play',
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
-                    color: AppColors.textSecondary)),
+                    color: Theme.of(context).colorScheme.onSurface)),
           ),
           ...spaced(8),
           const SizedBox(width: 4),

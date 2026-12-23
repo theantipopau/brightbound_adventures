@@ -129,27 +129,6 @@ class LocalStorageService {
         .toList();
   }
 
-  Future<void> saveCompletedChallenges(
-      Map<String, DailyChallenge> challenges) async {
-    final box = Hive.box(completedChallengesBoxName);
-    final json = challenges.map(
-      (key, value) => MapEntry(key, value.toJson()),
-    );
-    await box.put('completed', json);
-  }
-
-  Future<Map<String, DailyChallenge>> getCompletedChallenges() async {
-    final box = Hive.box(completedChallengesBoxName);
-    final json = box.get('completed') as Map?;
-    if (json == null || json.isEmpty) return {};
-
-    final result = <String, DailyChallenge>{};
-    json.forEach((key, value) {
-      result[key] = DailyChallenge.fromJson(Map<String, dynamic>.from(value));
-    });
-    return result;
-  }
-
   // Helper methods for serialization
   Map<String, dynamic> _skillToMap(Skill skill) => {
         'id': skill.id,

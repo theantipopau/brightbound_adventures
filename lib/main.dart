@@ -15,8 +15,6 @@ import 'package:brightbound_adventures/ui/screens/settings_screen.dart'
     deferred as settings_page;
 import 'package:brightbound_adventures/ui/screens/shop_screen.dart'
     deferred as shop_page;
-import 'package:brightbound_adventures/ui/screens/world_entry_screen.dart'
-    deferred as entry;
 import 'package:brightbound_adventures/ui/screens/zone_detail_screen.dart'
     deferred as zone_page;
 import 'package:brightbound_adventures/ui/screens/privacy_screen.dart'
@@ -38,7 +36,6 @@ void main() async {
       key: ValueKey(load),
       providers: [
         Provider<LocalStorageService>(create: (_) => registry.storage),
-        Provider<SoundEffectsService>(create: (_) => registry.soundEffects),
         ChangeNotifierProvider<AchievementService>.value(
             value: registry.achievements),
         ChangeNotifierProvider<ShopService>.value(value: registry.shop),
@@ -85,10 +82,10 @@ class BrightBoundApp extends StatelessWidget {
     return Consumer2<ThemeModeService, VisualAccessibilityService>(
       builder: (context, themeModeService, visualAccessibility, _) {
         final lightTheme = visualAccessibility.highContrast
-            ? _highContrastTheme(AppTheme.lightTheme())
+            ? highContrastTheme(AppTheme.lightTheme())
             : AppTheme.lightTheme();
         final darkTheme = visualAccessibility.highContrast
-            ? _highContrastTheme(AppTheme.darkTheme())
+            ? highContrastTheme(AppTheme.darkTheme())
             : AppTheme.darkTheme();
         ThemeData spaced(ThemeData theme) => visualAccessibility.easySpacing
             ? theme.copyWith(
@@ -116,7 +113,7 @@ class BrightBoundApp extends StatelessWidget {
             // journeys stay usable at 200% text. Raised to 2.0 so a real
             // 200% platform setting is actually honoured; overflow this
             // exposes is being audited and fixed screen-by-screen (see
-            // docs/PROMPT_MD_EXECUTION_TRACKER.md, Phase 3).
+            // docs/archive/PROMPT_MD_EXECUTION_TRACKER.md, Phase 3).
             final adjustedMediaQuery = mediaQuery.copyWith(
               disableAnimations:
                   platformReducedMotion || visualAccessibility.reduceMotion,
@@ -142,8 +139,6 @@ class BrightBoundApp extends StatelessWidget {
               '/avatar-creator': (_) =>
                   Theme(data: lightTheme, child: const AvatarCreatorScreen()),
               '/world-map': (_) => const WorldScreen(),
-              '/world-entry': (_) =>
-                  Later(entry.loadLibrary, () => entry.WorldEntryScreen()),
               '/settings': (_) => Later(settings_page.loadLibrary,
                   () => settings_page.SettingsScreen()),
               '/shop': (_) =>
@@ -168,27 +163,28 @@ class BrightBoundApp extends StatelessWidget {
       },
     );
   }
+}
 
-  ThemeData _highContrastTheme(ThemeData theme) {
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final adjustedScheme = scheme.copyWith(
-      primary: isDark ? const Color(0xFFFFD6E5) : const Color(0xFF9A003F),
-      secondary: isDark ? const Color(0xFFD8C8FF) : const Color(0xFF3200A3),
-      tertiary: isDark ? const Color(0xFFB9FAFF) : const Color(0xFF006B78),
-      surface: isDark ? Colors.black : Colors.white,
-      onSurface: isDark ? Colors.white : Colors.black,
-      error: isDark ? const Color(0xFFFFB4AB) : const Color(0xFFB00020),
-    );
+/// The same theme with stronger edges and ink.
+ThemeData highContrastTheme(ThemeData theme) {
+  final scheme = theme.colorScheme;
+  final isDark = theme.brightness == Brightness.dark;
+  final adjustedScheme = scheme.copyWith(
+    primary: isDark ? const Color(0xFFFFD6E5) : const Color(0xFF9A003F),
+    secondary: isDark ? const Color(0xFFD8C8FF) : const Color(0xFF3200A3),
+    tertiary: isDark ? const Color(0xFFB9FAFF) : const Color(0xFF006B78),
+    surface: isDark ? Colors.black : Colors.white,
+    onSurface: isDark ? Colors.white : Colors.black,
+    error: isDark ? const Color(0xFFFFB4AB) : const Color(0xFFB00020),
+  );
 
-    return theme.copyWith(
-      colorScheme: adjustedScheme,
-      scaffoldBackgroundColor: isDark ? Colors.black : Colors.white,
-      dividerColor: adjustedScheme.onSurface.withValues(alpha: 0.42),
-      focusColor: adjustedScheme.tertiary.withValues(alpha: 0.55),
-      highlightColor: adjustedScheme.tertiary.withValues(alpha: 0.18),
-    );
-  }
+  return theme.copyWith(
+    colorScheme: adjustedScheme,
+    scaffoldBackgroundColor: isDark ? Colors.black : Colors.white,
+    dividerColor: adjustedScheme.onSurface.withValues(alpha: 0.42),
+    focusColor: adjustedScheme.tertiary.withValues(alpha: 0.55),
+    highlightColor: adjustedScheme.tertiary.withValues(alpha: 0.18),
+  );
 }
 
 class SplashScreen extends StatefulWidget {

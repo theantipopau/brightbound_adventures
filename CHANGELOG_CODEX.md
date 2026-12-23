@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-24 - Easier to read, easier to press
+
+**Words you can read.** Every main screen was measured in light, dark and high contrast. The progress page, parent dashboard, trophy room, mini games and shop had pale words on pale cards, and in light mode the trophy room's filter names were white on white. All of them now have enough contrast.
+
+**Buttons you can press.** The difficulty buttons in the mini games were 36 pixels tall and the flat map's buttons were a little small. Back buttons and settings switches now have names, so a screen reader can say what they do.
+
+**A test keeps it that way.** `test/ui/access_test.dart` opens 13 screens in four looks and fails if words are too pale, a button is too small or a button has no name. The title screen, map, shop, story and question panels in the 3D world were measured in a browser at three phone sizes. Nobody has tried the game with a real screen reader or switch yet.
+
+**Daily challenges are real.** On the flat map, pressing Start used to mark a made-up challenge as done and promise XP that never came. The page now shows the day's three challenges and counts right answers from quests, and pressing one opens its island. Two challenges asked for skills that did not exist.
+
+**Tidying.** About 3,900 lines that nothing used are gone, including the old world entry screen. Ten finished plans and old setup notes moved to `docs/archive`, and the architecture and setup guides were written again to match the game.
+
 ## 2026-12-24 - The islands find their voice
 
 **Characters talk out loud.** 148 lines are now spoken: every part of the story, what is broken at the start of each quest, a cheer from the guardian at the end, every boss, and the hosts of the reef, the desert and the snow. Lips and words keep to the recording. Everything else still has the soft babble. Each of the 19 speakers has a voice made for this game, and the guardians' cheers were rewritten to be sillier and more Australian.

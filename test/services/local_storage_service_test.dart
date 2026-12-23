@@ -10,7 +10,7 @@
 // _checkAppState() in main.dart. A corrupt or partially-written avatar
 // record (app killed mid-write, an old/incompatible schema) would throw
 // during startup and hang the splash screen forever with no recovery path
-// for the player. See CHANGELOG_CODEX.md / docs/PROMPT_MD_EXECUTION_TRACKER.md
+// for the player. See CHANGELOG_CODEX.md / docs/archive/PROMPT_MD_EXECUTION_TRACKER.md
 // (2026-09-15 entry) for the full root-cause note.
 import 'dart:io';
 

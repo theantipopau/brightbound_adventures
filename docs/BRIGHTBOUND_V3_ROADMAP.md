@@ -125,14 +125,14 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Move a save** between devices with a file, so no account is needed. *Web only for now.*
 - [x] **Privacy page, delete everything in one step, and a policy that matches the app.** *Outside links now ask for a grown-up. The game engine comes from our own site, so only some fonts still come from Google.*
 - [ ] **Privacy Code review** by someone qualified, before December 2027. Nobody has given legal advice on this yet.
-- [ ] **Access pass.** Keyboard, screen reader, switch, dyslexia-friendly spacing, colour contrast, and one-handed play. *Done: easier reading spacing, larger text and read aloud in the 3D world. Still to do: test with a real screen reader and switch, and measure contrast.*
+- [ ] **Access pass.** Keyboard, screen reader, switch, dyslexia-friendly spacing, colour contrast, and one-handed play. *Done: easier reading spacing, larger text and read aloud. Contrast, button size and button names are now measured by a test on every main screen, in light, dark and high contrast. Still to do: test with a real screen reader and switch.*
 
 ## Tidying as we go
 
 - [x] Delete the old question generators and banks in `lib/core/utils`.
-- [ ] Delete `OnboardingScreen` and other screens that nothing opens.
+- [x] Delete `OnboardingScreen` and other screens that nothing opens.
 - [ ] Split `world_map_screen.dart` (4,241 lines) when it is next changed.
-- [ ] Move finished phase and session reports in `docs/` into one archive folder.
+- [x] Move finished phase and session reports in `docs/` into one archive folder. *See `docs/archive`.*
 
 ## How each piece is made
 

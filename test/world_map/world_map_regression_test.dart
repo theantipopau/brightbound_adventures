@@ -11,7 +11,7 @@
 // each target viewport/theme, the HUD/zone/quest-panel content a player
 // depends on is present, and semantics for zone cards resolve. True pixel
 // goldens should be baselined from the CI (Linux) runner as a fast-follow
-// (see docs/V2_1_ROADMAP_TRACKER.md, WM-1).
+// (see docs/archive/V2_1_ROADMAP_TRACKER.md, WM-1).
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/ui/screens/world_map_screen.dart';
@@ -206,7 +206,7 @@ void main() {
     }
   }
 
-  // 200% text-scale coverage (Phase 3 of docs/PROMPT_MD_EXECUTION_TRACKER.md):
+  // 200% text-scale coverage (Phase 3 of docs/archive/PROMPT_MD_EXECUTION_TRACKER.md):
   // main.dart's global text-scale clamp used to cap the real platform
   // setting down to 1.28x, so nothing had ever exercised this screen at a
   // genuine 200% scale. Limited to the narrowest phone breakpoint (the

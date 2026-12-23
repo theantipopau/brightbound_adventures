@@ -591,7 +591,7 @@ class WorldMapCompactBottomSheet extends StatelessWidget {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: selected.color,
                               foregroundColor: scheme.onPrimary,
-                              minimumSize: const Size(64, 40),
+                              minimumSize: const Size(64, 56),
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 12),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -603,8 +603,7 @@ class WorldMapCompactBottomSheet extends StatelessWidget {
                             onPressed: onExpand,
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
-                                minWidth: 36, minHeight: 36),
-                            visualDensity: VisualDensity.compact,
+                                minWidth: 56, minHeight: 56),
                             icon: const Icon(Icons.expand_less_rounded),
                           ),
                         ],
@@ -626,13 +625,13 @@ class WorldMapCompactBottomSheet extends StatelessWidget {
                   physics: const BouncingScrollPhysics(),
                   child: Row(
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(right: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
                         child: Text('▶ Play',
                             style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,
-                                color: AppColors.textSecondary)),
+                                color: scheme.onSurface)),
                       ),
                       if (on3DWorld != null) ...[
                         dockAction(

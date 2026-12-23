@@ -12,6 +12,5 @@ export 'confetti_burst.dart';
 export 'juicy_button.dart';
 export 'animated_answer_option.dart';
 export 'quiz_widgets.dart';
-export 'typewriter_text.dart';
 export 'star_burst_overlay.dart';
 export 'zone_badge.dart';

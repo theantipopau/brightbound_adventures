@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
-import 'package:brightbound_adventures/ui/themes/semantic_colors.dart';
+import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/parent_tools.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -78,7 +78,12 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     if (!_isUnlocked) {
       return _buildPinScreen();
     }
-    return _buildDashboard();
+    // Its cards are always white, so its words and buttons are always dark.
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.brightness == Brightness.dark ? AppTheme.lightTheme() : theme,
+      child: _buildDashboard(),
+    );
   }
 
   Widget _buildPinScreen() {
@@ -138,7 +143,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                                 : 'Enter the same PIN again',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.8),
+                      color: Colors.white,
                       fontSize: 16,
                     ),
                   ),
@@ -189,10 +194,10 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                   // Back button
                   TextButton.icon(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white70),
+                    icon: const Icon(Icons.arrow_back, color: Colors.white),
                     label: const Text(
                       'Back to Game',
-                      style: TextStyle(color: Colors.white70),
+                      style: TextStyle(color: Colors.white),
                     ),
                   ),
 
@@ -203,7 +208,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                       onPressed: () => setState(_startGate),
                       child: const Text(
                         'Forgot PIN?',
-                        style: TextStyle(color: Colors.white70),
+                        style: TextStyle(color: Colors.white),
                       ),
                     ),
                 ],
@@ -636,6 +641,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                   expandedHeight: 110,
                   backgroundColor: Colors.indigo.shade700,
                   leading: IconButton(
+                    tooltip: 'Back',
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -834,15 +840,13 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(
-                        color: Colors.amber.withValues(alpha: 0.25),
+                        color: Colors.amber,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: Colors.amber.withValues(alpha: 0.55)),
                       ),
                       child: Text(
                         'Lv. ${avatar.level}',
-                        style: const TextStyle(
-                            color: Colors.amber,
+                        style: TextStyle(
+                            color: InkTokens.on(Colors.amber),
                             fontWeight: FontWeight.bold,
                             fontSize: 13),
                       ),
@@ -864,7 +868,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                   '${avatar.experiencePoints} / ${avatar.nextLevelXP} XP  •  '
                   '${streakService.streakEmoji} ${streakService.currentStreak}-day streak',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: Colors.white,
                     fontSize: 12,
                   ),
                 ),
@@ -938,12 +942,12 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: color,
+              color: InkTokens.dark(color),
             ),
           ),
           Text(
             label,
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
             textAlign: TextAlign.center,
           ),
         ],
@@ -978,48 +982,55 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
               final day = now.subtract(Duration(days: 6 - i));
               final played = activity[i];
               final isToday = i == 6;
-              return Column(
-                children: [
-                  AnimatedContainer(
-                    duration: Duration(milliseconds: 300 + i * 60),
-                    curve: Curves.elasticOut,
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: played
-                          ? const Color(0xFF4CAF50)
-                          : Colors.grey.shade100,
-                      shape: BoxShape.circle,
-                      border: isToday
-                          ? Border.all(color: Colors.indigo.shade400, width: 2)
-                          : null,
-                      boxShadow: played
-                          ? [
-                              BoxShadow(
-                                  color: Colors.green.withValues(alpha: 0.35),
-                                  blurRadius: 8)
-                            ]
-                          : null,
-                    ),
-                    child: Icon(
-                      played ? Icons.check_rounded : Icons.remove,
-                      size: 18,
-                      color: played ? Colors.white : Colors.grey.shade300,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    dayAbbr[day.weekday - 1],
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isToday
-                          ? Colors.indigo.shade600
-                          : Colors.grey.shade500,
-                      fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-                    ),
-                  ),
-                ],
-              );
+              return Flexible(
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        children: [
+                          AnimatedContainer(
+                            duration: Duration(milliseconds: 300 + i * 60),
+                            curve: Curves.elasticOut,
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: played
+                                  ? const Color(0xFF4CAF50)
+                                  : Colors.grey.shade100,
+                              shape: BoxShape.circle,
+                              border: isToday
+                                  ? Border.all(
+                                      color: Colors.indigo.shade400, width: 2)
+                                  : null,
+                              boxShadow: played
+                                  ? [
+                                      BoxShadow(
+                                          color: Colors.green
+                                              .withValues(alpha: 0.35),
+                                          blurRadius: 8)
+                                    ]
+                                  : null,
+                            ),
+                            child: Icon(
+                              played ? Icons.check_rounded : Icons.remove,
+                              size: 18,
+                              color:
+                                  played ? Colors.white : Colors.grey.shade300,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            dayAbbr[day.weekday - 1],
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isToday
+                                  ? Colors.indigo.shade600
+                                  : Colors.grey.shade700,
+                              fontWeight:
+                                  isToday ? FontWeight.bold : FontWeight.normal,
+                            ),
+                          ),
+                        ],
+                      )));
             }),
           ),
           const SizedBox(height: 14),
@@ -1053,7 +1064,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
       decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 
   TextStyle get _legendStyle =>
-      TextStyle(fontSize: 11, color: Colors.grey.shade500);
+      TextStyle(fontSize: 11, color: Colors.grey.shade700);
 
   // ── Skills overview donut ────────────────────────────────────────────────
 
@@ -1097,10 +1108,10 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
               children: [
                 Text(
                   '$pct% Complete',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
-                      color: Colors.green),
+                      color: Colors.green.shade800),
                 ),
                 const SizedBox(height: 10),
                 _legendRow(Colors.green, 'Mastered', stats.mastered as int),
@@ -1130,7 +1141,9 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
           Expanded(child: Text(label, style: const TextStyle(fontSize: 12))),
           Text('$count',
               style: TextStyle(
-                  fontWeight: FontWeight.bold, color: color, fontSize: 12)),
+                  fontWeight: FontWeight.bold,
+                  color: InkTokens.dark(color),
+                  fontSize: 12)),
         ],
       );
 
@@ -1209,7 +1222,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                       '${stats.masteredSkills}/${stats.totalSkills}',
                       style: TextStyle(
                           fontSize: 13,
-                          color: color,
+                          color: InkTokens.dark(color),
                           fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -1233,7 +1246,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                           ? '✅ Zone Mastered!'
                           : '${(masteryProgress * 100).toStringAsFixed(0)}% mastered',
                       style:
-                          TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                          TextStyle(fontSize: 11, color: Colors.grey.shade700),
                     ),
                     if (accuracy > 0)
                       Container(
@@ -1247,7 +1260,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                           '${(accuracy * 100).toStringAsFixed(0)}% acc',
                           style: TextStyle(
                               fontSize: 11,
-                              color: accColor,
+                              color: InkTokens.dark(accColor),
                               fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -1280,7 +1293,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
         child: Center(
           child: Text(
             'No sessions recorded yet — start practising!',
-            style: TextStyle(color: Colors.grey.shade500),
+            style: TextStyle(color: Colors.grey.shade700),
           ),
         ),
       );
@@ -1327,7 +1340,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                                 fontWeight: FontWeight.w600, fontSize: 13)),
                         Text('${skill.attempts} session(s)',
                             style: TextStyle(
-                                fontSize: 11, color: Colors.grey.shade500)),
+                                fontSize: 11, color: Colors.grey.shade700)),
                       ],
                     ),
                   ),
@@ -1341,7 +1354,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                     child: Text(
                       '${(accuracy * 100).toStringAsFixed(0)}%',
                       style: TextStyle(
-                          color: accColor,
+                          color: InkTokens.dark(accColor),
                           fontWeight: FontWeight.bold,
                           fontSize: 12),
                     ),
@@ -1428,7 +1441,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                 const SizedBox(height: 4),
                 Text(
                   '${(progress * 100).toStringAsFixed(0)}% complete',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
                 ),
               ],
             ),
@@ -1509,14 +1522,14 @@ class _SkillDonutChartState extends State<_SkillDonutChart>
             children: [
               Text(
                 '$pct%',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Colors.green),
+                    color: Colors.green.shade800),
               ),
               Text(
                 'done',
-                style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                style: TextStyle(fontSize: 10, color: Colors.grey.shade700),
               ),
             ],
           ),

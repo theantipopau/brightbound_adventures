@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/ui/themes/ink_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/models/achievement.dart';
 
@@ -59,7 +60,7 @@ class AchievementCard extends StatelessWidget {
                 child: isLocked
                     ? Icon(
                         Icons.lock,
-                        color: Colors.grey[600],
+                        color: Colors.grey[800],
                         size: 28,
                       )
                     : Text(
@@ -75,16 +76,17 @@ class AchievementCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: Text(
-                          achievement.name,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isLocked ? Colors.grey[600] : Colors.black87,
-                          ),
+                      Text(
+                        achievement.name,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: isLocked ? Colors.grey[800] : Colors.black87,
                         ),
                       ),
                       // Tier badge
@@ -102,9 +104,8 @@ class AchievementCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: achievement.tier == AchievementTier.gold
-                                ? Colors.black87
-                                : Colors.white,
+                            color: InkTokens.on(
+                                isLocked ? Colors.grey[400]! : tierColor),
                           ),
                         ),
                       ),
@@ -115,7 +116,7 @@ class AchievementCard extends StatelessWidget {
                     achievement.description,
                     style: TextStyle(
                       fontSize: 13,
-                      color: isLocked ? Colors.grey[500] : Colors.grey[600],
+                      color: Colors.grey[800],
                     ),
                   ),
                   if (!achievement.isUnlocked) ...[
@@ -135,7 +136,7 @@ class AchievementCard extends StatelessWidget {
                       '${achievement.currentProgress}/${achievement.requirement}',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.grey[500],
+                        color: Colors.grey[800],
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -145,7 +146,7 @@ class AchievementCard extends StatelessWidget {
                       'Unlocked ${_formatDate(achievement.unlockedAt!)}',
                       style: TextStyle(
                         fontSize: 11,
-                        color: tierColor,
+                        color: InkTokens.dark(tierColor),
                         fontWeight: FontWeight.bold,
                       ),
                     ),

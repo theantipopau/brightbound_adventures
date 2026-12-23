@@ -91,6 +91,7 @@ class _ShopScreenState extends State<ShopScreen>
       child: Row(
         children: [
           IconButton(
+            tooltip: 'Back',
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             style: IconButton.styleFrom(
@@ -170,7 +171,7 @@ class _ShopScreenState extends State<ShopScreen>
         ),
         dividerColor: Colors.transparent,
         labelColor: Colors.white,
-        unselectedLabelColor: Colors.white.withValues(alpha: 0.6),
+        unselectedLabelColor: Colors.white,
         tabAlignment: TabAlignment.start,
         tabs: ShopCategory.values.map((category) {
           return Tab(
@@ -318,7 +319,7 @@ class _ShopScreenState extends State<ShopScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.76),
+                          color: Colors.white,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -376,7 +377,7 @@ class _ShopScreenState extends State<ShopScreen>
                 Text(
                   'Nothing here yet!',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.8),
+                    color: Colors.white,
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
                   ),
@@ -525,7 +526,9 @@ class _ShopScreenState extends State<ShopScreen>
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: isEquipped ? Colors.indigo : Colors.green,
+                      color: isEquipped
+                          ? Colors.indigo
+                          : InkTokens.dark(Colors.green),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(

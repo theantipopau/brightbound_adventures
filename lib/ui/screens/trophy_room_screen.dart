@@ -52,6 +52,7 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen>
                 child: Row(
                   children: [
                     IconButton(
+                      tooltip: 'Back',
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.arrow_back, color: Colors.white),
                       style: IconButton.styleFrom(
@@ -76,7 +77,7 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen>
                               return Text(
                                 '${service.unlockedCount}/${service.totalCount} Unlocked',
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.8),
+                                  color: Colors.white,
                                   fontSize: 16,
                                 ),
                               );
@@ -141,7 +142,9 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen>
                   ),
                   dividerColor: Colors.transparent,
                   labelColor: Colors.white,
-                  unselectedLabelColor: Colors.white.withValues(alpha: 0.6),
+                  unselectedLabelColor: Colors.white,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  labelPadding: EdgeInsets.zero,
                   tabs: const [
                     Tab(text: 'All'),
                     Tab(text: 'Unlocked'),
@@ -227,7 +230,7 @@ class _TrophyRoomScreenState extends State<TrophyRoomScreen>
             _selectedCategory = selected ? category : null;
           });
         },
-        backgroundColor: Colors.white.withValues(alpha: 0.1),
+        backgroundColor: Colors.deepPurple.shade600,
         selectedColor: Colors.white,
         labelStyle: TextStyle(
           color: isSelected ? Colors.deepPurple : Colors.white,

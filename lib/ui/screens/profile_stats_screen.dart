@@ -14,7 +14,7 @@ import '../widgets/xp_widgets.dart';
 /// QuestSessionHistoryService) — not the legacy `StatsService`/`PlayerStats`
 /// model, which nothing in the app ever writes to and which therefore
 /// always showed a fresh, all-zero record regardless of real play. See
-/// docs/PROMPT_MD_EXECUTION_TRACKER.md for the root-cause investigation.
+/// docs/archive/PROMPT_MD_EXECUTION_TRACKER.md for the root-cause investigation.
 class ProfileStatsScreen extends StatefulWidget {
   const ProfileStatsScreen({super.key});
 
@@ -311,7 +311,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
         gradient: LinearGradient(
           colors: [
             Colors.purple.shade700,
-            Colors.blue.shade600,
+            Colors.blue.shade800,
           ],
         ),
         borderRadius: BorderRadius.circular(20),
@@ -332,7 +332,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
                 'Current Level',
                 style: TextStyle(
                   fontSize: 18,
-                  color: Colors.white70,
+                  color: Colors.white,
                 ),
               ),
               LevelBadge(level: avatar.level, size: 60),
@@ -453,7 +453,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: color,
+                color: InkTokens.dark(color),
               ),
             ),
             const SizedBox(height: 4),
@@ -461,7 +461,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
               label,
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey.shade600,
+                color: Colors.grey.shade700,
               ),
               textAlign: TextAlign.center,
               maxLines: 2,
@@ -500,6 +500,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -558,6 +559,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ),
@@ -570,7 +572,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
                     status.reason,
                     style: TextStyle(
                       fontSize: 11,
-                      color: Colors.grey.shade600,
+                      color: Colors.grey.shade700,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -644,7 +646,7 @@ class _ProfileStatsScreenState extends State<ProfileStatsScreen> {
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: InkTokens.dark(color),
             ),
           ),
         ],

@@ -122,7 +122,7 @@ class WorldMapAdventureBar extends StatelessWidget {
       right: 10,
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           color: theme.colorScheme.surface.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(18),
@@ -137,6 +137,8 @@ class WorldMapAdventureBar extends StatelessWidget {
             PopupMenuButton<String>(
               tooltip: 'Adventure menu',
               onSelected: _selectMenuAction,
+              constraints: const BoxConstraints(minWidth: 220),
+              style: IconButton.styleFrom(minimumSize: const Size(56, 56)),
               icon: const Icon(Icons.menu_rounded),
               itemBuilder: (context) => const [
                 PopupMenuItem(
@@ -228,7 +230,7 @@ class WorldMapAdventureBar extends StatelessWidget {
         onTap: onAvatarInfo,
         child: Container(
           width: compact ? null : 248,
-          height: compact ? 48 : 58,
+          height: compact ? 56 : 58,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
             gradient: LinearGradient(

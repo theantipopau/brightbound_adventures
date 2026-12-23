@@ -113,6 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Row(
         children: [
           IconButton(
+            tooltip: 'Back',
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => Navigator.pop(context),
           ),
@@ -176,7 +177,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _buildSwitchTile(
                 title: 'High Contrast',
-                subtitle: 'Sharper surfaces and stronger readable edges',
+                subtitle: 'Stronger edges and darker words',
                 value: _highContrast,
                 onChanged: (value) {
                   setState(() => _highContrast = value);
@@ -187,7 +188,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _buildSwitchTile(
                 title: 'Larger Text',
-                subtitle: 'Gently increases app text without breaking layouts',
+                subtitle: 'Makes the words bigger',
                 value: _largeText,
                 onChanged: (value) {
                   setState(() => _largeText = value);
@@ -226,7 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _buildSwitchTile(
                 title: 'Reduce Motion',
-                subtitle: 'Softens looping effects and respects motion comfort',
+                subtitle: 'Fewer things move by themselves',
                 value: _reduceMotion,
                 onChanged: (value) {
                   setState(() => _reduceMotion = value);
@@ -282,7 +283,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               _buildInfoTile(
                 title: 'Version',
-                value: '1.0.0',
+                value: '2.0.0',
               ),
               _buildInfoTile(
                 title: 'Created By',
@@ -358,14 +359,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return ListTile(
+    return SwitchListTile(
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle),
-      trailing: Switch(
-        value: value,
-        onChanged: onChanged,
-        activeThumbColor: AppColors.primary,
-      ),
+      value: value,
+      onChanged: onChanged,
+      activeThumbColor: AppColors.primary,
     );
   }
 

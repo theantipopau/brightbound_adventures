@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/ui/themes/ink_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/models/avatar.dart';
@@ -81,7 +82,8 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
     final isPurchased = widget.owned;
     final need = widget.item.need;
     final canAfford = need == null && widget.canAfford;
-    final categoryColor = ShopHelper.getCategoryColor(widget.item.category);
+    final categoryColor =
+        InkTokens.dark(ShopHelper.getCategoryColor(widget.item.category));
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -109,8 +111,8 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                 gradient: LinearGradient(
                   colors: isPurchased
                       ? [
-                          Colors.green.shade400,
-                          Colors.green.shade600,
+                          Colors.green.shade800,
+                          Colors.green.shade800,
                         ]
                       : [
                           categoryColor.withValues(
@@ -183,7 +185,7 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                                   ),
                                   child: Icon(
                                     Icons.check,
-                                    color: Colors.green.shade600,
+                                    color: Colors.green.shade800,
                                     size: 14,
                                   ),
                                 ),
@@ -247,14 +249,14 @@ class _ModernShopItemCardState extends State<ModernShopItemCard>
                                         ? [
                                             Icon(
                                               Icons.check_circle,
-                                              color: Colors.green.shade600,
+                                              color: Colors.green.shade800,
                                               size: 16,
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
                                               'Yours',
                                               style: TextStyle(
-                                                color: Colors.green.shade600,
+                                                color: Colors.green.shade800,
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 13,
                                               ),

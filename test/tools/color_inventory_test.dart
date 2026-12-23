@@ -21,69 +21,69 @@ import 'package:flutter_test/flutter_test.dart';
 /// colors are included at their real counts, not exempted — the point of
 /// this test is visibility into the total, not letting any file opt out.
 const Map<String, int> _colorUsageAllowlist = {
-  'lib/ui/screens/world_map_screen.dart': 217,
-  'lib/ui/screens/world_map/world_map_living_board.dart': 11,
-  'lib/ui/themes/app_theme.dart': 158,
+  'lib/ui/screens/world_map_screen.dart': 166,
+  'lib/ui/screens/world_map/world_map_living_board.dart': 2,
+  // +2 on 2026-12-24: darker pink words on buttons (access pass). Same day:
+  // +2 dark words on white cards in profile_stats_screen.dart, and +1 for
+  // InkTokens.dark() in ink_tokens.dart.
+  'lib/ui/themes/app_theme.dart': 160,
   // The 3D world's own ink, sun and ice, for the screens around it.
   'lib/ui/themes/game_look.dart': 4,
-  'lib/ui/screens/parent_dashboard_screen.dart': 118,
-  'lib/ui/screens/avatar_creator_screen.dart': 56,
-  'lib/ui/screens/mini_games_screen.dart': 72,
-  'lib/features/logic/widgets/logic_game.dart': 67,
+  'lib/ui/screens/parent_dashboard_screen.dart': 117,
+  'lib/ui/screens/avatar_creator_screen.dart': 42,
+  'lib/ui/screens/mini_games_screen.dart': 71,
+  'lib/features/logic/widgets/logic_game.dart': 63,
   'lib/ui/themes/zone_palettes.dart': 64,
-  'lib/features/numeracy/widgets/numeracy_game.dart': 61,
+  'lib/features/numeracy/widgets/numeracy_game.dart': 50,
   'lib/ui/screens/boss_battle_screen.dart': 9,
-  'lib/features/storytelling/widgets/story_game.dart': 55,
-  'lib/main.dart': 53,
+  'lib/features/storytelling/widgets/story_game.dart': 48,
+  'lib/main.dart': 19,
   // Raised from 48 during the 2026-10-10 clipping pass: the Discovery
   // Meter row got contrast-correct inks (blueGrey.shade800 label,
   // brown.shade800 shield text) while being made overflow-proof.
-  'lib/features/science/widgets/science_game.dart': 50,
-  'lib/ui/screens/world_entry_screen.dart': 46,
-  'lib/features/literacy/widgets/multiple_choice_game.dart': 43,
+  'lib/features/science/widgets/science_game.dart': 47,
+  'lib/features/literacy/widgets/multiple_choice_game.dart': 37,
   'lib/ui/themes/semantic_colors.dart': 39,
-  'lib/features/logic/widgets/logic_results_screen.dart': 39,
-  'lib/ui/screens/daily_challenge_screen.dart': 37,
-  'lib/ui/screens/shop_screen.dart': 36,
+  'lib/features/logic/widgets/logic_results_screen.dart': 38,
+  'lib/ui/screens/shop_screen.dart': 34,
   // Raised from 36 during the 2026-10-10 movement/art pass: the arena
   // backdrop painter gained a radial glow, amber dashed energy ring,
   // sparkle grid, and viewfinder brackets (6 reviewed white/amber tones).
-  'lib/features/motor/widgets/motor_game.dart': 42,
-  'lib/ui/widgets/animated_answer_option.dart': 35,
-  'lib/ui/widgets/animated_character.dart': 34,
+  'lib/features/motor/widgets/motor_game.dart': 40,
+  'lib/ui/widgets/animated_answer_option.dart': 32,
+  'lib/ui/widgets/animated_character.dart': 33,
   // Raised from 32 during the Player Profile data-correctness fix
   // (2026-09-15): added 7 zone-state status-chip colours (one per
   // WorldMapZoneState) so state is communicated by colour+icon+label
   // together, not colour alone.
-  'lib/ui/screens/profile_stats_screen.dart': 39,
+  'lib/ui/screens/profile_stats_screen.dart': 41,
   // New 2026-10-09 (contrast pass): the single shared home for the
   // black/white ink bookends behind InkTokens.on() — see its doc comment.
   // Raised from 2 during the 2026-10-09 contrast pass: onTint() composites
   // the chip tint over white with one more Colors.white use, keeping every
   // accent-tinted quiz chip's ink derived instead of re-literal'd per game.
-  'lib/ui/themes/ink_tokens.dart': 3,
-  'lib/features/storytelling/widgets/story_results_screen.dart': 32,
-  'lib/features/motor/widgets/motor_results_screen.dart': 29,
-  'lib/features/literacy/widgets/quiz_results_screen.dart': 27,
-  'lib/ui/widgets/modern_shop_item_card.dart': 26,
-  'lib/features/mini_games/pattern_puzzle_game.dart': 26,
+  'lib/ui/themes/ink_tokens.dart': 4,
+  'lib/features/storytelling/widgets/story_results_screen.dart': 31,
+  'lib/features/motor/widgets/motor_results_screen.dart': 28,
+  'lib/features/literacy/widgets/quiz_results_screen.dart': 20,
+  'lib/ui/widgets/modern_shop_item_card.dart': 18,
+  'lib/features/mini_games/pattern_puzzle_game.dart': 25,
   // Raised from 24 during the 2026-10-10 reward-pass: XP gain tiers and
   // the improved confetti/burst painters added 8 reviewed literal tones.
-  'lib/ui/widgets/reward_animations.dart': 32,
-  'lib/ui/widgets/achievement_card.dart': 24,
+  'lib/ui/widgets/reward_animations.dart': 10,
+  'lib/ui/widgets/achievement_card.dart': 22,
   'lib/ui/screens/trophy_room_screen.dart': 24,
-  'lib/ui/widgets/quiz_widgets.dart': 23,
-  'lib/features/science/widgets/science_results_screen.dart': 21,
+  'lib/ui/widgets/quiz_widgets.dart': 5,
+  'lib/features/science/widgets/science_results_screen.dart': 19,
   'lib/features/mini_games/word_search_game.dart': 20,
-  'lib/ui/widgets/zone_mastered_celebration.dart': 19,
-  'lib/ui/widgets/xp_widgets.dart': 19,
-  'lib/features/numeracy/widgets/numeracy_results_screen.dart': 17,
+  'lib/ui/widgets/zone_mastered_celebration.dart': 18,
+  'lib/ui/widgets/xp_widgets.dart': 14,
+  'lib/features/numeracy/widgets/numeracy_results_screen.dart': 16,
   'lib/features/mini_games/memory_match_game.dart': 17,
-  'lib/ui/widgets/juicy_button.dart': 16,
+  'lib/ui/widgets/juicy_button.dart': 13,
   // +1: the green hill under the running hero.
   'lib/ui/widgets/loading_screen.dart': 15,
-  'lib/ui/screens/settings_screen.dart': 12,
-  'lib/ui/widgets/responsive_quiz_layout.dart': 11,
+  'lib/ui/screens/settings_screen.dart': 8,
   'lib/features/storytelling/screens/story_practice_screen.dart': 11,
   'lib/features/logic/screens/logic_practice_screen.dart': 11,
   'lib/ui/screens/mastery_certificate_screen.dart': 10,
@@ -97,9 +97,8 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/ui/painters/board_tile_painter.dart': 7,
   'lib/core/services/animation_service.dart': 9,
   'lib/features/motor/models/motor_game.dart': 8,
-  'lib/features/science/screens/science_practice_screen.dart': 6,
-  'lib/core/models/daily_challenge.dart': 6,
-  'lib/core/models/shop_item.dart': 5,
+  'lib/features/science/screens/science_practice_screen.dart': 5,
+  'lib/core/models/shop_item.dart': 4,
   // Each zone's identity colour is genuinely content data (one colour per
   // zone, not styling) — see ZoneCatalog's own doc comment.
   'lib/core/models/zone_catalog.dart': 9,
@@ -107,13 +106,12 @@ const Map<String, int> _colorUsageAllowlist = {
   'lib/core/models/achievement.dart': 4,
   'lib/ui/widgets/star_burst_overlay.dart': 3,
   'lib/ui/widgets/animated_score_counter.dart': 3,
-  'lib/features/numeracy/screens/numeracy_practice_screen.dart': 3,
+  'lib/features/numeracy/screens/numeracy_practice_screen.dart': 2,
   'lib/ui/widgets/visual_effects/particle_background.dart': 2,
   'lib/ui/transitions/transitions.dart': 2,
   'lib/ui/widgets/difficulty_indicator.dart': 1,
   'lib/ui/widgets/branded_back_button.dart': 1,
   'lib/ui/painters/shadow_painter.dart': 1,
-  'lib/ui/components/pressable.dart': 1,
   'lib/features/literacy/screens/skill_practice_screen.dart': 1,
   // New 2026-10-10 (living board pass): the parallax horizon painter's
   // sky/atmosphere gradients are procedural painter shading, not UI
@@ -125,7 +123,7 @@ const Map<String, int> _colorUsageAllowlist = {
   // mini-games, teal shop, reward achievements + textSecondary caption).
   // Same set, new home — reviewed at its real count.
   // +1: the 3D World dock button.
-  'lib/ui/screens/world_map/world_map_quest_lens.dart': 6,
+  'lib/ui/screens/world_map/world_map_quest_lens.dart': 5,
   // New 2026-10-10 (A3 companion pass): reactive emoji badges and mood
   // tints keyed to avatar emotion states — small reviewed set, real count.
   'lib/ui/widgets/companion_reactions.dart': 6,

@@ -575,7 +575,7 @@ class AppTheme {
         onPrimaryContainer: AppColors.primaryDark,
         secondary: secondaryColor,
         onSecondary: Colors.white,
-        secondaryContainer: AppColors.secondaryLight,
+        secondaryContainer: Color(0xFFD9C6FF),
         onSecondaryContainer: AppColors.secondaryDark,
         tertiary: AppColors.tertiary,
         onTertiary: Colors.white,
@@ -610,7 +610,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryColor,
+          foregroundColor: AppColors.primaryDark,
           side: const BorderSide(color: primaryColor, width: 2),
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
           textStyle: AppTypography.labelLarge,
@@ -621,7 +621,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: primaryColor,
+          foregroundColor: AppColors.primaryDark,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           textStyle: AppTypography.labelLarge,
         ),

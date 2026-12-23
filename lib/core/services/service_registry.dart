@@ -14,11 +14,9 @@ class ServiceRegistry {
   late AdaptiveDifficultyService _adaptiveDifficulty;
   late AudioManager _audioManager;
   late StreakService _streak;
-  late SoundEffectsService _soundEffects;
   late DailyChallengeService _dailyChallenge;
   late HapticService _haptic;
   late SpacedRepetitionService _srs;
-  late QuestionFreshnessService _questionFreshness;
   late QuestSessionHistoryService _questSessionHistory;
   late ThemeModeService _themeMode;
   late VisualAccessibilityService _visualAccessibility;
@@ -30,11 +28,9 @@ class ServiceRegistry {
   AdaptiveDifficultyService get adaptiveDifficulty => _adaptiveDifficulty;
   AudioManager get audioManager => _audioManager;
   StreakService get streak => _streak;
-  SoundEffectsService get soundEffects => _soundEffects;
   DailyChallengeService get dailyChallenge => _dailyChallenge;
   HapticService get haptic => _haptic;
   SpacedRepetitionService get srs => _srs;
-  QuestionFreshnessService get questionFreshness => _questionFreshness;
   QuestSessionHistoryService get questSessionHistory => _questSessionHistory;
   ThemeModeService get themeMode => _themeMode;
   VisualAccessibilityService get visualAccessibility => _visualAccessibility;
@@ -67,9 +63,6 @@ class ServiceRegistry {
     _streak = StreakService();
     await _streak.initialize();
 
-    _soundEffects = SoundEffectsService();
-    await _soundEffects.initialize();
-
     _dailyChallenge = DailyChallengeService(_storage);
     await _dailyChallenge.initialize();
 
@@ -77,9 +70,6 @@ class ServiceRegistry {
 
     _srs = SpacedRepetitionService();
     await _srs.initialize();
-
-    _questionFreshness = QuestionFreshnessService();
-    await _questionFreshness.initialize();
 
     _questSessionHistory = QuestSessionHistoryService();
     await _questSessionHistory.initialize();
