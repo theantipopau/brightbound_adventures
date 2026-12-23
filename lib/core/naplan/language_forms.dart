@@ -57,7 +57,7 @@ Item _spelling(int level, Random r) {
       final bad = _pick(r, [bad1, bad2, bad3]);
       final others = _some(r, rows.where((o) => o != row), 3);
       return (
-        text: 'Which word is spelt incorrectly?',
+        text: 'Which word has a spelling mistake?',
         right: bad,
         wrong: [for (final o in others) o[0]],
         why: 'It should be $right.',
@@ -204,8 +204,8 @@ Item _agree(Random r) {
     right: one ? 'is' : 'are',
     wrong: [one ? 'are' : 'is', 'am', 'be'],
     why: one
-        ? 'There is one $animal, so use is.'
-        : 'There are many, so use are.',
+        ? 'There is one $animal, so use "is".'
+        : 'There are many, so use "are".',
   );
 }
 
@@ -360,7 +360,7 @@ Item _farSubject(Random r) {
       right: head,
       wrong: [words.last, one ? 'is' : 'are', end.split(' ').last],
       why: '${_cap(head)} is what the sentence is about, so the verb is '
-          '${one ? 'is' : 'are'}.',
+          '"${one ? 'is' : 'are'}".',
     );
   }
   return (

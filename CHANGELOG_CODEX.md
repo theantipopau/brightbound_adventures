@@ -2,6 +2,26 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Friends who know you, and clearer questions
+
+**Real conversations.** The eleven islanders used to say one of three lines. Now each has things to ask, and what the child picks changes the answer. They also tell jokes, share tips and notice things: the hero's hat, their stars, or the rare animal they found.
+
+**Favours.** Once a day each friend needs a hand, shown by a "!" over their head. A child might work out a question together, carry something to somebody else, or find what was lost by following a clue. The Next button and the arrow lead the way.
+
+**Hearts.** Saying hello and helping fill three hearts. The first brings a secret. At two hearts a friend who walks along can give a clue, and at three they can give two. Hearts never go down.
+
+**What to find stands out.** The part of a question that asks is bold and on its own line, away from the story. Words that change the answer, such as "least" or "left", are underlined.
+
+**Look up a hard word.** A question with a word such as "perimeter" or "adverb" offers its meaning in plain words. It is left out when the meaning would give the answer away.
+
+**Hints that fit.** Hints were chosen by topic, so "How many months are in one year?" said to jump to the next whole hour. They now follow the question itself.
+
+**Easier to hear.** Read aloud says "blank" for a gap, "take away" for a minus sign, and reads the choices too. It leaves them out for spelling, where they all sound the same.
+
+**Plainer wording.** "Which word is spelt incorrectly?" is now "Which word has a spelling mistake?". Up to about Year 5, "closest in meaning to" is now "means nearly the same as". A few clumsy number stories were rewritten.
+
+No teacher has reviewed the hints or the meanings yet.
+
 ## 2026-12-23 - A trip each day
 
 **Three stops.** After their first quest, children find a compass button under the home button. Each day it offers one short trip around the islands they have open: a chest with a question lock, a mini game, and something buried. The arrow and the Go button lead from stop to stop.

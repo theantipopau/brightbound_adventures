@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/language_forms.dart';
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
+import 'package:brightbound_adventures/core/naplan/question_hint.dart';
 import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:brightbound_adventures/core/naplan/reef_items.dart';
@@ -297,42 +298,16 @@ Item? _fact(int level, String skillId, Random r) {
   );
 }
 
-const _hints = {
-  'number': 'Think about what each digit is worth.',
-  'counting': 'Look at how much the numbers change each time.',
-  'addition': 'Break the numbers into parts that are easy to add.',
-  'subtraction': 'Count up from the smaller number to check.',
-  'multiplication': 'Use a times table you know well, then adjust.',
-  'division': 'Ask what you multiply by to get back to the start.',
-  'fractions': 'Work out one equal part first.',
-  'problems': 'Do one step at a time, and write each answer down.',
-  'time': 'Jump to the next whole hour first.',
-  'measurement': 'Check the units, then picture the shape.',
-  'data': 'Find the numbers you need and ignore the rest.',
-  'patterns': 'Find the rule, then use it once more.',
-  'shape': 'Sketch the shape and mark what you know.',
-  'chance': 'Count the ways you want, then count all the ways.',
-  'spelling': 'Say the word slowly and picture how it looks in a book.',
-  'grammar': 'Read each choice aloud. Which one sounds complete?',
-  'punctuation': 'Read it aloud and listen for where you pause.',
-  'vocabulary': 'Try each word in a sentence of your own.',
-  'sequence': 'Look for clues such as then, it and she. What do they point to?',
-  'facts': 'Cross out the answers you know are wrong.',
-};
-
 BankQuestion _ready(Item item, String topic, int level, Random r) {
   final options = [item.right, ...item.wrong]..shuffle(r);
   return (
     id: 'q${keyOf(item.text + item.right)}',
     subject: subjectOf(topic),
     level: level,
-    question: item.text,
+    question: plainly(item.text, level),
     options: options,
     correct: options.indexOf(item.right),
-    hint: item.text.startsWith('A number line')
-        ? 'Work out what one step is worth. Then count the steps.'
-        : _hints[topic] ??
-            'Go back to the text and find the part it asks about.',
+    hint: hintFor(item.text, topic),
     explanation: item.why,
   );
 }

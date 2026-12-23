@@ -47,6 +47,14 @@ A place under the water, reached from Story Springs. It loads only when a child 
 - [x] **Different for each child.** Stops lean towards what the child is ready to practise.
 - [x] **Parents can turn it off.**
 
+## Stage 3b: Friends and clearer questions
+
+Asked for after the daily trips.
+
+- [x] **Friends who remember.** Chats with choices, one favour a day and three hearts that never go down.
+- [x] **Friends who help.** At two hearts a friend who walks along gives clues, as the bosses do.
+- [x] **Clearer questions.** What to find stands apart, hints fit the question, hard words have a meaning and choices are read aloud.
+
 ## Stage 4: More mini games
 
 - [ ] **Reef dive:** fractions. **Market stall:** money and change. **Scoreboard:** adding up a backyard cricket match. **Treasure map:** grid references and compass directions. **Word surf:** word meanings.

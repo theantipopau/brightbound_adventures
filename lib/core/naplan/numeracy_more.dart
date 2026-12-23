@@ -592,14 +592,14 @@ Item _multiplication2(int level, Random r) {
         ('spiders with 8 legs each', 'legs', 8),
         ('ants with 6 legs each', 'legs', 6),
         ('weeks', 'days', 7),
-        ('cartons of 6 eggs', 'eggs', 6),
+        ('cartons with 6 eggs each', 'eggs', 6),
         ('tables with 4 chairs each', 'chairs', 4),
-        ('teams of 9 players', 'players', 9),
+        ('teams with 9 players each', 'players', 9),
       ]);
       final n = a + b - 2 > 12 ? 12 : a + b - 2;
       return _int(
           r,
-          'How many ${what.$2} are there in $n ${what.$1}?',
+          'How many ${what.$2} do $n ${what.$1} have altogether?',
           n * what.$3,
           [n + what.$3, (n + 1) * what.$3, (n - 1) * what.$3],
           '$n × ${what.$3} = ${n * what.$3}.');
@@ -1274,7 +1274,7 @@ Item _data2(int level, Random r) {
       final v = _different(r, 4, 4, 30), sorted = [...v]..sort();
       return _int(
           r,
-          '${table(v)}\n\nHow many more has the highest than the lowest?',
+          '${table(v)}\n\nHow many more does the highest have than the lowest?',
           sorted[3] - sorted[0],
           [sorted[3], sorted[3] - sorted[1], sorted[3] + sorted[0]],
           '${sorted[3]} − ${sorted[0]}.');

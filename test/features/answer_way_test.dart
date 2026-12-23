@@ -241,6 +241,7 @@ void main() {
     final way = answerWay(_ask('Choose the correct spelling.\nA red ___.',
         ['apple', 'aple', 'appel', 'appal']));
     expect(way['kind'], 'spell');
+    expect(way['ask'], 'Spell the missing word.\nA red ___.');
     expect((way['items']! as List).join(), 'aaelpp');
   });
 

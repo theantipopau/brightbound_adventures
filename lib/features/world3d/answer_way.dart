@@ -239,6 +239,7 @@ Map<String, Object> _way(BankQuestion q) {
     return {
       'kind': 'spell',
       'items': _tiles(right, options),
+      'ask': 'Spell the missing word.\n${lines.last}',
       'say': 'Spell $right. ${lines.last.replaceAll('___', right)}',
     };
   }

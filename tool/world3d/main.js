@@ -6,7 +6,8 @@ import { answers, graph, button } from './answers.js';
 import { Battle } from './battle.js';
 import { Speech } from './speech.js';
 import { addFace, setFace } from './face.js';
-import { FRIENDS } from './friends.js';
+import { FRIENDS, GIFTS, TIES, favourOf, greeting, heartsOf, topics } from './friends.js';
+import { aloud, choices, hardWord, pieces, stress } from './wording.js';
 import { dotsAlong, nextGoal, starLine, starRows } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
@@ -721,9 +722,9 @@ function addPeople(i) {
   addBoss(i)?.then((n) => { if (n && cfg.friend === z.id) { n.at.set(pos.x - 1.8, 0, pos.z + .8); pal = n; refill(); } });
   const who = FRIENDS[z.id] ?? [];
   friendsOf(z.id, who.length).forEach((at, k) => {
-    const [name, animal, wears, outfit, lines] = who[k];
+    const [name, animal, wears, outfit, talk] = who[k];
     addNpc(i, { name, model: animal, wears }, at, { text: `Say hello to ${name}`, run: () => chat(name), range: 1.7, outfit })
-      .then((n) => Object.assign(n, { name, lines, said: 0 })).catch(() => {});
+      .then((n) => Object.assign(n, { name, talk, said: 0, topic: 0 })).catch(() => {});
   });
 }
 function addBoss(i) {
@@ -1052,29 +1053,153 @@ function write() {
 
 let pal = null; // the friend walking with the hero
 const crumbs = []; // where the hero has been, so a pal never cuts through scenery
+const dayNumber = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+const tie = (name) => heartsOf(cfg.pals.points[name]);
+const helped = (name) => cfg.pals.today.includes(`favour:${name}`);
+/** Flutter keeps the count, once a day for each. */
+function moment(name, kind) {
+  if (cfg.pals.today.includes(`${kind}:${name}`)) return;
+  cfg.pals.today.push(`${kind}:${name}`);
+  send('pal', { name, kind });
+}
+function closer(d) {
+  const before = tie(d.name);
+  cfg.pals.points[d.name] = d.points;
+  const now = tie(d.name);
+  if ('purse' in d) purse(d.purse);
+  if (now > before) {
+    if (pal?.name === d.name) helps++;
+    news = { title: `${d.name} is your ${TIES[now].toLowerCase()}!`, says: `${GIFTS[now]} +${money(d.paid)}`, party: true };
+    if (d.level) banner(`Level ${d.level}!`, d.unlocks.length ? `New: ${d.unlocks.join(', ')}` : 'You are getting stronger', '#6b3fd4', 3200);
+  } else if (d.level) news = d;
+  else if (d.paid) news = { title: `${d.name} is so happy!`, says: `+${money(d.paid)} to spend` };
+  next();
+}
+/** A friend says [line], with the hearts you share above it. */
+function says(n, line, options) {
+  open(n.name, line, options);
+  const now = tie(n.name), row = document.createElement('span');
+  row.className = 'hearts';
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', `${TIES[now]}, ${now} of 3 hearts`);
+  row.append(...[0, 1, 2].map((k) => Object.assign(document.createElement('i'), { className: k < now ? 'on' : '', textContent: k < now ? '\u2665' : '\u2661' })), TIES[now]);
+  $('pread').replaceChildren(row);
+  converse(n.a, line);
+}
 function chat(name) {
-  const n = npcs.find((v) => v.name === name);
-  const line = n.lines[n.said++ % n.lines.length];
+  const n = npcs.find((v) => v.name === name), z = cfg.zones[n.home];
   n.a.root.rotation.y = Math.atan2(pos.x - n.at.x, pos.z - n.at.z);
   n.a.cheer = 1;
   frameTalk(n.at);
   sfx('popup');
-  open(name, line, [
+  if (deliver(name)) return;
+  const mine = errand?.name === name, free = !mine && !errand && !helped(name) && !quest?.letters.length;
+  const hat = cfg.shop.items.find((i) => i.on && i.kind === 'avatarAccessories' && i.model)?.name;
+  const line = mine
+    ? `Thank you for helping! ${errand.kind === 'carry' ? `${errand.to} is waiting for ${errand.thing}.` : `I was playing beside ${BESIDE[errand.beside]} when I lost it.`}`
+    : greeting(n.talk, { met: name in cfg.pals.points, said: n.said++, helped: helped(name), me: cfg.name, hat, stars: cfg.stars, rare: cfg.rare?.includes(z.id) && `the ${RARE[z.id].name}`, along: pal && pal !== n ? pal.name ?? cfg.zones[pal.home].boss.name : '' });
+  says(n, line, [
+    ...(mine ? [['I am on my way', close, 'go'], ['I cannot do it today', () => { drop(); close(); }]] : free ? [['Can I help you?', () => favour(n), 'go']] : []),
+    ['Let\u2019s chat', () => natter(n), mine || free ? '' : 'go'],
     ['High five!', () => {
       close();
       n.a.cheer = hero.cheer = 1.6;
       wantJump = .12;
       burst((n.at.x + pos.x) / 2, 2.6, (n.at.z + pos.z) / 2, [0xffd23f, 0xff6b9d, 0x4dabff], 30, 7);
       sfx('correct');
-    }, 'go'],
+    }],
     n === pal
       ? ['Wait here', () => { bring(null); close(); }]
-      : ['Come with me!', () => { bring(n); close(); }],
+      : ['Come with me!', () => { bring(n); refill(); close(); }],
     ['See you later', close],
   ]);
-  converse(n.a, line);
+  moment(name, 'hi');
 }
-/** [n] walks with the hero from now on, or nobody. A boss who is left goes home. */
+/** One thing to talk about. What the child picks changes what comes back. */
+function natter(n) {
+  const all = topics(n.talk, tie(n.name)), [line, replies] = all[n.topic++ % all.length];
+  const more = [['Tell me more', () => natter(n), 'go'], ['See you later', close]];
+  n.a.cheer = .8;
+  says(n, line, replies ? replies.map(([reply, answer]) => [reply, () => { n.a.cheer = 1.4; sfx('popup'); says(n, answer, more); }]) : more);
+}
+
+// ---- favours ---------------------------------------------------------------
+
+let errand = null; // what the hero is carrying or looking for, and for whom
+/** A picture on a round card that always faces the camera. */
+function badge(icon, size = 1.1) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = icon === '!' ? '#ffd23f' : '#ffffff'; g.strokeStyle = '#2b1c50'; g.lineWidth = 8;
+  g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.stroke();
+  g.font = icon === '!' ? '700 88px Fredoka, sans-serif' : '64px sans-serif';
+  g.fillStyle = '#2b1c50'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(icon, 64, 70);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map }));
+  s.scale.setScalar(size);
+  scene.add(s);
+  return s;
+}
+function favour(n) {
+  const z = cfg.zones[n.home], near = [z.guardian?.name, ...npcs.filter((v) => v.name && v !== n && v.home === n.home && v !== pal).map((v) => v.name)].filter(Boolean);
+  const f = favourOf(n.name, dayNumber, near), later = ['Not now', close];
+  if (f.kind === 'ask') {
+    return says(n, 'I have a question here, and I am stuck. Will you work it out with me?', [['Show me', () => {
+      $('panel').classList.remove('on');
+      ask({ id: `pal-${n.name}`, zone: n.home, done: false, bump: 0, m: { position: n.at }, title: `Help ${n.name}`, won: `${n.name} gets it now!`, win() { n.a.cheer = 2.5; moment(n.name, 'favour'); } });
+    }, 'go'], later]);
+  }
+  const [icon, thing] = n.talk[f.kind === 'carry' ? 'send' : 'lost'], go = (e) => () => { errand = { ...f, icon, thing, zone: n.home, card: badge(icon, f.kind === 'carry' ? 1 : 1.3), ...e }; asked = false; sfx('correct'); hero.cheer = 1.2; close(); };
+  if (f.kind === 'carry') return says(n, `Could you take ${thing} to ${f.to} for me?`, [['I will take it', go({ got: true }), 'go'], later]);
+  const [x, z2, beside] = buriedOf(z.id, dayNumber + 1 + (cfg.trip?.count ?? 0)), c = centre(n.home);
+  return says(n, `I have lost ${thing}! I was playing beside ${BESIDE[beside]}. Can you help me look?`, [['I will find it', go({ got: false, beside, at: { x: c.x + x, z: c.z + z2 } }), 'go'], later]);
+}
+const yours = (e) => e.thing.replace(/^my /, `${e.name}\u2019s `).replace(/^this /, 'the ');
+const drop = () => { if (errand) scene.remove(errand.card); errand = null; };
+/** Hands over what [name] is waiting for. False when that is nothing. */
+function deliver(name) {
+  if (!errand?.got || errand.to !== name) return false;
+  const e = errand, n = npcs.find((v) => v.name === name) ?? npcs.find((v) => v.text === `Talk to ${name}`);
+  drop();
+  hero.cheer = 1.6; n.a.cheer = 2.5;
+  burst(n.at.x, 2.4, n.at.z, [0xffd23f, 0xff6b9d, 0xffffff], 40, 8);
+  sfx('correct');
+  const line = e.kind === 'carry' ? `Is ${e.thing.replace(/^this /, 'that ')} from ${e.name}? How kind! Thank you for bringing it all this way, ${cfg.name}.` : `You found ${e.thing}! Thank you, ${cfg.name}. I looked everywhere.`;
+  const bye = [['Happy to help!', close, 'go']];
+  if (n.talk) says(n, line, bye); else { open(name, line, bye); converse(n.a, line); }
+  moment(e.name, 'favour');
+  return true;
+}
+function errandGoal() {
+  if (!errand || quest?.letters.length) return null;
+  const e = errand, why = `A favour for ${e.name}`;
+  if (!e.got) return { kind: 'errand', zone: e.zone, search: here === e.zone && !asked, text: `Find ${yours(e)}`, why, at: e.at };
+  const n = npcs.find((v) => v.name === e.to) ?? npcs.find((v) => v.text === `Talk to ${e.to}`);
+  return { kind: 'errand', zone: e.zone, text: e.kind === 'find' ? `Take ${e.thing.replace(/^my /, 'the ')} back to ${e.to}` : `Take ${yours(e)} to ${e.to}`, why, at: { x: n.spot.x, z: n.spot.z, step: 1.3, run: () => { facing = Math.PI; n.run(); } } };
+}
+/** Cards over heads, and picking up what was lost. */
+function stepErrand(t) {
+  const bob = cfg.reduceMotion ? 0 : Math.sin(t * 3) * .1, quiet = battle || talking || titled || atHome || place || arcade;
+  for (const n of npcs) {
+    if (!n.talk) continue;
+    const on = !quiet && !errand && !helped(n.name) && !quest?.letters.length && n !== pal && Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 24;
+    if (on) (n.card ??= badge('!', .9)).position.set(n.at.x, n.at.y + (n.l.visible ? 5 : 3.7) + bob, n.at.z);
+    if (n.card) n.card.visible = on;
+  }
+  if (!errand) return;
+  const { card, got, at } = errand;
+  card.visible = !quiet;
+  if (got) { card.position.set(pos.x, pos.y + 3.5 + bob, pos.z); return; }
+  card.position.set(at.x, 1 + bob, at.z);
+  if (paused || quiet || Math.hypot(at.x - pos.x, at.z - pos.z) > 1.4) return;
+  errand.got = true;
+  halt(); hero.cheer = 1.4; card.scale.setScalar(1);
+  burst(at.x, 1, at.z, [0xffd23f, 0xffffff], 30, 6);
+  sfx('unlock');
+  banner(`You found ${yours(errand)}!`, `Take it back to ${errand.name}`, '#6b3fd4', 2600);
+}
 function bring(n) {
   if (pal?.boss && pal !== n) {
     burst(pal.at.x, 1.5, pal.at.z, [0xffffff, 0xd8c8ff], 24, 5);
@@ -1091,7 +1216,7 @@ function bring(n) {
 }
 const SIZES = [.85, 1, 1.15]; // a friend grows with every few right answers
 let helps = 0; // times the friend can still help in this quest
-const refill = () => { helps = pal?.boss ? 1 + (cfg.zones[pal.home].boss.stage ?? 0) : 0; };
+const refill = () => { helps = pal?.boss ? 1 + (cfg.zones[pal.home].boss.stage ?? 0) : pal ? Math.max(0, tie(pal.name) - 1) : 0; };
 function befriend(i) {
   const b = cfg.zones[i].boss, n = npcs.find((v) => v.boss && v.home === i), along = n === pal, left = b.left ?? 0;
   const line = along
@@ -1504,7 +1629,7 @@ function tripped(d) {
 const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; if (place) swimTo(goal.at, run); else goTo(x, z + step, run); } };
 $('goal').onclick = () => { if (goal?.search) asked = true; walkToGoal(); $('goal').blur(); };
 function pointTheWay(t, dt) {
-  const g = !atHome && tripGoal() || !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
+  const g = !atHome && !place && errandGoal() || !atHome && tripGoal() || !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
   const at = g && (g.at ?? goalSpot(g)), key = g && `${g.text} ${at.x} ${at.z} ${cfg.stars}`;
   if (key !== goal?.key) {
     goal = g && { ...g, at, key };
@@ -1678,13 +1803,29 @@ function speak(text, who) {
 const panelOpen = () => $('panel').classList.contains('on') || shopping();
 let typing = null;
 /** A question's own controls when it has some, otherwise its choices as buttons. */
+/** Sets what to find apart from the story, and offers the meaning of a hard word. */
+function clearer(q) {
+  const box = $('ptext'), text = box.textContent, made = (tag, more) => Object.assign(document.createElement(tag), more);
+  const parts = pieces(text);
+  box.replaceChildren(...parts.map(({ text: t, ask: asks }) => {
+    const p = made('span', { className: asks ? 'asks' : 'tells' });
+    p.append(...(asks ? stress(t).map(([w, key]) => (key ? made('b', { textContent: w }) : w)) : [t]));
+    return p;
+  }));
+  const hard = hardWord(q.question, q.options[q.correct]);
+  if (!hard) return;
+  const b = made('button', { className: 'means', textContent: `What does \u201c${hard[0]}\u201d mean?` });
+  b.onclick = () => { const p = made('span', { className: 'meaning', textContent: `${hard[0].replace(/^./, (c) => c.toUpperCase())}: ${hard[1]}.` }); p.setAttribute('role', 'status'); b.replaceWith(p); };
+  box.append(b);
+}
 function pose(title, q, give) {
   const way = answers(q, (i, text) => give(i, text, way?.clear));
   open(title, q.way?.ask ?? (q.way?.kind === 'tap' ? q.question.split('\n').slice(0, -1).join('\n') : q.question),
     way ? [] : q.options.map((o, i) => [o, (b) => { if (!b.disabled) { b.disabled = true; b.classList.add('no'); give(i, o); } }]), false);
   $('say').hidden = !window.speechSynthesis;
   // A word to build is heard in its sentence, which the screen leaves out.
-  $('say').onclick = () => speak(q.way?.say ?? q.question);
+  $('say').onclick = () => speak(aloud((q.way?.say ?? q.question) + choices(q)));
+  clearer(q);
   if (cfg.read && window.speechSynthesis) $('say').onclick();
   if (q.way?.picture) $('pread').append(picture(q.way.picture));
   if (!way) { // choices that are shapes show themselves
@@ -1695,7 +1836,7 @@ function pose(title, q, give) {
   $('popts').className = 'does';
   if (q.way.title) $('pread').textContent = q.way.title;
   if (q.way.chart && q.way.kind !== 'bars') $('pread').append(graph(q.way.chart));
-  $('popts').replaceChildren(el('p', way.how), ...way.nodes);
+  $('popts').replaceChildren(el('p', q.way.kind === 'spell' && q.way.say && window.speechSynthesis ? `Tap \u201cRead aloud\u201d to hear the word. ${way.how}` : way.how), ...way.nodes);
   typing = way.key;
   way.first?.focus({ preventScroll: true });
 }
@@ -1708,6 +1849,8 @@ function open(title, text, options, canClose = true) {
   $('sheet').onclick = null;
   $('phint').textContent = '';
   $('popts').className = 'opts';
+  // Four or more short choices go side by side, so a face or a question still shows on a phone.
+  $('popts').toggleAttribute('data-pairs', options.length > 3 && options.every(([name, , cls]) => cls === 'go' || name.length < 15));
   typing = null;
   $('ptitle').textContent = title;
   words(text);
@@ -1735,6 +1878,7 @@ function talk(i) {
   who.a.cheer = 1.5;
   frameTalk(who.at);
   sfx('popup');
+  if (deliver(z.guardian.name)) return;
   const on = quest?.zone === z.id, left = on ? quest.letters.length : 0;
   const fresh = cfg.place && z.guardian.quests && !on;
   const story = !on && !fresh && tale(cfg.zones, i);
@@ -1978,8 +2122,8 @@ function question(q) {
     }, 'skip'));
   }
   $('tip').onclick = () => { if (!tries) helped = true; hint(); };
-  const idea = pal?.boss && helps && !q.trail && clue(q, $('popts').className === 'opts');
-  const friend = idea && cfg.zones[pal.home].boss.name;
+  const idea = pal && helps && !q.trail && clue(q, $('popts').className === 'opts');
+  const friend = idea && (pal.name ?? cfg.zones[pal.home].boss.name);
   $('ask').hidden = !friend;
   $('ask').textContent = `Ask ${friend}`;
   $('ask').onclick = () => {
@@ -2317,7 +2461,7 @@ function step(dt) {
     if (play) action = { text: zone.toy.text, run: () => zone.toy.go(playground) };
     else if (zone.buoy && !(n && gap(n.at) < 2) && Math.hypot(pos.x - c.x - POOL[0], pos.z - c.z - POOL[1]) < 5) action = { text: 'Dive to the reef', run: dive };
     else if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: 'Practise any skill', run: () => enter(i) };
-    else if (n) action = n;
+    else if (n) action = errand?.got && [n.name, n.text].some((v) => v === errand.to || v === `Talk to ${errand.to}`) ? { text: `Give it to ${errand.to}`, run: n.run } : n;
     else if (!action && zone.note && Math.hypot(pos.x - zone.note.position.x, pos.z - zone.note.position.z) < 1.5) action = { text: 'Read the note', run: () => readNote(zone) };
     else if (!action && zone.bushes?.some((b) => Math.hypot(pos.x - b.position.x, pos.z - b.position.z) < 1.7)) { const k = zone.bushes.findIndex((b) => Math.hypot(pos.x - b.position.x, pos.z - b.position.z) < 1.7); action = { text: zone.rare && k === hiding(zone.id) ? `Look at the ${RARE[zone.id].name}` : 'Look in the bush', run: () => rustle(zone, k) }; }
     else if (!action && zone.ring && Math.hypot(pos.x - zone.ring.position.x, pos.z - zone.ring.position.z) < 1.7) action = { text: gamesAt(zone.id).length > 1 ? 'Play a mini game' : `Play ${GAMES[gamesAt(zone.id)[0]].name}`, run: () => offer(zone.id) };
@@ -2465,6 +2609,7 @@ function frame(now) {
   for (const g of guests) g.animate(dt, 0, false);
   for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n.at.y > .4);
   floating?.step(t, pos);
+  stepErrand(t);
   music(); stepSecrets(dt, t); stepFire(t); if (!titled) tally(dt);
   if (guest?.n.at.y > 0 && !titled) {
     guest.n.at.y = Math.max(0, guest.n.at.y - 5 * dt);
@@ -2733,6 +2878,7 @@ async function start(data) {
   if (started) return;
   started = true;
   cfg = data;
+  cfg.pals ??= { points: {}, today: [] };
   settle(cfg);
   showStars();
   purse(cfg.shop.purse);
@@ -2782,6 +2928,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
   if (d?.bb === 'settings') settle(d);
   if (d?.bb === 'trip') tripped(d);
+  if (d?.bb === 'pal') closer(d);
   if (d?.bb === 'question') question(d.q);
   if (d?.bb === 'me') book(d);
   if (d?.bb === 'game') wipe(() => begins(d));
@@ -2804,4 +2951,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { reef: () => place, dive, surface, talkPip, meet, swimTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k],  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { reef: () => place, dive, surface, talkPip, meet, swimTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

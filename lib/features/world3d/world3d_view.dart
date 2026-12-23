@@ -19,6 +19,7 @@ import 'package:brightbound_adventures/features/world3d/world_friends.dart';
 import 'package:brightbound_adventures/features/world3d/world_games.dart';
 import 'package:brightbound_adventures/features/world3d/world_garden.dart';
 import 'package:brightbound_adventures/features/world3d/world_home.dart';
+import 'package:brightbound_adventures/features/world3d/world_pals.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_reef.dart';
@@ -129,6 +130,8 @@ class _World3DViewState extends State<World3DView> {
         final grown = await gardens(shards, DateTime.now());
         final (helped, today) = await visitorsHelped(_today);
         final bests = await gameBests();
+        final friends = await palPoints();
+        final met = await palsToday(_today);
         final rare = await rareFound();
         final reef = await reefProgress();
         final players = (await PlayerSaves.all()).length;
@@ -154,6 +157,7 @@ class _World3DViewState extends State<World3DView> {
           ...settings,
           'players': players,
           'visitor': visitorMessage(helped, today),
+          'pals': {'points': friends, 'today': met},
           'home': {for (final e in things.entries) '${e.key}': e.value},
           'ideas': writingIdeas(
               context.read<AdaptiveDifficultyService>().levelOf('language')),
@@ -390,6 +394,7 @@ class _World3DViewState extends State<World3DView> {
           return;
         }
         final block = '${data['block']}';
+        if (block.startsWith('pal-')) return; // counted as a favour
         if (clamKind(block) != null) _pearls.add(block);
         final done = await _solvedToday();
         if (done.contains(block)) return;
@@ -401,6 +406,17 @@ class _World3DViewState extends State<World3DView> {
         for (final (i, z) in widget.zones.indexed) {
           if (block == 'chest-$i') await _reach('chest:${z.id}', reply);
         }
+      case 'pal':
+        final name = '${data['name']}', kind = '${data['kind']}';
+        final now = await palMoment(_today, name, kind);
+        if (now == null || !mounted) return;
+        final paid =
+            (kind == 'favour' ? favourPrize : 0) + now.won * heartPrize;
+        reply('pal', {
+          'name': name,
+          'points': now.points,
+          if (paid > 0) ...{'paid': paid, ...await _pay(paid, paid, reply)},
+        });
       case 'dug':
         await _reach('dig:${data['zone']}', reply);
       case 'rare':
