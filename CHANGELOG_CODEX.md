@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Every level gives a power
+
+**Choose one to keep.** Each new level offers three powers and the child picks one. There are five, and each can be picked twice:
+
+- Big heart: one more heart in boss battles.
+- Strong star: mega hits knock off 3 stars, then 4.
+- Treasure nose: a green light shows where chests are, then muddlets and blocks too.
+- Fast feet: run faster.
+- Sky jump: jump again in the air, then three times in a row.
+
+A child who already has levels can choose a power for each of them. "Choose later" puts it off until the next level or visit. No power changes a question, so nobody misses school work by skipping one.
+
 ## 2026-12-23 - Bosses become companions
 
 **Come with me!** A boss who has been won over can now join the adventure. They follow the hero over the bridges, wait nearby during other battles, and are still there the next time the game is opened. Only one can come at a time; the last one goes home to their island.

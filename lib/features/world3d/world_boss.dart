@@ -1,13 +1,22 @@
 import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:brightbound_adventures/features/boss/boss_fight.dart';
+import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
 
 /// A boss battle inside the 3D world. [BossFight] keeps the rules; the world
 /// only shows what this sends and reports what the child chose.
 class WorldBoss {
-  WorldBoss(this.zoneId, {required int level, this.pick = pickWorldQuestion})
-      : fight = BossFight(level: level);
+  WorldBoss(
+    this.zoneId, {
+    required int level,
+    Map<Power, int> powers = const {},
+    this.pick = pickWorldQuestion,
+  }) : fight = BossFight(
+          level: level,
+          extraHearts: powers[Power.heart] ?? 0,
+          megaHit: 2 + (powers[Power.star] ?? 0),
+        );
 
   final String zoneId;
   final BossFight fight;
@@ -55,6 +64,7 @@ class WorldBoss {
       'maxHealth': BossFight.bossMaxHealth,
       'powerReady': fight.powerReady,
       'canHeal': fight.canHeal,
+      'mega': fight.megaHit,
       'won': fight.won,
       'lost': fight.lost,
     };

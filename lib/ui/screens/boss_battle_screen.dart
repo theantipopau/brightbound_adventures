@@ -2,6 +2,7 @@ import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/boss/boss_fight.dart';
+import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
@@ -81,8 +82,25 @@ class _BossBattleScreenState extends State<BossBattleScreen> {
   String? _prize;
   final _continue = GlobalKey();
 
-  BossFight _newFight() =>
-      BossFight(level: context.read<AvatarProvider>().avatar?.level ?? 1);
+  Map<Power, int> _powers = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    powers().then((have) {
+      if (!mounted) return;
+      setState(() {
+        _powers = have;
+        if (_question == null) _fight = _newFight();
+      });
+    });
+  }
+
+  BossFight _newFight() => BossFight(
+        level: context.read<AvatarProvider>().avatar?.level ?? 1,
+        extraHearts: _powers[Power.heart] ?? 0,
+        megaHit: 2 + (_powers[Power.star] ?? 0),
+      );
 
   void _start() {
     setState(() {
@@ -375,7 +393,7 @@ class _BossBattleScreenState extends State<BossBattleScreen> {
                 FilledButton.icon(
                   onPressed: () => setState(_fight.useMegaHit),
                   icon: const Icon(Icons.bolt),
-                  label: const Text('Mega hit: 2 stars'),
+                  label: Text('Mega hit: ${_fight.megaHit} stars'),
                 ),
                 if (_fight.canHeal)
                   FilledButton.icon(

@@ -5,17 +5,18 @@ import 'dart:math';
 /// Right answers take one point of boss health and fill the star power.
 /// A full star power buys a choice: a mega hit, or a heart back.
 class BossFight {
-  BossFight({required int level})
-      : maxHearts = heartsFor(level),
-        hearts = heartsFor(level);
+  BossFight({required int level, int extraHearts = 0, this.megaHit = 2})
+      : maxHearts = heartsFor(level) + extraHearts,
+        hearts = heartsFor(level) + extraHearts;
 
   static const bossMaxHealth = 8;
   static const powerCost = 3;
-  static const megaHit = 2;
 
   /// Levelling up makes the hero tougher.
   static int heartsFor(int level) => level >= 10 ? 5 : (level >= 5 ? 4 : 3);
 
+  /// Boss health one mega hit takes.
+  final int megaHit;
   final int maxHearts;
   int hearts;
   int bossHealth = bossMaxHealth;

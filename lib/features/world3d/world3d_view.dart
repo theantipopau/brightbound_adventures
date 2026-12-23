@@ -13,6 +13,7 @@ import 'package:brightbound_adventures/features/world3d/trail_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_friends.dart';
+import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
@@ -104,11 +105,13 @@ class _World3DViewState extends State<World3DView> {
         final clothes = await _wardrobe();
         final along = await friendAlong();
         final sizes = {for (final id in beaten) id: await friendSize(id)};
+        final chosen = await powersMessage(_level);
         if (!mounted) return;
         reply('init', {
           ..._initData(done, beaten, shards, sizes),
           'friend': beaten.contains(along) ? along : null,
           'shop': clothes,
+          'powers': chosen,
           'coins': left,
         });
         if (_quest?.done ?? false) await _finishQuest(reply);
@@ -145,9 +148,13 @@ class _World3DViewState extends State<World3DView> {
         if (zone.isEmpty || widget.totalStars < zone.first.requiredStars) {
           return;
         }
-        _boss = WorldBoss(zone.first.id,
-            level: context.read<AvatarProvider>().avatar?.level ?? 1);
+        final have = await powers();
+        if (!mounted) return;
+        _boss = WorldBoss(zone.first.id, level: _level, powers: have);
         reply('fight', {..._boss!.toMessage(), 'step': 'meet'});
+      case 'power':
+        await pickPower('${data['id']}', _level);
+        reply('powers', {...await powersMessage(_level), 'chose': data['id']});
       case 'bossLeave':
         _boss = null;
       case 'bossAsk':
@@ -295,9 +302,14 @@ class _World3DViewState extends State<World3DView> {
               item.name,
           ],
         });
-        if (now > before) await _sendWardrobe(reply);
+        if (now > before) {
+          await _sendWardrobe(reply);
+          reply('powers', await powersMessage(_level));
+        }
     }
   }
+
+  int get _level => context.read<AvatarProvider>().avatar?.level ?? 1;
 
   Future<Map<String, Object?>> _wardrobe() async {
     final progress = await challengeProgress(context);
@@ -353,7 +365,10 @@ class _World3DViewState extends State<World3DView> {
       'prize': prize,
       'purse': context.read<ShopService>().coins,
     });
-    if (prize != null) await _sendWardrobe(reply);
+    if (prize != null) {
+      await _sendWardrobe(reply);
+      reply('powers', await powersMessage(_level));
+    }
   }
 
   /// Which quest letter a block id such as 'letter-2' means.
@@ -426,6 +441,7 @@ class _World3DViewState extends State<World3DView> {
       });
       reply('progress', _progress());
       await _sendWardrobe(reply);
+      reply('powers', await powersMessage(_level));
     } catch (e) {
       debugPrint('Quest reward failed: $e');
       reply('reward', {'zone': quest.zone.id, 'failed': true});

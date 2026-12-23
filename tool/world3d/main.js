@@ -750,7 +750,7 @@ function walkPal(dt) {
   let speed = 0;
   if (to && far > 2.2) {
     const x = to[0] - pal.at.x, z = to[1] - pal.at.z, d = Math.hypot(x, z);
-    speed = SPEED * (far > 5 ? 1.25 : .95);
+    speed = SPEED * (1 + .12 * power('feet')) * (far > 5 ? 1.25 : .95);
     const go = Math.min(d, speed * dt);
     if (d > .01) {
       pal.at.x += x / d * go; pal.at.z += z / d * go;
@@ -768,6 +768,44 @@ function walkPal(dt) {
 let progress = null, prize = null, shine = null;
 /** What Flutter sent while a panel was open waits its turn. */
 let news = null;
+// ---- powers ----------------------------------------------------------------
+
+const power = (id) => cfg.powers?.have[id] ?? 0;
+let putOff = 0; // picks the child has put off; a new level asks again
+/** Each new level: one power to keep, chosen by the child. */
+function choosePower() {
+  const { level, left, offer } = cfg.powers;
+  sfx('unlock');
+  hero.cheer = 1.5;
+  open(`Level ${level}: choose a power`, left > 1 ? `It is yours to keep. You have ${left} to choose.` : 'It is yours to keep.', [
+    ...offer.map((p) => [p.name, (b) => { b.disabled = true; putOff = Infinity; send('power', { id: p.id }); close(); }, 'go']),
+    ['Choose later', () => { putOff = left; close(); }],
+  ]);
+  [...$('popts').children].forEach((b, i) => { if (offer[i]) b.append(Object.assign(document.createElement('small'), { textContent: offer[i].says })); });
+}
+function gained(d) {
+  const got = d.chose && cfg.powers.offer.find((p) => p.id === d.chose);
+  cfg.powers = d;
+  if (d.chose) putOff = 0;
+  if (got) {
+    news = { title: got.name, says: got.says };
+    hero.cheer = 2;
+    burst(pos.x, 2.4, pos.z, [0x6fe3a0, 0xffd23f, 0xffffff], 50, 9);
+    sfx('levelup');
+  }
+  next();
+}
+/** Treasure nose: a green light over what is still to be found. */
+function stepNose() {
+  const rank = power('nose');
+  if (!rank) return;
+  for (const f of [...finds, ...blocks]) {
+    const on = !f.done && (rank > 1 || f.id.startsWith('chest-')) && Math.abs(f.m.position.x - pos.x) < 60;
+    if (!f.glow) { if (!on) continue; scene.add(f.glow = beam(0x2fd47a)); f.glow.scale.set(.6, 1.7, .6); }
+    f.glow.visible = on;
+    f.glow.position.set(f.m.position.x, 0, f.m.position.z);
+  }
+}
 function next() {
   if (!drawing || panelOpen() || mending) return;
   const site = quest && cfg.zones.find((z) => z.id === quest.zone).site;
@@ -792,6 +830,7 @@ function next() {
     setTimeout(next, 3000);
     return;
   }
+  if (cfg.powers?.left > putOff && !battle && !quest) { choosePower(); return; }
   const p = progress;
   progress = null;
   if (!p) return;
@@ -836,6 +875,7 @@ function stepBits(dt) {
 // ---- input ----------------------------------------------------------------
 
 const keys = new Set(), stick = { x: 0, y: 0 };
+let hops = 0; // jumps left in the air
 let wantJump = 0, path = [], arrive = null, blocked = 0;
 const halt = () => { path = []; arrive = null; };
 let yaw = 0, pitch = .36, zoom = 1; // the player's own view
@@ -1275,7 +1315,7 @@ function fight(d) {
     }
     const power = (use) => (b) => { $('popts').querySelectorAll('button').forEach((v) => { v.disabled = true; }); send('bossPower', { use }); };
     open(d.step === 'power' ? 'Star power!' : d.right ? 'Great hit!' : 'Good try.', `${d.says ?? ''}${d.powerReady ? '\n\nStar power is ready!' : ''}`, [
-      ...(d.powerReady ? [['Mega hit: 2 stars', power('mega'), 'go']] : []),
+      ...(d.powerReady ? [[`Mega hit: ${d.mega ?? 2} stars`, power('mega'), 'go']] : []),
       ...(d.canHeal ? [['Heal: 1 heart', power('heal'), 'go']] : []),
       [d.powerReady ? 'Save it for later' : 'Continue', (b) => { b.disabled = true; send('bossAsk'); }, d.powerReady ? '' : 'go'],
     ], false);
@@ -1448,10 +1488,15 @@ function step(dt) {
   const l = Math.hypot(x, z);
   if (l > 1 || path.length && l) { x /= l; z /= l; }
   const ease = 1 - Math.exp(-dt * 12);
-  vel.x += (x * SPEED - vel.x) * ease;
-  vel.z += (z * SPEED - vel.z) * ease;
+  const pace = SPEED * (1 + .12 * power('feet'));
+  vel.x += (x * pace - vel.x) * ease;
+  vel.z += (z * pace - vel.z) * ease;
   wantJump = Math.max(0, wantJump - dt);
-  if (wantJump && ground) { vel.y = JUMP; ground = false; wantJump = 0; sfx('whoosh'); }
+  if (ground) hops = power('jump');
+  if (wantJump && (ground || hops-- > 0)) {
+    if (!ground) burst(pos.x, pos.y, pos.z, [0xffffff, 0xbfe6fb], 14, 4);
+    vel.y = JUMP; ground = false; wantJump = 0; sfx('whoosh');
+  }
   prev.copy(pos);
   vel.y -= GRAVITY * dt;
   pos.addScaledVector(vel, dt);
@@ -1621,7 +1666,7 @@ function frame(now) {
   ring.visible = ringLife > 0;
   ring.material.opacity = Math.min(1, ringLife * 2);
   ring.scale.setScalar(1 + Math.sin(t * 8) * .1);
-  if (!paused) { gazing -= dt; walkPal(dt); stepFinds(dt, t); }
+  if (!paused) { gazing -= dt; walkPal(dt); stepFinds(dt, t); stepNose(); }
   quest?.animate(dt, t, yaw, pos, cfg.reduceMotion);
   for (const z of cfg.zones) z.site?.animate(dt, burst);
   if (mending?.fire?.visible) gaze.y = 1.6 + mending.fire.position.y * .8;
@@ -1830,6 +1875,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
   if (d?.bb === 'question') question(d.q);
   if (d?.bb === 'friend') grown(d);
+  if (d?.bb === 'powers') gained(d);
   if (d?.bb === 'quest') questReply(d.quest);
   if (d?.bb === 'reward') { prize = d; next(); }
   if (d?.bb === 'progress') { progress = d; next(); }
