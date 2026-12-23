@@ -31,6 +31,7 @@ class ZoneDetailScreen extends StatefulWidget {
 
 class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
   ZoneData get _zone => widget.zone;
+  String? _musicBefore;
   WorldTokens get _world => WorldTokens.fromZoneId(_zone.id);
 
   @override
@@ -39,12 +40,16 @@ class _ZoneDetailScreenState extends State<ZoneDetailScreen> {
     Future.microtask(() {
       if (mounted) context.read<SkillProvider>().initializeSkills();
     });
+    _musicBefore = AudioManager().currentMusic;
     AudioManager().playZoneMusic(_zone.skillZoneId);
   }
 
   @override
   void dispose() {
-    AudioManager().stopMusic();
+    final before = _musicBefore;
+    before == null
+        ? AudioManager().stopMusic()
+        : AudioManager().playMusic(before);
     super.dispose();
   }
 

@@ -2023,6 +2023,13 @@ function follow(k) {
   sun.position.set(pos.x - 14, 30, pos.z + 16);
   sun.target.position.copy(pos);
 }
+let playing = '';
+/** Music for wherever the hero is. Between islands, the last one keeps playing. */
+function music() {
+  const place = titled ? 'menu' : battle ? 'battle' : fire ? 'campfire' : atHome ? 'home' : here >= 0 ? cfg.zones[here].id : playing;
+  if (place && place !== playing) send('tune', { place: playing = place });
+}
+for (const type of ['pointerup', 'keydown']) addEventListener(type, () => parent.BBSounds?.wake?.(), true);
 function frame(now) {
   timer.update(now);
   renderer.shadowMap.needsUpdate = !(renderer.info.render.frame & 1);
@@ -2073,7 +2080,7 @@ function frame(now) {
   for (const g of guests) g.animate(dt, 0, false);
   for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n.at.y > .4);
   floating?.step(t, pos);
-  stepSecrets(dt, t); stepFire(t); if (!titled) tally(dt);
+  music(); stepSecrets(dt, t); stepFire(t); if (!titled) tally(dt);
   if (guest?.n.at.y > 0 && !titled) {
     guest.n.at.y = Math.max(0, guest.n.at.y - 5 * dt);
     guest.n.l.position.y = 3.9 + guest.n.at.y;

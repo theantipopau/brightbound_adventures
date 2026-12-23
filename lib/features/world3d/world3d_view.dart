@@ -208,12 +208,8 @@ class _World3DViewState extends State<World3DView> {
         reply('purse', {'purse': shop.coins, 'coins': await coinsLeft(_today)});
       case 'at':
         widget.onZoneReached('${data['zone']}');
-        for (final zone in widget.zones) {
-          if (zone.id == data['zone']) {
-            unawaited(
-                context.read<AudioManager>().playZoneMusic(zone.skillZoneId));
-          }
-        }
+      case 'tune':
+        await context.read<AudioManager>().playPlaceMusic('${data['place']}');
       case 'enter':
         final zone = widget.zones.where((z) => z.id == data['zone']);
         if (zone.isNotEmpty && widget.totalStars >= zone.first.requiredStars) {

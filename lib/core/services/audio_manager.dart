@@ -51,12 +51,13 @@ class AudioManager extends ChangeNotifier {
     'sounds/sfx/ui/click.wav',
     'sounds/sfx/ui/whoosh.wav',
     'sounds/sfx/ui/popup.wav',
-    // Music ships as MP3 (transcoded from the generator's WAV output at
-    // 96k mono — 1.5MB total vs 5.2MB as WAV). SFX stay WAV (tiny). If you
-    // re-run tool/generate_audio_assets.py, re-transcode music to .mp3.
+    // tool/generate_music.py composes the music and writes these files.
+    // tool/generate_audio_assets.py makes the short effects.
+    'sounds/music/battle.mp3',
+    'sounds/music/campfire.mp3',
+    'sounds/music/home.mp3',
     'sounds/music/menu.mp3',
     'sounds/music/splash.mp3',
-    // All eight zones ship ambience now (task A4).
     'sounds/music/zones/word_woods.mp3',
     'sounds/music/zones/number_nebula.mp3',
     'sounds/music/zones/math_facts.mp3',
@@ -156,8 +157,12 @@ class AudioManager extends ChangeNotifier {
   void toggleMusic() {
     _isMusicEnabled = !_isMusicEnabled;
     _keep('musicEnabled', _isMusicEnabled);
+    final track = _currentMusicTrack;
     if (_isMusicEnabled) {
-      _musicPlayer.resume();
+      _currentMusicTrack = null;
+      if (track != null) playMusic(track);
+    } else if (kIsWeb) {
+      playWebMusic(null, 0);
     } else {
       _musicPlayer.pause();
     }
@@ -175,9 +180,19 @@ class AudioManager extends ChangeNotifier {
 
   void setMusicVolume(double volume) {
     _musicVolume = volume.clamp(0.0, 1.0);
-    _musicPlayer.setVolume(_musicVolume);
+    if (kIsWeb) {
+      if (_isMusicEnabled) playWebMusic(_webUrl, _musicVolume);
+    } else {
+      _musicPlayer.setVolume(_musicVolume);
+    }
     notifyListeners();
   }
+
+  /// What is playing, or would be if music were on.
+  String? get currentMusic => _currentMusicTrack;
+
+  String? get _webUrl =>
+      _currentMusicTrack == null ? null : 'assets/assets/$_currentMusicTrack';
 
   void setSfxVolume(double volume) {
     _sfxVolume = volume.clamp(0.0, 1.0);
@@ -186,18 +201,21 @@ class AudioManager extends ChangeNotifier {
 
   Future<void> playMusic(String assetPath) async {
     if (_inTestHarness) return;
-    if (!_isMusicEnabled) return;
     if (_currentMusicTrack == assetPath) return; // Already playing
     if (_failedAssets.contains(assetPath)) return;
     if (!_isBundledAssetAvailable(assetPath)) {
       _markMissingAsset(assetPath, 'Music');
       return;
     }
+    // Kept even when music is off, so switching it on starts the right piece.
+    _currentMusicTrack = assetPath;
+    if (!_isMusicEnabled) return;
+    if (kIsWeb) return playWebMusic(_webUrl, _musicVolume);
 
     try {
       await _musicPlayer.play(AssetSource(assetPath));
-      _currentMusicTrack = assetPath;
     } catch (e) {
+      _currentMusicTrack = null;
       _markMissingAsset(assetPath, 'Music');
     }
   }
@@ -223,9 +241,16 @@ class AudioManager extends ChangeNotifier {
   Future<void> playMenuMusic() => playMusic('sounds/music/menu.mp3');
   Future<void> playSplashMusic() => playMusic('sounds/music/splash.mp3');
 
+  /// Music for a place in the 3D world: an island, or a piece of its own.
+  Future<void> playPlaceMusic(String place) =>
+      const {'battle', 'campfire', 'home', 'menu'}.contains(place)
+          ? playMusic('sounds/music/$place.mp3')
+          : playZoneMusic(place.replaceAll('-', '_'));
+
   Future<void> stopMusic() async {
-    await _musicPlayer.stop();
     _currentMusicTrack = null;
+    if (kIsWeb) return playWebMusic(null, 0);
+    await _musicPlayer.stop();
   }
 
   Future<void> playSfx(String assetPath) async {
@@ -341,7 +366,7 @@ class AudioManager extends ChangeNotifier {
   }
 
   void _updateVolumes() {
-    _musicPlayer.setVolume(_musicVolume);
+    if (!kIsWeb) _musicPlayer.setVolume(_musicVolume);
     for (final player in _sfxPool) {
       player.setVolume(_sfxVolume);
     }

@@ -11,8 +11,8 @@ Outputs (16-bit, mono):
   assets/sounds/sfx/celebration/levelup.wav   fanfare (~2 s)
   assets/sounds/sfx/celebration/unlock.wav    discovery shimmer (~1.5 s)
   assets/sounds/sfx/ui/click.wav whoosh.wav popup.wav
-  assets/sounds/music/menu.wav, splash.wav    ambience loops
-  assets/sounds/music/zones/<zone>.wav        8 zone ambient loops (~12 s)
+
+The music comes from tool/generate_music.py.
 
 Run: python tool/generate_audio_assets.py
 """
@@ -91,41 +91,6 @@ def shimmer(freqs, dur, vol=0.4):
     return out
 
 
-def ambient_loop(seed, base_freq, motif_scale, dur=12.0, vol=0.32):
-    """Seamless loop: motif scheduled inside a window that fades to a
-    shared bed drifting at zero crossings on both edges."""
-    n = int(SR * dur)
-    rng = random.Random(seed)
-    # Slow bed: two detuned sines a fifth apart, panned by phase.
-    out = []
-    for i in range(n):
-        t = i / SR
-        v = (math.sin(2 * math.pi * base_freq * t) * 0.6 +
-             math.sin(2 * math.pi * base_freq * 1.5 * t + 1.3) * 0.4)
-        out.append(v * vol * 0.5)
-
-    # Motif notes: gentle bell-like tones on a pentatonic-ish scale.
-    total = len(motif_scale)
-    t_offset = 0.4
-    while t_offset < dur - 2.0:
-        step = [0, 2, 4, 2, 5, 3, 1, 4][rng.randrange(8)]
-        f = base_freq * 4 * 2 ** (motif_scale[step % total] / 12)
-        note = tone(f, 0.9, 0.25, 'triangle', decay='exp')
-        start = int(t_offset * SR)
-        for j, s in enumerate(note):
-            idx = start + j
-            if idx < n:
-                out[idx] += s
-        t_offset += rng.uniform(0.9, 2.4)
-
-    # Cross-fade the last 0.5 s over the first 0.5 s for a seamless loop.
-    fade = int(0.5 * SR)
-    for i in range(fade):
-        a = i / fade
-        out[n - fade + i] = out[n - fade + i] * (1 - a) + out[i] * a
-    return out[:n - fade] if False else out
-
-
 def noise_burst(dur, vol=0.4, lowpass=True):
     rng = random.Random(9)
     out = []
@@ -182,29 +147,6 @@ def main():
     _write('sfx/ui/whoosh.wav', whoosh)
     _write('sfx/ui/popup.wav', seq(tone(660, 0.06, 0.3), tone(880, 0.10,
                                                               0.35)))
-
-    # ── Ambience loops ────────────────────────────────────────────────────
-    # Pentatonic offsets keep the melodies cheerful and never atonal.
-    scale = [0, 2, 4, 7, 9, 12]
-    _write('sfx/../music/zones/word_woods.wav',
-           ambient_loop(11, 110.0, scale))           # gentle forest
-    _write('sfx/../music/zones/number_nebula.wav',
-           ambient_loop(12, 87.3, scale, vol=0.28))  # soft space hum
-    _write('sfx/../music/zones/math_facts.wav',
-           ambient_loop(13, 131.8, scale, vol=0.26))  # clockwork feel
-    _write('sfx/../music/zones/story_springs.wav',
-           ambient_loop(14, 98.0, scale))            # water meadow
-    _write('sfx/../music/zones/science_explorers.wav',
-           ambient_loop(15, 82.4, scale, vol=0.24))  # crisp lab hum
-    _write('sfx/../music/zones/creative_corner.wav',
-           ambient_loop(16, 116.5, scale, vol=0.34))  # playful bright
-    _write('sfx/../music/zones/puzzle_peaks.wav',
-           ambient_loop(17, 103.8, scale, vol=0.22))  # airy cave drift
-    _write('sfx/../music/zones/adventure_arena.wav',
-           ambient_loop(18, 123.5, scale, vol=0.30))  # warm arena
-    _write('sfx/../music/menu.wav', ambient_loop(19, 110.0, scale))
-    _write('sfx/../music/splash.wav', ambient_loop(20, 87.3, scale,
-                                                   vol=0.24))
 
     print('done.')
 

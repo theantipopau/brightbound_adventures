@@ -125,9 +125,67 @@
     chord('triangle', [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98], 0.06, 0.35, 0.40);
   }
 
+  // ── Music ────────────────────────────────────────────────────────────────
+  // One piece at a time. Each fades into the next, and loops with no gap.
+
+  const FADE = 0.9;
+  let playing = null; // { url, gain, source }
+  let wanted = null;
+
+  function hush(piece) {
+    const ctx = getCtx();
+    piece.gain.gain.cancelScheduledValues(ctx.currentTime);
+    piece.gain.gain.setTargetAtTime(0, ctx.currentTime, FADE / 3);
+    if (piece.source) piece.source.stop(ctx.currentTime + FADE * 2);
+  }
+
+  async function playMusic(url, volume) {
+    wanted = url;
+    if (playing && playing.url === url) {
+      playing.gain.gain.setTargetAtTime(volume, getCtx().currentTime, 0.1);
+      return;
+    }
+    if (playing) hush(playing);
+    playing = null;
+    if (!url) return;
+    const answer = await fetch(url);
+    if (!answer.ok) return;
+    const ctx = getCtx();
+    const buffer = await ctx.decodeAudioData(await answer.arrayBuffer());
+    if (wanted !== url || playing) return; // something else was chosen while this loaded
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.setTargetAtTime(volume, ctx.currentTime, FADE / 3);
+    source.start();
+    playing = { url: url, gain: gain, source: source };
+  }
+
+  ['pointerup', 'keydown'].forEach(function (type) {
+    window.addEventListener(type, function () { window.BBSounds.wake(); }, true);
+  });
+
+  // Quiet while the page is out of sight.
+  document.addEventListener('visibilitychange', function () {
+    if (!_ctx) return;
+    if (document.hidden) _ctx.suspend(); else _ctx.resume();
+  });
+
   // ── Public API ────────────────────────────────────────────────────────────
 
   window.BBSounds = {
+    /** Plays [url] over and over, or nothing when it is empty. */
+    music: function (url, volume) {
+      playMusic(url || null, volume).catch(function () { /* audio never crashes the app */ });
+    },
+    /** Browsers only start sound after a tap or a key. */
+    wake: function () {
+      try { getCtx(); } catch (e) { /* audio never crashes the app */ }
+    },
     /** One soft syllable of a character's voice. [pitch] is 1 for a middle voice, [tone] a waveform. */
     voice: function (pitch, tone) {
       try {

@@ -2,6 +2,10 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - The world pass
+
+**Our own music.** Thirteen pieces, written for the game and played by our own code: one for each island, plus the title, home, boss battles, the campfire and the loading screen. They replace the 12-second hums. The BrightBound tune opens the title piece and comes back, changed, in four others. Pieces fade into each other, loop without a gap, and go quiet when the page is hidden. `tool/generate_music.py` makes them all.
+
 ## 2026-12-23 - Parents, safety and trust
 
 **For parents.** The start screen has a Grown-ups button. The Parent Dashboard now says what is going well in each subject, what to try next, and something to do away from the screen. It always says how many answers that is based on, and it waits for 10. Parents can set and hold levels, choose a subject to focus on, and switch on reading aloud, easier spacing, larger text, music and sounds.

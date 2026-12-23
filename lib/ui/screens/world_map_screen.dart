@@ -134,9 +134,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     _detectDevice();
     if (!_audioSetupDone) {
       _audioManager = Provider.of<AudioManager>(context, listen: false);
-      if (!kIsWeb) {
-        _audioManager.playMenuMusic();
-      }
+      _audioManager.playMenuMusic();
       _audioSetupDone = true;
     }
   }
