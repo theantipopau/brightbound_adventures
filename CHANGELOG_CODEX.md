@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - No two quests alike
+
+**Three things to mend on every island.** Every quest on an island used to spell the same word and mend the same thing. Now each of the three has its own word and its own thing: Word Woods has a signpost, a string of lanterns and a bookshelf; Number Nebula a rocket, a planet machine and a moon rover; and so on, 21 in all. Each has its own finish, so the train rolls, the gears turn each other and the windmill spins. After the third they come round again.
+
+**New finishing jobs.** Build a sentence, count down, count back, put a life cycle in order, test things with a magnet, and mix paints. Three more stories to put in order.
+
+**Quests move on.** A quest that went well now leads to a different skill. One that was hard comes back.
+
+**More kinds of question** where children would have met the same ones soonest: days and hours, plane trips between Brisbane and Perth, rulers that do not start at zero, who is tallest, half of a group, comparing fractions, sale prices, warming mornings, powers, and angles round a point. Year 3 time, for example, went from 45 different questions to about 250.
+
+**Small phones.** On a 320 pixel phone the question, number pad and Check button now fit without scrolling.
+
 ## 2026-12-23 - The first quest
 
 **Story first, then one clear choice.** Quill used to greet a new child with a ten question level check. Now the story opens, and the choice is to start a quest or keep exploring. The level check is still there after the first star, and levels move on their own without it.

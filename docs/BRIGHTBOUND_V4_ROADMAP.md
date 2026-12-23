@@ -79,6 +79,8 @@ Asked for after the daily trips.
 
 - [x] **Hero maker in the world's own look,** with missing answers pointed out in place.
 - [x] **Quest rewards that feel like prizes** and fit a phone without scrolling.
+- [x] **No two quests alike.** Three things to mend and three words on every island, new finishing jobs, and quests that move on to another skill.
+- [x] **More kinds of question** in the topics that ran out soonest.
 - [x] **First quest.** Story first, one clear choice, and stars that add up.
 - [x] **Website shows the game as it is now,** with a film of real play.
 

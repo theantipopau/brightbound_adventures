@@ -17,20 +17,22 @@ class WorldQuest {
     required this.skill,
     required this.questions,
     this.returning = const {},
+    this.turn = 0,
   }) : assert(questions.isNotEmpty);
 
   static const length = 5;
 
-  /// The word each island's letters spell. Adventure Arena teaches movement,
+  /// The words each island's letters spell, one for each thing there is to
+  /// mend (see `sites.js`). Adventure Arena teaches movement,
   /// which questions cannot practise, so it has none.
   static const words = {
-    'word-woods': 'BRAVE',
-    'number-nebula': 'STARS',
-    'math-facts': 'COUNT',
-    'story-springs': 'TALES',
-    'science-explorers': 'SPARK',
-    'creative-corner': 'PAINT',
-    'puzzle-peaks': 'LOGIC',
+    'word-woods': ['BRAVE', 'SHINE', 'STORY'],
+    'number-nebula': ['STARS', 'ORBIT', 'ROVER'],
+    'math-facts': ['COUNT', 'TRAIN', 'MUSIC'],
+    'story-springs': ['TALES', 'STAGE', 'WAVES'],
+    'science-explorers': ['SPARK', 'POWER', 'BONES'],
+    'creative-corner': ['PAINT', 'BLOOM', 'CRAFT'],
+    'puzzle-peaks': ['LOGIC', 'SOLVE', 'GEARS'],
   };
 
   /// Picks the skill the child needs next, as the zone page would.
@@ -41,6 +43,7 @@ class WorldQuest {
     List<QuestSessionSummary> recentSessions = const [],
     Set<String> dueSkillIds = const {},
     List<String> practised = const [],
+    int turn = 0,
     Random? random,
   }) {
     final taught = skills.where((s) => skillTopics.containsKey(s.id)).toList();
@@ -51,6 +54,11 @@ class WorldQuest {
       zoneSkills: taught,
       recentSessions: recentSessions,
       dueSkillIds: dueSkillIds,
+      // So a quest that went well leads on to something else.
+      justCompletedSkillId: recentSessions
+          .where((s) => taught.any((t) => t.id == s.skillId))
+          .firstOrNull
+          ?.skillId,
     );
     // No skill id means "try the boss"; a quest still needs a skill.
     final skill = taught.firstWhere(
@@ -85,7 +93,11 @@ class WorldQuest {
       returning[at] = id;
     }
     return WorldQuest(
-        zone: zone, skill: skill, questions: questions, returning: returning);
+        zone: zone,
+        skill: skill,
+        questions: questions,
+        returning: returning,
+        turn: turn % 3);
   }
 
   final ZoneData zone;
@@ -94,6 +106,9 @@ class WorldQuest {
 
   /// Which questions practise an older skill, and which skill.
   final Map<int, String> returning;
+
+  /// Which of the island's three things this quest mends.
+  final int turn;
   final startedAt = DateTime.now();
   late final sessionId =
       'world_${skill.id}_${startedAt.microsecondsSinceEpoch}';
@@ -132,7 +147,8 @@ class WorldQuest {
         'zone': zone.id,
         'skill': skill.name,
         'goal': skill.description,
-        'word': words[zone.id],
+        'word': words[zone.id]![turn],
+        'turn': turn,
         'found': found,
       };
 

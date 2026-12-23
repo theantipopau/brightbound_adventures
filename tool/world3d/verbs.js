@@ -1,5 +1,6 @@
-// The hands-on job that finishes a quest: one for each island, and each one is
-// that island's own skill. Nothing here is scored, and nobody can get stuck.
+// The hands-on job that finishes a quest. Each island has its own skill, done
+// in a different way from one quest to the next. Nothing here is scored, and
+// nobody can get stuck.
 import { button, el } from './answers.js';
 
 const any = (list) => list[Math.floor(Math.random() * list.length)];
@@ -7,17 +8,35 @@ const between = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const mix = (list) => { const out = [...list]; for (let i = out.length - 1; i > 0; i--) { const j = between(0, i); [out[i], out[j]] = [out[j], out[i]]; } return out; };
 const level = (year, list) => list[Math.min(list.length - 1, Math.max(0, (year - 3) / 2))];
 
-const SIGNS = [
+export const SIGNS = [
   [['ant', 'bird', 'cat', 'dog', 'emu'], ['beach', 'farm', 'lake', 'park', 'shop'], ['gum', 'hill', 'nest', 'path', 'tree']],
   [['beach', 'bird', 'boat', 'bridge', 'bush'], ['cabin', 'cliff', 'corner', 'creek', 'cut'], ['sand', 'shed', 'slope', 'spring', 'swamp']],
   [['station', 'steep', 'stone', 'straight', 'stump'], ['cascade', 'castle', 'cattle', 'caution', 'cavern'], ['harbour', 'harvest', 'hazard', 'hedge', 'heritage']],
 ];
-const STORIES = [
+export const SENTENCES = [
+  ['The dog dug a hole.', 'We swam at the beach.', 'My nan bakes warm bread.', 'A frog sat by me.'],
+  ['Possums raided our bins overnight.', 'Our team won before lunch.', 'Grey clouds drifted over town.', 'Quietly, Mia opened the gate.'],
+  ['Although tired, Theo kept paddling.', 'Beneath the wharf, crabs scuttled.', 'Suddenly, thunder rattled every window.', 'Exhausted, the shearers finally rested.'],
+];
+const MIXES = [
+  ['orange', '#ff9a3d', 'red + yellow'], ['green', '#35a35a', 'blue + yellow'], ['purple', '#8a5cd6', 'red + blue'],
+  ['pink', '#ff9ec4', 'red + white'], ['grey', '#9a9a9a', 'black + white'],
+];
+export const LIVES = [
+  ['A seed lies in the soil', 'A root pushes down', 'A shoot reaches the light', 'The plant grows leaves', 'A flower makes new seeds'],
+  ['A frog lays eggs in the pond', 'Tadpoles hatch and swim', 'Back legs grow', 'Front legs grow and the tail shrinks', 'A young frog climbs out'],
+  ['A butterfly lays an egg on a leaf', 'A tiny caterpillar hatches', 'The caterpillar eats and grows', 'It rests inside a chrysalis', 'A butterfly comes out'],
+  ['The sun warms the sea', 'Water rises as vapour', 'The vapour cools into clouds', 'Rain falls on the hills', 'Rivers carry it back to the sea'],
+];
+export const STORIES = [
   ['Mia finds a seed', 'She plants it in the soil', 'A green shoot pops up', 'A yellow flower opens', 'Bees come to visit the flower'],
   ['A hen lays an egg', 'The egg starts to crack', 'A wet chick climbs out', 'Its feathers dry and fluff up', 'The fluffy chick goes exploring'],
   ['Dark clouds roll in', 'Rain begins to fall', 'Puddles fill the path', 'The sun comes back out', 'The puddles dry up'],
   ['Dad reads the cake recipe', 'We mix the batter', 'The cake bakes in the oven', 'We let the hot cake cool', 'We spread the icing on top'],
   ['Somebody leaves the gate open', 'Biscuit the dog runs out', 'Everyone looks for Biscuit', 'A neighbour finds him', 'Biscuit comes home for dinner'],
+  ['Angus spots a lost joey', 'He tells his mum', 'They ring the wildlife carer', 'The carer feeds the joey', 'The joey goes home to the bush'],
+  ['Poppy finds an old bike', 'She pumps up the tyres', 'She wobbles down the drive', 'She falls off and laughs', 'She rides all the way to the shop'],
+  ['The team picks a captain', 'The umpire blows the whistle', 'Freya kicks the first goal', 'The final siren sounds', 'Both teams shake hands'],
   ['Ruby carries her board to the sea', 'She paddles out past the waves', 'A big wave lifts her up', 'She rides it all the way in', 'She steps off onto the sand'],
 ];
 const PAINT = [
@@ -28,6 +47,8 @@ const PAINT = [
   ['blue', '#3d7de0', ['The colour of a clear daytime sky', 'It cannot be mixed from red and yellow', 'Navy is a shade of it']],
 ];
 const THINGS = [['leaf', '🍃', true], ['key', '🔑', false], ['apple', '🍎', true], ['spoon', '🥄', false], ['beach ball', '🏐', true], ['brick', '🧱', false], ['toy duck', '🦆', true], ['bolt', '🔩', false]];
+
+const DRAWN = [['paper clip', '📎', true], ['pencil', '✏️', false], ['steel bolt', '🔩', true], ['leaf', '🍃', false], ['steel scissors', '✂️', true], ['brick', '🧱', false], ['steel can', '🥫', true], ['T-shirt', '👕', false]];
 
 /** Tap the right one at each step. After two misses the right one is ringed. */
 function inTurn(steps, choices, { tick, done, say }, { keep, tall } = {}) {
@@ -74,10 +95,10 @@ function fuel(year, { tick, done, say }) {
   const rows = el('div', 'pumps');
   for (const s of sizes) rows.append(button(`− ${s}`, () => put(have - s), '', `Take out ${s}`), button(`+ ${s}`, () => { put(have + s); tick(between(0, 4)); }, '', `Add ${s}`));
   put(0);
-  return [el('p', 'step', words), tank, read, rows, button('Launch', () => {
+  return [el('p', 'step', words), tank, read, rows, button('Go', () => {
     if (have === goal) return done();
     if (++misses > 2) return say(`You have ${have}. You need ${goal}.`);
-    say(have < goal ? 'Not enough fuel yet. Check each part of the number.' : 'Too much fuel. Take some out.');
+    say(have < goal ? 'Not enough yet. Check each part of the number.' : 'Too much. Take some out.');
   }, 'go')];
 }
 
@@ -161,30 +182,30 @@ function turnTiles(_, { tick, done, say }) {
   })];
 }
 
-/** Drop each thing in the tank, then record what happened. */
-function float(_, { tick, done, say }) {
-  const up = mix(THINGS.filter((t) => t[2])), down = mix(THINGS.filter((t) => !t[2])), n = between(2, 3);
+/** Test each thing, then record what happened: those that did it end up at the top. */
+const test = (all, did, didnt, asks, hint, look = 'water') => (_, { tick, done, say }) => {
+  const up = mix(all.filter((t) => t[2])), down = mix(all.filter((t) => !t[2])), n = between(2, 3);
   const things = mix([...up.slice(0, n), ...down.slice(0, 5 - n)]), tested = new Set(), noted = new Set();
-  const ask = el('p', 'step', 'Tap each thing to test it'), tank = el('div', 'water'), bank = el('div', 'slots bank');
+  const ask = el('p', 'step', 'Tap each thing to test it'), tank = el('div', look), bank = el('div', 'slots bank');
   tank.setAttribute('role', 'status');
   const check = button('Record', () => {
     if (things.every(([name, , floats]) => floats === noted.has(name))) return done();
-    say('Not quite. Look in the tank: which things are at the top?');
+    say(hint);
   }, 'go');
   check.hidden = true;
   bank.append(...things.map(([name, sign, floats], k) => button(`${sign} ${name}`, (b) => {
     if (tested.size < things.length) {
       if (tested.has(name)) return;
       tested.add(name);
-      const drop = el('span', floats ? 'floats' : 'sinks', sign, { title: `${name} ${floats ? 'floats' : 'sinks'}` });
+      const drop = el('span', floats ? 'floats' : 'sinks', sign, { title: `${name} ${floats ? did : didnt}` });
       drop.style.left = `${8 + k * 18}%`;
       drop.setAttribute('role', 'img');
-      drop.setAttribute('aria-label', `The ${name} ${floats ? 'floats' : 'sinks'}.`);
+      drop.setAttribute('aria-label', `The ${name} ${floats ? did : didnt}.`);
       tank.append(drop);
       b.classList.add('done');
       tick(k);
       if (tested.size === things.length) {
-        ask.textContent = 'Now record it: tap everything that floated';
+        ask.textContent = asks;
         for (const c of bank.children) { c.classList.remove('done'); c.setAttribute('aria-pressed', false); }
         check.hidden = false;
       }
@@ -195,36 +216,70 @@ function float(_, { tick, done, say }) {
     b.setAttribute('aria-pressed', noted.has(name));
   })));
   return [ask, tank, bank, check];
-}
+};
 
+/** Tap five things in the order they happen. */
+const inOrder = (all, first, then) => (_, to) => {
+  const steps = any(all);
+  return inTurn(steps.map((right, k) => ({ right, hint: k ? then : first })), mix(steps).map((text) => ({ text })), to, { tall: true });
+};
+const signs = ['Tap the words in alphabetical order.', (year, to) => {
+  const words = any(level(year, SIGNS));
+  return inTurn(words.map((w, k) => ({ right: w, hint: year < 5 ? 'Say the alphabet. Which first letter comes next?' : k ? 'When letters match, look at the next letter.' : 'The first letters match, so look at the second.' })), mix(words).map((text) => ({ text })), to);
+}];
+const fuels = ['Fill it to exactly this much.', fuel];
+/** Five steps along a skip count, up or down. */
+export function countFor(year, down) {
+  const by = level(year, [between(2, 5), between(6, 9), between(12, 15)]), from = by * between(0, level(year, [0, 4, 4]));
+  const steps = [1, 2, 3, 4, 5].map((k) => from + by * k);
+  return { by, right: down ? steps.reverse() : steps };
+}
+const count = (down) => ['', (year, to) => {
+  const { by, right } = countFor(year, down), wrong = new Set(), sign = down ? '−' : '+';
+  while (wrong.size < 3) { const w = any(right) + any([-1, 1, 2]); if (w > 0 && !right.includes(w)) wrong.add(w); }
+  return inTurn(right.map((n, k) => ({
+    right: `${n}`,
+    ask: k ? `${right[k - 1]} ${sign} ${by} = ?` : `Count ${down ? 'back ' : ''}by ${by}s. Start at ${n}.`,
+    hint: k ? (down ? `Take ${by} from ${right[k - 1]}.` : `Add ${by} to ${right[k - 1]}.`) : `Tap ${n} to begin.`,
+  })), mix([...right, ...wrong]).map((n) => ({ text: `${n}` })), to);
+}];
+/** Five different numbers for a countdown, biggest first. */
+export function launchFor(year) {
+  const all = new Set(), tens = level(year, [10, 100, 1]), digits = between(1, 8);
+  while (all.size < 5) all.add(year >= 7 ? between(-30, 30) / 10 : digits * tens + between(0, year >= 5 ? 99 : 19));
+  return [...all].sort((a, b) => b - a);
+}
+const colours = (list, spare, clue, hint) => (year, to) => inTurn(
+  list.map((c, k) => ({ right: c[0], ask: `${k + 1}. ${clue(c, year)}`, hint })),
+  mix([...list, spare]).map(([text, colour]) => ({ text, colour })), to);
+const rainbow = ['', colours(PAINT, ['purple', '#8a5cd6'], (c, year) => level(year, c[2]), 'Read the clue again and picture it.')];
+
+/** What each island asks for, in the order of its three quests: [text, make]. */
 const VERBS = {
-  'word-woods': ['Put up the signs', 'Tap the words in alphabetical order.', (year, to) => {
-    const words = any(level(year, SIGNS));
-    return inTurn(words.map((w, k) => ({ right: w, hint: year < 5 ? 'Say the alphabet. Which first letter comes next?' : k ? 'When letters match, look at the next letter.' : 'The first letters match, so look at the second.' })), mix(words).map((text) => ({ text })), to);
-  }],
-  'number-nebula': ['Fuel the rocket', 'Fill the tank to exactly this much.', fuel],
-  'math-facts': ['Charge the lights', '', (year, to) => {
-    const by = level(year, [between(2, 5), between(6, 9), between(12, 15)]), from = by * between(0, level(year, [0, 4, 4]));
-    const right = [1, 2, 3, 4, 5].map((k) => from + by * k), wrong = new Set();
-    while (wrong.size < 3) { const w = any(right) + any([-1, 1, 2]); if (w > 0 && !right.includes(w)) wrong.add(w); }
-    return inTurn(right.map((n, k) => ({ right: `${n}`, ask: k ? `${n - by} + ${by} = ?` : `Count by ${by}s. Start at ${n}.`, hint: k ? `Add ${by} to ${n - by}.` : `Tap ${n} to begin.` })), mix([...right, ...wrong]).map((n) => ({ text: `${n}` })), to);
-  }],
-  'story-springs': ['Set the story stones', 'Tap what happens first, then what happens next.', (_, to) => {
-    const story = any(STORIES);
-    return inTurn(story.map((right, k) => ({ right, hint: k ? 'What could only happen after the last stone?' : 'Which one starts the story?' })), mix(story).map((text) => ({ text })), to, { tall: true });
-  }],
-  'science-explorers': ['Test and record', 'Which things float?', float],
-  'creative-corner': ['Paint the rainbow', '', (year, to) => inTurn(
-    PAINT.map(([right, , clues], k) => ({ right, ask: `${k + 1}. ${level(year, clues)}`, hint: 'Read the clue again and picture it.' })),
-    mix([...PAINT, ['purple', '#8a5cd6']]).map(([text, colour]) => ({ text, colour })), to)],
-  'puzzle-peaks': ['Join the path', 'Turn the tiles to join the arrow to the star.', turnTiles],
+  'word-woods': [signs, ['Tap the words to build the sentence.', (year, to) => {
+    const words = any(level(year, SENTENCES)).split(' ');
+    return inTurn(words.map((right, k) => ({ right, hint: k ? 'Say it from the start. Which word sounds right next?' : 'A sentence starts with a capital letter.' })), mix(words).map((text) => ({ text })), to);
+  }], signs],
+  'number-nebula': [fuels, ['Count down from the biggest number to the smallest.', (year, to) => {
+    const all = launchFor(year);
+    return inTurn(all.map((n) => ({ right: `${n}`.replace('-', '−'), hint: year >= 7 ? 'Below zero, the bigger the digits the smaller the number.' : 'Look at the digit on the left first, then the next one.' })), mix(all).map((n) => ({ text: `${n}`.replace('-', '−') })), to);
+  }], fuels],
+  'math-facts': [count(false), count(true), count(false)],
+  'story-springs': [['Tap what happens first, then what happens next.', inOrder(STORIES, 'Which one starts the story?', 'What could only happen after the last one?')]],
+  'science-explorers': [
+    ['Which things float?', test(THINGS, 'floats', 'sinks', 'Now record it: tap everything that floated', 'Not quite. Look in the tank: which things are at the top?')],
+    ['Put nature in order. What happens first?', inOrder(LIVES, 'Where does it all begin?', 'What has to happen before the others can?')],
+    ['Which things does a magnet pull?', test(DRAWN, 'jumps up to the magnet', 'stays down', 'Now record it: tap everything the magnet pulled up', 'Not quite. Which things are up at the magnet?', 'water magnet')],
+  ],
+  'creative-corner': [rainbow, ['What do you get when you mix these paints?', colours(MIXES, ['brown', '#8a5a2b'], (c) => c[2], 'Picture the two paints swirling together.')], rainbow],
+  'puzzle-peaks': [['Turn the tiles to join the arrow to the star.', turnTiles]],
 };
 
 /**
- * The last job on [zone], or undefined. [to] hears tick(k) as pieces go in,
- * say(text) for a hint and done() at the end.
+ * The last job of quest [turn] on [zone], or undefined. [to] hears tick(k) as
+ * pieces go in, say(text) for a hint and done() at the end.
  */
-export function verb(zone, year, to) {
-  const v = VERBS[zone];
-  return v && { title: v[0], text: v[1], nodes: v[2](year, to) };
+export function verb(zone, turn, year, to) {
+  const all = VERBS[zone], [text, make] = all?.[turn % all.length] ?? [];
+  return make && { text, nodes: make(year, to) };
 }

@@ -614,12 +614,14 @@ function grow(i, stages) {
   });
 }
 
+/** The last thing this child mended on an island, or the first to mend. */
+const lastOf = (z) => Math.max(0, (z.crystal ?? 0) - 1);
 const finds = []; // muddlets to help and chests to open
 function addFinds(i) {
   const z = cfg.zones[i], c = centre(i), place = (m, [x, y]) => { m.position.set(c.x + x, 0, c.z + y); scene.add(m); return m; };
   z.gem = place(crystal(z.color, z.crystal ?? 0), crystalOf(z.id));
   springs.push(place(bouncer(0xff5c93), bounceOf(z.id)));
-  if (siteOf(z.id)) z.site = new Site(z.id, [c.x + siteOf(z.id)[0], c.z + siteOf(z.id)[1]], scene, z.crystal ? 5 : 0);
+  if (siteOf(z.id)) z.site = new Site(z.id, [c.x + siteOf(z.id)[0], c.z + siteOf(z.id)[1]], scene, z.crystal ? 5 : 0, lastOf(z));
   if (keepOf(z.id)) z.keep = place(keepsake(z.pick), keepOf(z.id));
   z.ring = place(gameRing(), ringOf(z.id));
   z.toy = place(toy(z.id), toyOf(z.id));
@@ -732,13 +734,13 @@ function lastJob(site) {
     banner(site.mended, 'You did that!', '#2d7d32', 3000);
     setTimeout(() => { mending = null; next(); }, 3600);
   };
-  const job = verb(site.id, cfg.shop?.year ?? 3, {
+  const job = verb(site.id, site.turn, cfg.shop?.year ?? 3, {
     tick: (k) => { sfx('click'); site.pop(k, cfg.reduceMotion); },
     say: (text) => { if (text) sfx('wrong'); $('phint').textContent = text; },
     done: finish,
   });
   if (!job) return finish();
-  open(job.title, job.text, [], false);
+  open(site.job, job.text, [], false);
   document.body.classList.add('working');
   gaze.y = 1.8;
   gazing = 4;
@@ -2050,7 +2052,8 @@ function begin(q) {
   quest?.end();
   const i = cfg.zones.findIndex((z) => z.id === q.zone);
   quest = new Quest(q, i, centreOf(i), cfg.zones[i].color, scene);
-  cfg.zones[i].site?.set(q.found.length);
+  const site = cfg.zones[i].site;
+  site?.build(q.turn ?? site.turn, q.found.length);
   refill();
 }
 function questReply(q) {

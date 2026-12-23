@@ -1,6 +1,7 @@
 import 'dart:math';
 
 part 'numeracy_deep.dart';
+part 'numeracy_wide.dart';
 part 'numeracy_more.dart';
 
 /// One question before its options are shuffled; the right answer is separate.

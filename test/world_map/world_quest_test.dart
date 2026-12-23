@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/skill_database.dart';
-import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
+import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,13 +11,14 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   WorldQuest? quest(String zoneId,
-      {int seed = 1, List<String> practised = const []}) {
+      {int seed = 1, int turn = 0, List<String> practised = const []}) {
     final zone = ZoneCatalog.zones.firstWhere((z) => z.id == zoneId);
     return WorldQuest.start(
       zone,
       skills: SkillDatabase.getZoneSkills(zone.skillZoneId),
       levels: AdaptiveDifficultyService(),
       practised: practised,
+      turn: turn,
       random: Random(seed),
     );
   }
@@ -30,8 +31,41 @@ void main() {
         continue;
       }
       expect(q!.questions, hasLength(WorldQuest.length), reason: zone.id);
-      expect(WorldQuest.words[zone.id], hasLength(WorldQuest.length));
+      final words = WorldQuest.words[zone.id]!;
+      expect(words.toSet(), hasLength(3));
+      for (final word in words) {
+        expect(word, hasLength(WorldQuest.length));
+      }
     }
+  });
+
+  test('each quest on an island mends something else, then they come round',
+      () {
+    final said = [
+      for (var turn = 0; turn < 4; turn++)
+        quest('word-woods', turn: turn)!.toMessage()['word'],
+    ];
+    expect(said.take(3).toSet(), hasLength(3));
+    expect(said[3], said[0]);
+  });
+
+  test('a quest that went well leads on to another skill', () {
+    final zone = ZoneCatalog.zones.first;
+    final skills = SkillDatabase.getZoneSkills(zone.skillZoneId);
+    WorldQuest next(double accuracy, List<QuestSessionSummary> before) =>
+        WorldQuest.start(
+          zone,
+          skills: [
+            skills.first.copyWith(attempts: 1, accuracy: accuracy),
+            ...skills.skip(1),
+          ],
+          levels: AdaptiveDifficultyService(),
+          recentSessions: before,
+        )!;
+    final first = next(0, const []);
+    expect(first.skill.id, skills.first.id);
+    expect(next(1, [first.summary(1)]).skill.id, isNot(skills.first.id));
+    expect(next(.4, [first.summary(1)]).skill.id, skills.first.id);
   });
 
   test('letters count once, and only the first try scores', () {

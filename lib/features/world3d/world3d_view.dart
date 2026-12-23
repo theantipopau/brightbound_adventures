@@ -326,8 +326,17 @@ class _World3DViewState extends State<World3DView> {
               zone.first.id, context.read<AdaptiveDifficultyService>());
           return reply('quest', {'quest': _trail!.toMessage()});
         }
+        // Something new to mend each time; once the crystal is whole they
+        // come round again.
+        final past = context
+            .read<QuestSessionHistoryService>()
+            .recentSessions(zoneId: zone.first.id, limit: 200);
+        final lit =
+            (await crystalShards()).where((id) => id == zone.first.id).length;
+        if (!mounted) return;
         _quest = WorldQuest.start(
           zone.first,
+          turn: lit < 3 ? lit : past.length,
           skills: context
               .read<SkillProvider>()
               .getZoneSkills(zone.first.skillZoneId),
