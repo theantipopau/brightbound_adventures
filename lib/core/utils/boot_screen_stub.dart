@@ -1,0 +1,2 @@
+void hideBootScreen() {}
+void showBootScreen() {}

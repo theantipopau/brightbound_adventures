@@ -35,14 +35,22 @@
 /*.ogg
   Content-Type: audio/ogg
 
-# ── Hashed/versioned assets – cache aggressively ─────────────────────────────
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
+# ── Pictures and models – their names never change, so keep them for a day only
+/assets/assets/images/*
+  Cache-Control: public, max-age=86400
+
+/assets/assets/fonts/*
+  Cache-Control: public, max-age=86400
+
+/world3d/models/*
+  Cache-Control: public, max-age=86400
+
+# ── The renderer – changes only with Flutter itself ──────────────────────────
 
 /canvaskit/*
   Cache-Control: public, max-age=31536000, immutable
 
-# ── Everything else – short cache ─────────────────────────────────────────────
+# ── Everything else – no Cache-Control here: Pages would join it on to the ones
+# above. Its default asks "has this changed?" each time, so code is never stale.
 /*
-  Cache-Control: public, max-age=3600
   X-Content-Type-Options: nosniff

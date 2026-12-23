@@ -31,11 +31,11 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .touch #stick, .touch #jump { display: block; }
 .touch #act { bottom: 172px; }
 #hint { position: fixed; left: 16px; bottom: 16px; padding: 8px 16px; font-size: 15px; background: #2b1c50; color: #fff; border-radius: 14px; }
-.touch #hint { top: 78px; bottom: auto; }
+.touch #hint { position: static; }
 #moves { position: fixed; right: 24px; bottom: 28px; min-height: 52px; padding: 6px 18px; background: #bfeab8; }
 .touch #moves { bottom: 152px; }
 #tray { position: fixed; right: 24px; bottom: 98px; width: min(330px, calc(100vw - 48px)); max-height: 50vh; overflow: auto; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#tray[hidden], .fighting #moves, .fighting #tray, .shopping #top, .shopping #quest, .shopping #hint, .shopping #act, .shopping #stick, .shopping #jump, .shopping #moves, .shopping #banner { display: none; }
+#tray[hidden], .fighting #moves, .fighting #tray, .shopping #top, .shopping #guide, .shopping #hint, .shopping #act, .shopping #stick, .shopping #jump, .shopping #moves, .shopping #banner { display: none; }
 .touch #tray { bottom: 222px; }
 #tray button { min-height: 50px; padding: 4px 8px; font-size: 17px; background: #eaf4ff; border-radius: 16px; box-shadow: 0 3px 0 #2b1c50; }
 #closet { position: fixed; inset: 0; display: none; justify-content: flex-end; padding: 16px; pointer-events: none; }
@@ -68,7 +68,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
   #closet > div { width: 100%; height: 62%; gap: 8px; padding: 10px; }
 }
 #hint { transition: opacity .6s; pointer-events: none; max-width: calc(100vw - 160px); }
-.touch #hint { max-width: calc(100vw - 32px); }
+.touch #hint { max-width: 100%; }
 #panel { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: center; padding: 16px; background: #2b1c5055; }
 #panel.on { display: flex; }
 #sheet { width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 20px 22px 24px; touch-action: pan-y; animation: up .3s cubic-bezier(.2, 1.3, .4, 1); }
@@ -79,12 +79,15 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #sheet p:empty { display: none; }
 #sheet #pread { font: 500 18px/1.5 Nunito, "Segoe UI", sans-serif; }
 #sheet #phint { font-size: 18px; }
-#quest { position: fixed; top: 78px; left: 12px; max-width: calc(100vw - 24px); padding: 8px 14px; display: none; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 17px; pointer-events: none; }
+#guide { position: fixed; top: 78px; left: 12px; right: 12px; display: grid; justify-items: start; gap: 12px; pointer-events: none; }
+#goal { display: flex; align-items: center; gap: 12px; min-height: 52px; max-width: 100%; padding: 4px 6px 4px 16px; font-size: 18px; line-height: 1.15; text-align: left; background: #fff; pointer-events: auto; }
+#goal b { flex: none; padding: 8px 16px; font-weight: 600; background: #ffd23f; border-radius: 14px; }
+#quest { max-width: 100%; padding: 8px 14px; display: none; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 17px; pointer-events: none; }
 .questing #quest { display: flex; }
-.questing #banner { top: 150px; }
+@media (max-width: 760px) { #banner { top: 146px; } .questing #banner { top: 214px; } }
 #fight { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: none; justify-content: space-between; gap: 10px; }
 .fighting #fight { display: flex; }
-.fighting #top, .fighting #quest, .fighting #hint, .fighting #act, .fighting #stick, .fighting #jump { display: none; }
+.fighting #top, .fighting #guide, .fighting #hint, .fighting #act, .fighting #stick, .fighting #jump { display: none; }
 .fighting #panel { background: none; }
 #fight .card { padding: 6px 14px 8px; }
 #fight span { display: block; font-size: 24px; line-height: 1; letter-spacing: 1px; }
@@ -157,7 +160,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 .compass svg { display: block; width: min(190px, 26vh); margin: 0 auto; font: 600 26px Fredoka, "Segoe UI", sans-serif; fill: #2b1c50; }
 .arrow { transform-origin: 100px 100px; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
 .unsaid { color: transparent; }
-.working #panel, .talking #panel { background: none; } .working #top, .working #quest, .working #banner { display: none; }
+.working #panel, .talking #panel { background: none; } .working #top, .working #guide, .working #banner { display: none; }
 #sheet .does > .step { margin: 0; font: 600 20px/1.35 Fredoka, "Segoe UI", sans-serif; text-align: center; }
 .working .slots.tall button:disabled { display: block; }
 #popts .hinted { outline: 4px solid #2f7fd6; outline-offset: 3px; }
@@ -212,7 +215,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #popts .money.gold { background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 70%); }
 #popts .money.note { width: 78px; height: 48px; border-radius: 10px; font-size: 20px; }
 #popts .c500 { background: #f0a9c8; } #popts .c1000 { background: #9cc4f0; } #popts .c2000 { background: #f5a07a; }
-#load { position: fixed; inset: 0; background: linear-gradient(#54b4f2, #c9ecff 70%, #8fd46a 70%, #5cb04a); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity .4s; text-align: center; padding: 16px; }
+#load { position: fixed; inset: 0; background: radial-gradient(120% 60% at 50% 118%, #5cb04a 0 60%, transparent 60.5%), linear-gradient(#54b4f2, #d6f1ff); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity .4s; text-align: center; padding: 16px; }
 #load.off { opacity: 0; pointer-events: none; }
 #walk { width: 200px; height: 200px; background-size: 500% 300%; animation: step .36s steps(1) infinite; }
 @keyframes step { 0% { background-position: 50% 0; } 50% { background-position: 75% 0; } }
@@ -221,6 +224,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 @media (max-width: 560px) and (max-height: 860px) { #sheet:has(.graph) .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; } #sheet:has(.graph) .keys button { min-height: 48px; padding: 0; } }
 @media (max-height: 860px) { #sheet:has(.pic) .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; } #sheet:has(.pic) .keys button { min-height: 48px; padding: 0; } }
 @media (max-height: 700px) { #sheet .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; } #sheet .keys button { min-height: 48px; padding: 0; } .pic svg, .compass svg { max-height: 19vh; } #sheet:has(.pic, .compass) .does { gap: 8px; } #sheet:has(.pic) .typed input { min-height: 50px; width: min(200px, 45vw); } }
+@media (max-width: 340px) { #top .pill { padding: 6px 8px; font-size: 16px; } }
 @media (max-width: 360px) { .base { gap: 3px; } .column .nudge button { min-width: 46px; } .column .count { font-size: 12.5px; } .stack { min-height: 78px; } .stack i { width: 11px; height: 11px; } .stack.b10 i { height: 34px; width: 9px; } .stack.b100 i, .stack.b1000 i { width: 16px; height: 16px; } .array { padding: 6px 2px; } .array div { gap: 4px; } .array i { width: 12px; height: 12px; } #sheet:has(.base, .array, .scales) p { margin-bottom: 6px; font-size: 18px; } .scales svg { width: 200px; } .does:has(.base, .array, .scales) { gap: 7px; } .working #popts .bank button { min-height: 48px; padding: 4px 10px; font-size: 19px; } .working .bank { gap: 7px; } .water { height: 80px; } .pathway { grid-template-columns: 18px repeat(3, 62px) 18px; gap: 4px; } #sheet:has(.pic, .compass, .drawn) p { font-size: 18px; margin-bottom: 6px; } #sheet:has(.pic) .does > p { display: none; } #sheet:has(.pic, .compass, .drawn) h2 { font-size: 17px; } .opts:has(.drawn), #sheet:has(.pic) .opts { gap: 8px; } #sheet:has(.pic) .opts button { min-height: 48px; } .compass + .time { font-size: 24px; line-height: 1; } .graph .row { grid-template-columns: 5.3em 1fr; font-size: 16px; } .signs { letter-spacing: 0; } #sheet:has(.squares) p { margin-bottom: 6px; font-size: 18px; } }
 @media (max-width: 560px) { #act { bottom: 96px; } .touch #act { bottom: 216px; } }
 @media (prefers-reduced-motion: reduce) { .arrow, .tile svg, .scales .beam { transition: none; } .stack i, .array div { animation: none; } .water span { animation: none !important; } #walk, #sheet { animation: none; } }
@@ -234,10 +238,10 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
   <button id="shop" class="card pill">Shop <span class="dot" aria-hidden="true"></span><span id="purse">$0.00</span></button>
   <button id="map" class="card pill">Map</button>
 </div>
-<div id="quest" class="card" role="status"></div>
+<div id="guide"><div id="quest" class="card" role="status"></div><button id="goal" class="card" style="display:none"><span id="goaltext"></span><b>Go</b></button></div>
 <div id="fight"></div>
 <div id="banner" class="card" role="status"></div>
-<div id="hint">Tap to walk. Drag to look around. Pinch to zoom.</div>
+<div id="hint" hidden>Tap to walk. Drag to look around. Pinch to zoom.</div>
 <div id="stick" aria-hidden="true"><div id="nub"></div></div>
 <button id="jump" class="card">Jump</button>
 <button id="act" class="card"></button>

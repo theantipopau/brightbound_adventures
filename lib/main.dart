@@ -215,7 +215,8 @@ class _SplashScreenState extends State<SplashScreen>
 
     // Keep the splash long enough to feel intentional, but do not force every
     // returning player to wait three seconds after the app is already ready.
-    const minimumSplash = Duration(milliseconds: 900);
+    // On the web the page's own loading screen covers this one.
+    const minimumSplash = Duration(milliseconds: kIsWeb ? 0 : 900);
     final elapsed = DateTime.now().difference(startedAt);
     if (elapsed < minimumSplash) {
       await Future.delayed(minimumSplash - elapsed);
@@ -273,10 +274,6 @@ class _SplashScreenState extends State<SplashScreen>
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Laid out but never shown: starts the colour emoji download now, so
-            // the map does not open with empty boxes.
-            const Offstage(
-                child: Text('🌲🌌🔢📖🔬🎨🧠🏟️⭐🔒🐻🎯🎮🛍️🏆🌏▶️💡✨')),
             SafeArea(
               minimum: const EdgeInsets.all(24),
               child: Column(

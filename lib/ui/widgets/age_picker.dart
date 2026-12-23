@@ -1,5 +1,6 @@
 import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
+import 'package:brightbound_adventures/core/utils/boot_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -57,6 +58,7 @@ class AgePicker extends StatelessWidget {
 Future<void> askAgeIfUnknown(BuildContext context) async {
   final levels = context.read<AdaptiveDifficultyService>();
   if (levels.age != null) return;
+  hideBootScreen();
   final age = await showDialog<int>(
     context: context,
     barrierDismissible: false,

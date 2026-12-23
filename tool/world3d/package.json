@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild main.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=../../web/world3d/world.js",
-    "test": "node check.mjs && node verbs.test.mjs && node shop.test.mjs && node speech.test.mjs",
+    "test": "node check.mjs && node verbs.test.mjs && node shop.test.mjs && node speech.test.mjs && node goal.test.mjs",
     "models": "node optimise.mjs"
   },
   "dependencies": {

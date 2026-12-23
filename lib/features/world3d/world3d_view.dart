@@ -55,6 +55,7 @@ class _World3DViewState extends State<World3DView> {
   TrailQuest? _trail;
   WorldBoss? _boss;
   bool _paying = false;
+  bool _playing = false;
   World3DSend? _send;
 
   /// "?" blocks refill each day, so the stored list starts with its date.
@@ -110,6 +111,7 @@ class _World3DViewState extends State<World3DView> {
         if (_trail?.done ?? false) await _finishTrail(reply);
       case 'playing':
         _watchdog?.cancel();
+        if (!_playing) setState(() => _playing = true);
       case 'failed':
         debugPrint('3D world unavailable: ${data['why']}');
         widget.onExit(chosen: false);
@@ -511,5 +513,15 @@ class _World3DViewState extends State<World3DView> {
   }
 
   @override
-  Widget build(BuildContext context) => World3DFrame(onMessage: _onMessage);
+  Widget build(BuildContext context) => Stack(
+        children: [
+          World3DFrame(onMessage: _onMessage),
+          // Laid out but never shown: fetches the colour emoji font for the
+          // other screens, once the world no longer needs the connection.
+          if (_playing)
+            const Offstage(
+              child: Text('🌲🌌🔢📖🔬🎨🧠🏟️⭐🔒🐻🎯🎮🛍️🏆🌏▶️💡✨'),
+            ),
+        ],
+      );
 }

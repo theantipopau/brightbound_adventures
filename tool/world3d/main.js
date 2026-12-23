@@ -7,6 +7,7 @@ import { Battle } from './battle.js';
 import { Speech } from './speech.js';
 import { addFace, setFace } from './face.js';
 import { FRIENDS } from './friends.js';
+import { dotsAlong, nextGoal } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
 import { BODY, DOOR, RADIUS, S, SOLID, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn, siteOf } from './layout.js';
@@ -492,9 +493,6 @@ async function buildIsland(i) {
   const pad = add(new THREE.CylinderGeometry(1.3, 1.45, .5, 40), clay(0xffd23f, { emissive: 0xffb300, emissiveIntensity: .5 }), c.x + padOf(z.id)[0], .12, c.z + padOf(z.id)[1]);
   pad.castShadow = false;
   z.pad = pad.position;
-  const light = beam(0xffe27a);
-  light.position.copy(pad.position);
-  scene.add(light);
   for (let k = 0; k < 16; k++) {
     const a = k * Math.PI / 8 + .2, x = Math.cos(a) * 9.6, y = Math.sin(a) * 9.6;
     if (free(z.id, x, y)) coin(c.x + x, 1.2, c.z + y);
@@ -792,7 +790,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+if (matchMedia('(pointer: coarse)').matches) { document.body.classList.add('touch'); $('guide').append($('hint')); }
 else $('hint').textContent = 'Click or use arrow keys to walk. Space to jump. Drag to look around.';
 const pad = $('stick');
 const drag = (e) => {
@@ -823,9 +821,9 @@ const onBridge = (x, z) => bridges.findIndex((b) => {
 const nearest = (x, z) => islands.reduce((best, c, i) =>
   (cfg.zones[i].unlocked && Math.hypot(x - c.x, z - c.z) < Math.hypot(x - islands[best].x, z - islands[best].z) ? i : best), 0);
 
-/** Walks to [x, z] over as many bridges as it takes, then runs [then]. */
-function goTo(x, z, then = null) {
-  halt();
+/** The corners to turn at on the way to [x, z], over as many bridges as it takes. */
+function route(x, z) {
+  let path = [];
   const to = onBridge(x, z), from = onBridge(pos.x, pos.z);
   let i = nearest(pos.x, pos.z), at = [pos.x, pos.z];
   if (to >= 0 && to === from) path = [[x, z]];
@@ -847,13 +845,19 @@ function goTo(x, z, then = null) {
     }
     if (to >= 0) { across(door(to, goal === to ? 0 : 1)); path.push([x, z]); } else across([x, z]);
   }
+  return path;
+}
+/** Walks to [x, z], then runs [then]. */
+function goTo(x, z, then = null) {
+  halt();
+  path = route(x, z);
   arrive = then;
   blocked = 0;
   const end = path.at(-1);
   if (end) { ring.position.set(end[0], .14, end[1]); ringLife = 1; }
 }
 
-/** An arrow on the ground by the hero's feet, towards the nearest lost letter. */
+/** An arrow by the hero's feet, a trail of dots, and a marker over whoever is next. */
 const guide = new THREE.Mesh(
   new THREE.ShapeGeometry(new THREE.Shape([[0, .62], [.52, -.1], [.2, -.1], [.2, -.5], [-.2, -.5], [-.2, -.1], [-.52, -.1]].map((p) => new THREE.Vector2(...p)))).rotateX(-Math.PI / 2).rotateY(Math.PI),
   new THREE.MeshBasicMaterial({ color: 0x2b1c50, transparent: true, depthWrite: false }));
@@ -864,15 +868,66 @@ guide.children[0].position.y = .02;
 guide.renderOrder = 4; // floats just over the grass
 guide.children[0].renderOrder = 5;
 scene.add(guide);
-function pointTheWay(t) {
-  let best = null, far = Infinity;
-  for (const b of quest?.letters ?? []) {
-    const d = Math.hypot(b.m.position.x - pos.x, b.m.position.z - pos.z);
-    if (d < far) { far = d; best = b.m.position; }
+const DOTS = 11, DOT = new THREE.SphereGeometry(.34, 14, 8).scale(1, .5, 1);
+const dots = new THREE.InstancedMesh(DOT, clay(0xffffff, { emissive: 0xffffff, emissiveIntensity: .55 }), DOTS);
+dots.frustumCulled = false;
+const marker = new THREE.Mesh(new THREE.ConeGeometry(.42, .8, 4).rotateX(Math.PI), clay(0xffc21a, { emissive: 0xffa000, emissiveIntensity: .7 }));
+const light = beam(0xffd23f);
+light.scale.set(.8, 2.6, .8);
+scene.add(dots, marker, light);
+let goal = null, way = [], cornered = [0, 0], thought = 0;
+/** Where the goal is, and what happens there. */
+function goalSpot(g) {
+  if (g.kind === 'letter') {
+    const b = quest.letters.reduce((a, l) => (Math.hypot(l.m.position.x - pos.x, l.m.position.z - pos.z) < Math.hypot(a.m.position.x - pos.x, a.m.position.z - pos.z) ? l : a));
+    return { x: b.m.position.x, z: b.m.position.z, run: () => ask(b) };
   }
-  guide.visible = !!best && far > 4 && !paused && !mending && !battle && !talking;
-  if (!guide.visible) return;
-  const a = Math.atan2(best.x - pos.x, best.z - pos.z), out = 1.7 + (cfg.reduceMotion ? 0 : Math.sin(t * 4) * .15);
+  const c = centre(g.zone), id = cfg.zones[g.zone].id;
+  if (g.kind === 'pad') return { x: c.x + padOf(id)[0], z: c.z + padOf(id)[1], run: () => enter(g.zone) };
+  const [x, z] = (g.kind === 'boss' ? bossOf : guardianOf)(id);
+  const who = () => npcs.find((n) => n.zone === g.zone && (g.kind === 'boss' ? n.boss : n.text === `Talk to ${cfg.zones[g.zone].guardian.name}`));
+  return { x: c.x + x, z: c.z + z, run: () => { facing = Math.PI; who()?.run(); }, step: 1.3 };
+}
+const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; goTo(x, z + step, run); } };
+$('goal').onclick = () => { walkToGoal(); $('goal').blur(); };
+function pointTheWay(t, dt) {
+  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail });
+  const at = g && goalSpot(g), key = g && `${g.text} ${at.x} ${at.z}`;
+  if (key !== goal?.key) {
+    goal = g && { ...g, at, key };
+    way = []; thought = 0;
+    $('goaltext').textContent = g?.text ?? '';
+    $('goal').setAttribute('aria-label', `Next: ${g?.text}. Take me there.`);
+  }
+  const far = at ? Math.hypot(at.x - pos.x, at.z - pos.z) : 0, on = far > 3.2 && !paused && !mending && !battle && !talking;
+  $('goal').style.display = on ? '' : 'none';
+  dots.visible = guide.visible = on;
+  marker.visible = light.visible = !!g && g.kind !== 'letter' && !battle && !talking;
+  if (marker.visible) {
+    marker.position.set(at.x, 5.3 + (cfg.reduceMotion ? 0 : Math.abs(Math.sin(t * 3)) * .5), at.z);
+    marker.rotation.y = cfg.reduceMotion ? 0 : t * 1.5;
+    light.position.set(at.x, 0, at.z);
+  }
+  if (!on) return;
+  // Finding a way round everything is slow, so only when the hero has left the old one.
+  while (way.length > 1 && Math.hypot(way[0][0] - pos.x, way[0][1] - pos.z) < 1.6) cornered = way.shift();
+  thought -= dt;
+  const [ax, az] = cornered, [bx, bz] = way[0] ?? cornered, l2 = (bx - ax) ** 2 + (bz - az) ** 2;
+  const u = l2 && THREE.MathUtils.clamp(((pos.x - ax) * (bx - ax) + (pos.z - az) * (bz - az)) / l2, 0, 1);
+  if (thought < 0 && (!way.length || Math.hypot(ax + (bx - ax) * u - pos.x, az + (bz - az) * u - pos.z) > 2.5)) {
+    way = route(at.x, at.z + (at.step ?? 0));
+    cornered = [pos.x, pos.z];
+    thought = 1;
+  }
+  const GAP = 1.5, slide = cfg.reduceMotion ? 0 : t * 1.4 % GAP;
+  const spots = dotsAlong([pos.x, pos.z], way, 2.6 + slide, GAP, DOTS);
+  for (let i = 0; i < DOTS; i++) {
+    const [x, z] = spots[i] ?? [0, 0], size = !spots[i] ? 0 : Math.min(1, (i * GAP + slide) / GAP + .25, (DOTS - i - slide / GAP) / 3);
+    dots.setMatrixAt(i, tmpM.makeScale(size, size, size).setPosition(x, .5, z));
+  }
+  dots.instanceMatrix.needsUpdate = true;
+  const [nx, nz] = dotsAlong([pos.x, pos.z], way, 2, 9, 1)[0] ?? [at.x, at.z];
+  const a = Math.atan2(nx - pos.x, nz - pos.z), out = 1.7 + (cfg.reduceMotion ? 0 : Math.sin(t * 4) * .15);
   guide.position.set(pos.x + Math.sin(a) * out, .8, pos.z + Math.cos(a) * out);
   guide.rotation.y = a;
 }
@@ -1490,7 +1545,7 @@ function frame(now) {
   quest?.animate(dt, t, yaw, pos, cfg.reduceMotion);
   for (const z of cfg.zones) z.site?.animate(dt, burst);
   if (mending?.fire?.visible) gaze.y = 1.6 + mending.fire.position.y * .8;
-  pointTheWay(t);
+  pointTheWay(t, dt);
   stepBits(dt);
   hud();
   follow(cfg.reduceMotion ? 1 : 1 - Math.exp(-dt * (gazing > 0 ? 3 : 6)));
@@ -1603,9 +1658,10 @@ async function start(data) {
   $('stars').textContent = cfg.stars;
   purse(cfg.shop.purse);
   $('walk').style.backgroundImage = `url(../assets/assets/images/heroes/${cfg.hero}.webp)`;
+  try { localStorage.setItem('bb-hero', cfg.hero); } catch (_) { /* private browsing */ } // who walks on the loading screen
   const first = cfg.zones[0].id, total = cfg.zones.length + 2;
   let loaded = 0;
-  const tick = (p) => p.then((v) => { $('fill').style.width = `${Math.round(++loaded / total * 100)}%`; return v; });
+  const tick = (p) => p.then((v) => { $('fill').style.width = `${Math.round(++loaded / total * 100)}%`; send('loading', { part: loaded / total }); return v; });
   await tick(document.fonts.load('600 20px Fredoka').catch(() => {}));
   islands = cfg.zones.map((_, i) => centre(i));
   const mine = lookOf(cfg.shop, null, cfg.skin);
@@ -1626,7 +1682,8 @@ async function start(data) {
   $('load').classList.add('off');
   paused = false;
   focus();
-  setTimeout(() => { $('hint').style.opacity = 0; }, 12000);
+  setTimeout(() => { $('hint').hidden = false; }, 3200); // after the island's name
+  setTimeout(() => { $('hint').style.opacity = 0; }, 15000);
   send('playing');
   cfg.zones.forEach((_, i) => addPeople(i)); // after first paint: nice to have
   if (cfg.quest) begin(cfg.quest);

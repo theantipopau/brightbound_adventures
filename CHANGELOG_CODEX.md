@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - A faster start, and always knowing where to go
+
+**One loading screen.** Opening the game used to flash four different screens: a walking bear, a logo, a blank page and a second loader. Now one screen with the logo, the child's own hero and a progress bar stays up until they can play. The 3D files download while the rest of the game does, the forced wait is gone, and a new player goes straight from making a hero into the world.
+
+**Always something to do next.** A button at the top says what comes next, such as "Talk to Quill" or "Win 2 more stars to open Number Nebula". Pressing Go walks the hero there, over bridges if needed. A trail of dots and an arrow lead the way, and a tall light and a bouncing marker stand over the place. During a quest it points to the nearest lost letter. The order is quests, then the island's boss, then the next island.
+
+**Fresh pictures.** Browsers were told to keep pictures for a year, so improved artwork never reached returning players. They are now kept for a day, and code is checked on every visit.
+
 ## 2026-12-23 - Eight Australian heroes
 
 **New heroes to play as:** a kangaroo with a joey in the pocket, an echidna, a wombat, a kookaburra, a cockatoo, a Tasmanian devil, a frill-necked lizard and an emu. That makes 24. Each has six fur or feather colours, its own voice and habit, and a mouth, beak or bill that moves with the words. The lizard's frill flares when its ears would twitch. Hats, glasses and outfits fit them all.

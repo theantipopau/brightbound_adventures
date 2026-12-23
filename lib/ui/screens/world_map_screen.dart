@@ -11,6 +11,7 @@ import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/skill_database.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/core/utils/board_path.dart';
+import 'package:brightbound_adventures/core/utils/boot_screen.dart';
 import 'package:brightbound_adventures/core/utils/isometric_engine.dart';
 import 'package:brightbound_adventures/core/utils/world_map_isometric_helper.dart';
 import 'package:brightbound_adventures/features/world_map/models/world_map_view_model.dart';
@@ -601,6 +602,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
               onExit: ({required chosen}) => _setShow3D(false, save: chosen),
             );
           }
+          hideBootScreen();
 
           return KeyboardListener(
             focusNode: _focusNode,

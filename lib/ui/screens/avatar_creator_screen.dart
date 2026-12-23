@@ -1,6 +1,8 @@
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'dart:math' as math;
+import 'package:brightbound_adventures/core/utils/boot_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/loading_screen.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -244,6 +246,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => hideBootScreen());
     _nameController = TextEditingController();
     _pageController = PageController();
 
@@ -390,7 +393,12 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             accessoryId: _selectedAccessory,
           );
 
-      if (mounted) {
+      if (!mounted) return;
+      if (kIsWeb) {
+        // One loading screen, then the 3D world, where the hero can move.
+        showBootScreen();
+        Navigator.of(context).pushReplacementNamed('/world-map');
+      } else {
         await _showCelebration();
       }
     } catch (e) {
