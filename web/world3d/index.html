@@ -215,6 +215,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #popts .money.gold { background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 70%); }
 #popts .money.note { width: 78px; height: 48px; border-radius: 10px; font-size: 20px; }
 #popts .c500 { background: #f0a9c8; } #popts .c1000 { background: #9cc4f0; } #popts .c2000 { background: #f5a07a; }
+.posing > :not(canvas) { display: none !important; }
 #load { position: fixed; inset: 0; background: radial-gradient(120% 60% at 50% 118%, #5cb04a 0 60%, transparent 60.5%), linear-gradient(#54b4f2, #d6f1ff); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity .4s; text-align: center; padding: 16px; }
 #load.off { opacity: 0; pointer-events: none; }
 #walk { width: 200px; height: 200px; background-size: 500% 300%; animation: step .36s steps(1) infinite; }

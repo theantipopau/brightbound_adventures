@@ -18,8 +18,36 @@ const MOUTH = {
   emu: { bill: true, tint: 0x33333d, size: .7 }, echidna: { f: .93, y: -.265, w: .05 }, lizard: { f: .69, y: -.27, w: .11 },
 };
 
+const DOT = mat(0x8a4a2a), LASH = mat(0x17101c);
+/** The faces a child can pick. [open] and [wide] shape the resting mouth, [lid] the eyes, the rest the brows. */
+export const FACES = {
+  grin: { open: .8, wide: 1.5, brow: .5 }, brave: { frown: 1.3, brow: -.7, lid: .92 }, cheeky: { cocked: 1.5, tongue: true, wide: 1.2 },
+  sleepy: { lid: .45, brow: -.4, frown: -.4 }, freckles: { dots: true }, lashes: { lashes: true, brow: .4 },
+};
+const ray = new THREE.Raycaster();
+/** The front of the head at [s] across and [y] up, whatever shape the animal is. */
+function surface(head, s, y) {
+  head.updateWorldMatrix(true, true);
+  const from = head.localToWorld(at(3, s, y)), to = head.localToWorld(at(0, s, y));
+  ray.set(from, to.sub(from).normalize());
+  const hit = ray.intersectObject(head, true)[0];
+  return hit ? head.worldToLocal(hit.point) : at(.55, s, y);
+}
+/** Freckles, eyelashes or a tongue poking out. */
+function extras(head, look, jaw) {
+  const put = (m, p, turn = 0) => { m.position.copy(p); m.rotation.set(0, TURN, turn, 'YXZ'); head.add(m); };
+  for (const side of [-1, 1]) {
+    if (look.dots) for (const [s, y] of [[.2, -.09], [.3, -.05], [.27, -.14]]) put(oval(DOT, .019, .019, .012, 8), surface(head, side * s, y));
+    if (look.lashes) for (const [s, y, turn] of [[.075, .1, -.95], [.105, .055, -1.25], [.035, .135, -.5]]) {
+      put(oval(LASH, .012, .042, .012, 6), at(.6, side * (.235 + s), .06 + y), side * turn);
+    }
+  }
+  if (look.tongue && !jaw) put(oval(TONGUE, .05, .07, .03), surface(head, .03, -.3).add(at(.015, 0, -HEAD - .02)));
+}
+
 /** Adds a mouth and two brows to a head. Returns the nodes that move. */
-export function addFace(head, name) {
+export function addFace(head, name, style) {
+  const look = FACES[style] ?? {};
   const m = MOUTH[name] ?? FULL, node = (id, p) => {
     const g = new THREE.Group();
     g.name = id; g.position.copy(p); g.rotation.y = TURN;
@@ -48,17 +76,19 @@ export function addFace(head, name) {
     b.add(oval(BROW, .075, .017, .03, 8));
     return b;
   });
-  return { mouth, brows };
+  extras(head, look, mouth.userData.jaw);
+  return { mouth, brows, look };
 }
 
 const A = new THREE.Quaternion(), B = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 /** [open] 0 to 1; [wide] is 1 for a smile and .5 for "oo"; [brow] lifts, [frown] tilts. */
-export function setFace({ mouth, brows }, open, wide, brow, frown) {
+export function setFace({ mouth, brows, look }, open, wide, brow, frown) {
+  open = Math.max(open, look.open ?? 0); wide *= look.wide ?? 1; brow += look.brow ?? 0; frown += look.frown ?? 0;
   if (mouth.userData.jaw) mouth.quaternion.setFromAxisAngle(Y, TURN).multiply(A.setFromAxisAngle(X, open * .5));
   else mouth.scale.set(wide, Math.max(.04, open), Math.min(1, .15 + open * 3));
   for (const b of brows) {
-    b.position.y = b.userData.y + brow * .06;
+    b.position.y = b.userData.y + (brow + (b.userData.side > 0 ? look.cocked ?? 0 : 0)) * .06;
     b.quaternion.setFromAxisAngle(Y, TURN).multiply(B.setFromAxisAngle(Z, b.userData.side * (frown * .4 + .02)));
   }
 }

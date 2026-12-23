@@ -145,7 +145,7 @@ class Actor {
     return new Actor(node, look, hats, name);
   }
 
-  constructor(node, { skin, outfit, shadow }, hats, name) {
+  constructor(node, { skin, outfit, shadow, face, voice, joy }, hats, name) {
     this.root = new THREE.Group();
     const body = node.clone(true);
     body.rotation.y = -Math.PI / 4; // Blender "front" to +Z
@@ -165,9 +165,11 @@ class Actor {
       const thing = hat?.getObjectByName(`${on}Mesh`);
       if (thing) this.part[on]?.add(thing.clone(true));
     }
-    this.face = addFace(this.part.head, name);
+    this.face = addFace(this.part.head, name, face);
     this.root.add(fuse(body, [...Object.values(this.part), ...this.eyes, this.face.mouth, ...this.face.brows]));
-    this.voice = VOICES[name] ?? 1;
+    this.voice = (VOICES[name] ?? 1) * (PITCH[voice] ?? 1);
+    this.tone = voice === 'robot' ? 'square' : undefined;
+    this.joy = JOYS[joy]; // how they celebrate
     this.habit = HABITS[name]; // a favourite thing to do while waiting
     this.speech = null; // what they are saying
     this.fidget = 3 + Math.random() * 6; // seconds until they do something while waiting
@@ -205,11 +207,13 @@ class Actor {
     };
     w.legR = -w.legL;
     if (run > .05) { w.swingL = -w.legL * .9; w.swingR = w.legL * .9; }
-    let quick = 16;
+    let quick = 16, glee = null;
     if (airborne) Object.assign(w, { legL: .75, legR: -.55, liftL: -1.9, liftR: 1.9, swingL: 0, swingR: 0, lean: .12, squash: .07, bob: 0, ears: .5, open: .55, wide: .6, brow: 1 });
+    else if (this.cheer && this.joy) glee = this.joy(w, t);
     else if (this.cheer) {
       const hop = Math.abs(Math.sin(t * 9));
-      Object.assign(w, { liftL: -1.75 + Math.sin(t * 18) * .3, liftR: 1.75 - Math.sin(t * 18) * .3, nod: -.18, bob: hop * .3, squash: hop * .08 - .03, ears: hop * .5, open: .75 + hop * .25, wide: 1.15, brow: .8 });
+      Object.assign(w, { liftL: -1.75 + Math.sin(t * 18) * .3, liftR: 1.75 - Math.sin(t * 18) * .3, nod: -.18, bob: hop * .08, squash: hop * .08 - .03, ears: hop * .5, open: .75 + hop * .25, wide: 1.15, brow: .8 });
+      glee = { up: hop * .25 }; // legs and all
     } else if (this.wave) Object.assign(w, { liftR: 1.65 + Math.sin(t * 13) * .4, swingR: 0, tip: -.16, open: .3 + Math.max(0, Math.sin(t * 9)) * .35, wide: 1.1, brow: .7 });
     else if (this.think && run < .05) Object.assign(w, { swingR: -1.9, liftR: 0, tip: .22, nod: Math.sin(t * 1.6) * .06 - .08, wide: .6, brow: .5, frown: .5 });
     const s = this.speech;
@@ -217,7 +221,7 @@ class Actor {
     if (s) {
       const from = s.at;
       [w.open, w.wide] = s.step(dt);
-      if (Math.floor(from / 4) !== Math.floor(s.at / 4) && !s.aloud && w.open > .1) babble(this.voice);
+      if (Math.floor(from / 4) !== Math.floor(s.at / 4) && !s.aloud && w.open > .1) babble(this.voice, this.tone);
       if (run < .05 && !this.cheer && !this.wave) { // hands talk too
         w.liftL = -.25 - Math.max(0, Math.sin(t * 2.6)) * .55; w.liftR = .25 + Math.max(0, Math.sin(t * 2.6 + 2.4)) * .55;
         w.swingL = w.swingR = -.55; w.nod = Math.sin(t * 5.2) * .05; w.tip = Math.sin(t * 1.9) * .1; w.brow = .4 + Math.sin(t * 2.3) * .5;
@@ -230,7 +234,7 @@ class Actor {
       this.fidget = 6 + Math.random() * 8;
       this.act = { name: this.habit && Math.random() < .4 ? this.habit : WAITING[Math.floor(Math.random() * WAITING.length)], at: 0, idle: true };
     }
-    let spin = 0, flip = 0, up = 0, nap = false;
+    let { spin = 0, flip = 0, up = 0, nap = false } = glee ?? {};
     if (this.act && ((run > .05 || airborne) && !this.act.air || (this.act.at += dt) >= MOVES[this.act.name][0])) this.act = null;
     if (this.act) {
       const [long, move] = MOVES[this.act.name];
@@ -257,15 +261,22 @@ class Actor {
     this.body.scale.set(1 - p.squash * .5, 1 + p.squash, 1 - p.squash * .5);
     if (this.part.body) this.part.body.position.y = this.base + p.bob;
     const beat = t % 9.3, shut = nap || beat < .14 || beat > 4 && beat < 4.12 || beat > 4.24 && beat < 4.36; // one blink, then a quick pair
-    const lid = shut ? .15 : this.cheer ? .5 : 1 + p.brow * .08;
+    const lid = shut ? .15 : (this.cheer ? .72 : 1 + p.brow * .08) * (this.face.look.lid ?? 1);
     for (const e of this.eyes) e.scale.y = e.userData.y * lid;
   }
 }
 const wavy = (u) => Math.sin(u * Math.PI);
 /** Moves the player can do: how long each lasts, and what it does to the pose. */
 const VOICES = { bear: .75, wolf: .85, tiger: .85, dragon: .8, deer: 1.2, fox: 1.15, rabbit: 1.5, cat: 1.4, penguin: 1.3, koala: .95, panda: .9, owl: 1, otter: 1.35, quokka: 1.55, platypus: 1.1, turtle: .7, kangaroo: 1.05, echidna: 1.2, wombat: .8, kookaburra: 1.45, cockatoo: 1.6, devil: .9, lizard: 1.25, emu: .85 };
+/** What the player's own voice and cheer change. */
+const PITCH = { deep: .6, squeaky: 1.6, robot: .7 };
+const JOYS = {
+  pump: (w, t) => { const k = Math.max(0, Math.sin(t * 9)); Object.assign(w, { liftR: 2.7, swingR: -k * .5, liftL: -.5, swingL: -.9, tip: -.12, nod: -.1, open: .5 + k * .5, wide: 1.15, brow: .6, squash: k * .08 }); return { up: k * .35 }; },
+  hops: (w, t) => { const k = Math.abs(Math.sin(t * 6)); Object.assign(w, { swingL: -1.5, swingR: -1.5, legL: -k * .7, legR: -k * .7, squash: k * .12 - .07, open: .4 + k * .4, wide: 1.1, brow: .8, ears: .8 - k * 1.6 }); return { up: k * .9 }; },
+  wiggle: (w, t) => { const b = Math.sin(t * 11); Object.assign(w, { tip: b * .3, liftL: -1.1 - b * .5, liftR: 1.1 - b * .5, legL: b * .35, legR: -b * .35, open: .6, wide: 1.25, brow: .7, bob: Math.abs(b) * .1 }); return { spin: b * .45 }; },
+};
 const HABITS = { fox: 'spin', deer: 'dance', cat: 'nap', wolf: 'star_jump', dragon: 'flip', penguin: 'dance', otter: 'spin', panda: 'nap', rabbit: 'star_jump', tiger: 'stretch', quokka: 'dance', koala: 'nap', owl: 'bow', platypus: 'robot', turtle: 'yawn', bear: 'dance', kangaroo: 'hop', echidna: 'scratch', wombat: 'nap', kookaburra: 'dance', cockatoo: 'bow', devil: 'spin', lizard: 'star_jump', emu: 'look' };
-const babble = (pitch) => { if (cfg.sound) try { parent.BBSounds.voice(pitch); } catch (_) { /* no audio */ } };
+const babble = (pitch, tone) => { if (cfg.sound) try { parent.BBSounds.voice(pitch, tone); } catch (_) { /* no audio */ } };
 const swell = (u) => Math.min(1, u * 5, (1 - u) * 5);
 const WAITING = ['look', 'look', 'stretch', 'yawn', 'scratch', 'tap', 'sway', 'hop'];
 const MOVES = {
@@ -938,6 +949,7 @@ let ringLife = 0;
 scene.add(ring);
 
 function tap(px, py) {
+  if (posing) { hero.cheer = 1.6; sfx('popup'); }
   if (paused) return;
   // Everything useful gets a finger-sized target, however small it looks.
   const use = [
@@ -970,7 +982,7 @@ function tap(px, py) {
 }
 
 const fingers = new Map();
-let moved = 0, spread = 0;
+let moved = 0, spread = 0, turned = 0;
 const canvas = renderer.domElement;
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
@@ -990,10 +1002,11 @@ canvas.onpointermove = (e) => {
   }
   moved += Math.hypot(dx, dy);
   if (moved < 10) return; // a wobbly tap is still a tap
+  if (posing || talking?.shop) { turned += dx * .012; return; } // the hero turns, not the view
   yaw -= dx * .006;
   pitch = THREE.MathUtils.clamp(pitch + dy * .004, .12, 1.15);
 };
-canvas.onpointerup = (e) => { if (fingers.delete(e.pointerId) && !fingers.size && moved < 10) tap(e.clientX, e.clientY); };
+canvas.onpointerup = (e) => { if (posing) parent.focus(); if (fingers.delete(e.pointerId) && !fingers.size && moved < 10) tap(e.clientX, e.clientY); };
 canvas.onpointercancel = (e) => fingers.delete(e.pointerId);
 const setZoom = (z) => { zoom = THREE.MathUtils.clamp(z, .5, 2.4); };
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(zoom * Math.exp(e.deltaY * .001)); }, { passive: false });
@@ -1502,7 +1515,7 @@ function frame(now) {
     if (n) n.a.root.rotation.y = ease(n.a.root.rotation.y, turn(n.at, pos));
     facing = ease(facing, turn(pos, talking.at));
   }
-  if (talking?.shop) facing = talking.yaw + (cfg.reduceMotion || hero.act ? .3 : Math.sin(t * .8) * .6);
+  if (talking?.shop) facing = talking.yaw + turned + (cfg.reduceMotion || hero.act || turned ? .3 : Math.sin(t * .8) * .6);
   hero.root.rotation.y = facing;
   hero.ghost.visible = !battle && !talking && blocker(pos, yaw, 0) < reach - 1;
   hero.think = panelOpen() && !!(asking || battle);
@@ -1568,6 +1581,7 @@ function tune(dt) {
 }
 
 function resize() {
+  if (!innerWidth || !innerHeight) return; // folded away
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 2 ? 2 : 1));
@@ -1577,17 +1591,17 @@ addEventListener('resize', resize);
 
 /** Draws only while the world can be seen, to save battery and graphics memory. */
 let drawing = false;
-const draw = () => { drawing = true; renderer.setAnimationLoop(awake ? frame : null); };
+const draw = () => { drawing = true; renderer.setAnimationLoop(awake ? posing ? pose3d : frame : null); };
 
 const GHOST = new THREE.MeshBasicMaterial({ color: 0x6f5fb8, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false });
 /** Dresses the hero, the sky and the trail. Only what changed is rebuilt. */
 async function dress(look) {
   trail = TRAILS[look.trail] ?? null;
   if (look.sky !== dress.sky) sky(dress.sky = look.sky);
-  const key = JSON.stringify([look.skin, look.outfit, look.wears]);
+  const key = JSON.stringify([cfg.hero, look.skin, look.outfit, look.wears, look.face, look.voice, look.joy]);
   if (key === dress.key) return;
   dress.key = key;
-  const a = await Actor.make(cfg.hero, { skin: look.skin, outfit: look.outfit, accessory: look.wears });
+  const a = await Actor.make(cfg.hero, { ...look, accessory: look.wears });
   if (key !== dress.key) return; // something else was tried on meanwhile
   const old = hero;
   hero = a;
@@ -1643,12 +1657,63 @@ function shop(d) {
     $('tray').hidden = true;
     const clear = [0, .7, -.7, 1.4, -1.4, 2.1, -2.1, 3.1].map((o) => yaw + o).find((y) => blocker(pos, y, 0) > 9) ?? yaw;
     foe = talking = { mid: pos.clone(), yaw: clear, at: pos, shop: true };
-    openShop(d, { send, sfx, pose, done: close, move: act, look: (pick) => dress(lookOf(cfg.shop, pick, cfg.skin)), paid: () => { hush(); $('panel').classList.remove('on'); closable = true; } });
+    turned = 0;
+    openShop(d, { send, sfx, pose, done: close, move: act, look: async (pick) => {
+      await dress(lookOf(cfg.shop, pick, cfg.skin));
+      if (pick?.kind === 'voices') hero.say(HELLO);
+      if (pick?.kind === 'cheers') hero.cheer = 2;
+    }, paid: () => { hush(); $('panel').classList.remove('on'); closable = true; } });
   } else if (shopping()) {
     shopNews(d);
     if (d.bought) { hero.cheer = 2; sfx('levelup'); burst(pos.x, 2.6, pos.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 60, 9); }
     dress(lookOf(d, null, cfg.skin));
   } else if (JSON.stringify(mine.items.map((i) => i.on)) !== JSON.stringify(d.items.map((i) => i.on))) dress(lookOf(d, null, cfg.skin));
+}
+
+// ---- the hero maker --------------------------------------------------------
+
+const HELLO = "Hello! Let's go exploring!";
+let posing = false;
+/** The hero on a patch of grass, to turn with a finger. Flutter owns the choices and sends each one. */
+async function strike(d) {
+  Object.assign(cfg, { hero: d.hero, sound: d.sound, reduceMotion: d.reduceMotion });
+  if (!posing) {
+    started = posing = true;
+    document.body.classList.add('posing');
+    sky(dress.sky = '');
+    clouds.position.set(-22, 5, 12);
+    for (const o of [guide, dots, marker, light, ring]) o.visible = false;
+    const patch = add(new THREE.CylinderGeometry(3.4, 3, .5, 48), clay(0x7ed957, { roughness: .85 }), 0, -.25, 0);
+    patch.castShadow = false;
+    add(new THREE.CylinderGeometry(3, 1.5, 1.6, 48), clay(0x9a5b34, { roughness: .9 }), 0, -1.25, 0);
+    sun.position.set(-5, 11, 9);
+    sun.target.position.set(0, 0, 0);
+    Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 5, bottom: -3 });
+    sun.shadow.camera.updateProjectionMatrix();
+  }
+  await dress({ ...d, sky: '' });
+  if (!drawing) {
+    resize();
+    pose3d();
+    draw();
+    send('posed');
+  }
+  if (d.act === 'voice') hero.say(HELLO);
+  else if (d.act) { hero.cheer = 1.8; burst(0, 2.6, 0, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 26, 6); }
+}
+function pose3d(now) {
+  timer.update(now);
+  const dt = Math.min(timer.getDelta(), .05);
+  renderer.shadowMap.needsUpdate = true;
+  hero.root.rotation.y = turned + .25;
+  hero.ghost.visible = false;
+  hero.animate(dt, 0, false);
+  stepBits(dt);
+  // The whole hero fits, hat and all, however wide or narrow the space is.
+  const far = 4.5 * Math.max(1, .78 / camera.aspect);
+  camera.position.set(0, 1.6 + far * .1, far);
+  camera.lookAt(0, 1.42, 0);
+  renderer.render(scene, camera);
 }
 
 async function start(data) {
@@ -1694,6 +1759,7 @@ addEventListener('message', (e) => {
   if (e.origin !== location.origin || e.source !== parent) return;
   const d = e.data;
   if (d?.bb === 'init') start(d).catch((err) => send('failed', { why: String(err) }));
+  if (d?.bb === 'pose') strike(d).catch((err) => send('failed', { why: String(err) }));
   if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
   if (d?.bb === 'question') question(d.q);
   if (d?.bb === 'quest') questReply(d.quest);

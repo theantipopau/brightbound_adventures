@@ -128,11 +128,13 @@
   // ── Public API ────────────────────────────────────────────────────────────
 
   window.BBSounds = {
-    /** One soft syllable of a character's voice. [pitch] is 1 for a middle voice. */
-    voice: function (pitch) {
+    /** One soft syllable of a character's voice. [pitch] is 1 for a middle voice, [tone] a waveform. */
+    voice: function (pitch, tone) {
       try {
         const ctx = getCtx();
-        note(ctx, 'triangle', 300 * pitch * (0.92 + Math.random() * 0.16), ctx.currentTime, 0.07, 0.045);
+        // A robot keeps to one of two notes, everyone else wanders a little.
+        const lilt = tone ? 1 + Math.round(Math.random()) * 0.25 : 0.92 + Math.random() * 0.16;
+        note(ctx, tone || 'triangle', 300 * pitch * lilt, ctx.currentTime, 0.07, tone ? 0.018 : 0.045);
       } catch (e) {
         // Silently ignore – audio never crashes the app
       }

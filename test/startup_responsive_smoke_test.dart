@@ -101,6 +101,43 @@ void main() {
     });
   }
 
+  for (final size in const [Size(320, 568), Size(390, 655), Size(1366, 768)]) {
+    for (final scale in const [1.0, 2.0]) {
+      testWidgets('every step of the hero maker fits $size @$scale',
+          (tester) async {
+        await pumpResponsiveShell(
+          tester,
+          Theme(
+              data: AppTheme.lightTheme(), child: const AvatarCreatorScreen()),
+          size: size,
+          textScaler: TextScaler.linear(scale),
+        );
+        await tester.enterText(find.byType(TextField), 'Sunny');
+        tester.widget<AgePicker>(find.byType(AgePicker)).onChanged(8);
+        await tester.pump();
+        for (final title in ['Hero', 'Style', 'Life']) {
+          await tester.tap(find.text('Continue'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.textContaining(title), findsWidgets);
+          expect(find.byTooltip('Surprise me'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+        await tester.ensureVisible(find.text('Bunny hops'));
+        await tester.pump();
+        await tester.tap(find.text('Bunny hops'));
+        await tester.pump();
+        expect(
+            tester
+                .widget<ChoiceChip>(
+                    find.widgetWithText(ChoiceChip, 'Bunny hops'))
+                .selected,
+            isTrue);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  }
+
   for (final size in viewportCases) {
     testWidgets('splash renders at ${size.width}x${size.height}',
         (tester) async {

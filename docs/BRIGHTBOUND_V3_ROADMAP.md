@@ -90,7 +90,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 ## Release 3: A hero worth growing
 
 - [ ] **Opening scene.** The start screen is the world: the hero wakes on the first island. One button, "Play". Returning players start where they stopped.
-- [ ] **Hero maker in 3D.** Turn the hero with a finger, try things on live, pick a face, a voice sound and a cheer. Age is asked here. *Trying on live, moves, and hats, glasses and neckwear together are done, in the 3D shop. Faces, voices, turning by finger and the first-time hero maker are not.*
+- [x] **Hero maker in 3D.** Turn the hero with a finger, try things on live, pick a face, a voice sound and a cheer. Age is asked here. *Seven faces, four voices and four cheers, free for everyone, and in the shop to change later.* *Files:* `lib/features/world3d/hero_stage.dart`, `lib/ui/screens/avatar_creator_screen.dart`, `tool/world3d/face.js`.
 - [x] **More heroes.** Eight more Australian animals (kangaroo, echidna, wombat, kookaburra, cockatoo, Tasmanian devil, frill-necked lizard, emu), all on one shared skeleton so every animation and outfit fits. *Files:* `tool/blender/heroes.py`, `lib/core/models/companion_catalog.dart`.
 - [ ] **Companions.** Befriended bosses and new creatures can follow the hero. Each grows by practising a subject and helps by giving a hint.
 - [ ] **Levels that mean something.** Each level gives a choice: more hearts, a new move, or a tool for finding secrets. No level is needed for school content.

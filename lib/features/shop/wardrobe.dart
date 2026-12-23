@@ -46,8 +46,20 @@ bool isOn(ShopItem item, Avatar avatar, ShopService shop) =>
       ShopCategory.effects ||
       ShopCategory.backgrounds =>
         shop.equippedIn(item.category) == item.id,
+      ShopCategory.looks ||
+      ShopCategory.voices ||
+      ShopCategory.cheers =>
+        traitOf(avatar.accessoryId, item.category) == item,
       _ => avatar.accessoryId.split(',').contains(item.id),
     };
+
+/// The face, voice or cheer among the ids in [worn], or the one a hero starts
+/// with. Saves from before there was a choice have none.
+ShopItem traitOf(String worn, ShopCategory kind) {
+  final all = ShopDatabase.getByCategory(kind);
+  final ids = worn.split(',');
+  return all.firstWhere((i) => ids.contains(i.id), orElse: () => all.first);
+}
 
 /// Puts [item] on or takes it off. Clothes and fur are swapped, never removed.
 Future<void> wear(ShopItem item, AvatarProvider avatars, ShopService shop,
@@ -67,6 +79,9 @@ Future<void> wear(ShopItem item, AvatarProvider avatars, ShopService shop,
     case ShopCategory.avatarAccessories:
     case ShopCategory.faces:
     case ShopCategory.neck:
+    case ShopCategory.looks:
+    case ShopCategory.voices:
+    case ShopCategory.cheers:
       await avatars.changeAccessory(
           ShopDatabase.dress(avatar.accessoryId, item, on: on));
   }

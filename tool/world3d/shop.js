@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 export const money = (coins) => (coins && coins < 20 ? `${coins * 5}c` : `$${(coins / 20).toFixed(2)}`);
 const dollars = (coins) => `$${(coins / 20).toFixed(2)}`;
 const WORN = ['avatarAccessories', 'faces', 'neck'];
-const STAYS = ['outfits', 'fur']; // swapped, never taken off
+const STAYS = ['outfits', 'fur', 'looks', 'voices', 'cheers']; // swapped, never taken off
 const COINS = [[400, '$20'], [200, '$10'], [100, '$5'], [40, '$2'], [20, '$1'], [10, '50c'], [4, '20c'], [2, '10c'], [1, '5c']];
 
 /** What the hero looks like, with [pick] tried on as well. */
@@ -16,12 +16,14 @@ export function lookOf({ items }, pick, skin) {
   const on = items.filter((i) => i.on && i.kind !== pick?.kind);
   if (pick) on.push(pick);
   const one = (kind) => on.find((i) => i.kind === kind);
+  const trait = (kind) => one(kind)?.id.split('_')[1];
   return {
     skin: one('fur')?.color ?? skin,
     outfit: (one('outfits') ?? items.find((i) => i.kind === 'outfits')).color,
     wears: on.filter((i) => WORN.includes(i.kind)).map((i) => i.model),
     sky: one('backgrounds')?.id ?? '',
     trail: one('effects')?.id ?? '',
+    face: trait('looks'), voice: trait('voices'), joy: trait('cheers'),
   };
 }
 

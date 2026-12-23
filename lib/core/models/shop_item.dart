@@ -119,12 +119,21 @@ enum ShopCategory {
   neck,
   outfits,
   fur,
+  looks,
+  voices,
+  cheers,
   emotes,
   effects,
   backgrounds;
 
   /// One of each of these can be worn at once.
   bool get isWorn => this == avatarAccessories || this == faces || this == neck;
+
+  /// Part of who the hero is. Always one of each, free for everyone.
+  bool get isTrait => this == looks || this == voices || this == cheers;
+
+  /// Swapped for another, never taken off.
+  bool get stays => this == outfits || this == fur || isTrait;
 }
 
 /// Shop item database with all available items
@@ -588,6 +597,114 @@ class ShopDatabase {
       color: '#F2B632',
     ),
 
+    // Who the hero is. The first of each kind is what a hero starts with. The
+    // word after the underscore is what tool/world3d knows it by.
+    ShopItem(
+      id: 'look_happy',
+      name: 'Happy',
+      description: 'A friendly smile.',
+      emoji: '🙂',
+      category: ShopCategory.looks,
+    ),
+    ShopItem(
+      id: 'look_grin',
+      name: 'Big grin',
+      description: 'All smiles, all day.',
+      emoji: '😁',
+      category: ShopCategory.looks,
+    ),
+    ShopItem(
+      id: 'look_brave',
+      name: 'Brave',
+      description: 'Ready for anything.',
+      emoji: '💪',
+      category: ShopCategory.looks,
+    ),
+    ShopItem(
+      id: 'look_cheeky',
+      name: 'Cheeky',
+      description: 'Up to something fun.',
+      emoji: '😜',
+      category: ShopCategory.looks,
+    ),
+    ShopItem(
+      id: 'look_sleepy',
+      name: 'Sleepy',
+      description: 'Calm and cosy.',
+      emoji: '😴',
+      category: ShopCategory.looks,
+    ),
+    ShopItem(
+      id: 'look_freckles',
+      name: 'Freckles',
+      description: 'Three on each cheek.',
+      emoji: '🌻',
+      category: ShopCategory.looks,
+    ),
+    ShopItem(
+      id: 'look_lashes',
+      name: 'Long lashes',
+      description: 'Flutter, flutter.',
+      emoji: '🦋',
+      category: ShopCategory.looks,
+    ),
+    ShopItem(
+      id: 'voice_own',
+      name: 'Natural',
+      description: 'The voice this animal was born with.',
+      emoji: '🗣️',
+      category: ShopCategory.voices,
+    ),
+    ShopItem(
+      id: 'voice_deep',
+      name: 'Deep',
+      description: 'Low and rumbly.',
+      emoji: '🐻',
+      category: ShopCategory.voices,
+    ),
+    ShopItem(
+      id: 'voice_squeaky',
+      name: 'Squeaky',
+      description: 'High and quick.',
+      emoji: '🐭',
+      category: ShopCategory.voices,
+    ),
+    ShopItem(
+      id: 'voice_robot',
+      name: 'Robot',
+      description: 'Beep. Boop. Hello.',
+      emoji: '🤖',
+      category: ShopCategory.voices,
+    ),
+    ShopItem(
+      id: 'joy_hooray',
+      name: 'Hooray',
+      description: 'Both arms up high.',
+      emoji: '🙌',
+      category: ShopCategory.cheers,
+    ),
+    ShopItem(
+      id: 'joy_pump',
+      name: 'Fist pump',
+      description: 'Yes! Got it!',
+      emoji: '✊',
+      category: ShopCategory.cheers,
+    ),
+    ShopItem(
+      id: 'joy_hops',
+      name: 'Bunny hops',
+      description: 'Boing, boing, boing.',
+      emoji: '🐰',
+      category: ShopCategory.cheers,
+    ),
+    ShopItem(
+      id: 'joy_wiggle',
+      name: 'Wiggle',
+      description: 'A silly victory dance.',
+      emoji: '🪩',
+      category: ShopCategory.cheers,
+    ),
+
     // Moves
     ShopItem(
       id: 'emote_wave',
@@ -711,6 +828,9 @@ class ShopHelper {
         ShopCategory.neck => 'Neck',
         ShopCategory.outfits => 'Clothes',
         ShopCategory.fur => 'Fur',
+        ShopCategory.looks => 'Face',
+        ShopCategory.voices => 'Voice',
+        ShopCategory.cheers => 'Cheer',
         ShopCategory.emotes => 'Moves',
         ShopCategory.effects => 'Trails',
         ShopCategory.backgrounds => 'Skies',
@@ -722,6 +842,9 @@ class ShopHelper {
         ShopCategory.neck => Icons.military_tech,
         ShopCategory.outfits => Icons.checkroom,
         ShopCategory.fur => Icons.palette,
+        ShopCategory.looks => Icons.mood,
+        ShopCategory.voices => Icons.record_voice_over,
+        ShopCategory.cheers => Icons.celebration,
         ShopCategory.emotes => Icons.directions_run,
         ShopCategory.effects => Icons.auto_awesome,
         ShopCategory.backgrounds => Icons.wallpaper,

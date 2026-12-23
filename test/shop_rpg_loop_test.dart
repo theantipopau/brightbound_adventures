@@ -5,6 +5,8 @@ import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 import 'package:flutter/services.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/services/shop_service.dart';
+import 'package:brightbound_adventures/features/shop/wardrobe.dart';
+import 'package:brightbound_adventures/features/world3d/hero_stage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -50,6 +52,33 @@ void main() {
     expect(worn, 'accessory_sunnies,accessory_scarf,accessory_beanie');
     worn = ShopDatabase.dress(worn, get('accessory_scarf'), on: false);
     expect(worn, 'accessory_sunnies,accessory_beanie');
+  });
+
+  test('a hero has one face, voice and cheer, and old saves get the first', () {
+    ShopItem get(String id) => ShopDatabase.find(id)!;
+    expect(traitOf('acc_bow', ShopCategory.looks).id, 'look_happy');
+    var worn = 'acc_bow';
+    for (final id in ['look_brave', 'voice_robot', 'look_sleepy']) {
+      worn = ShopDatabase.dress(worn, get(id), on: true);
+    }
+    expect(worn, 'acc_bow,voice_robot,look_sleepy');
+    final look = stageLook(
+        character: 'emu',
+        skinColor: '#6A5145',
+        outfitId: 'outfit_adventure',
+        worn: worn);
+    expect(look['wears'], ['bow']);
+    expect(look['outfit'], '#FF6B9D');
+    expect([look['face'], look['voice'], look['joy']],
+        ['sleepy', 'robot', 'hooray']);
+    // Every choice but the first of its kind changes something in 3D.
+    final js = File('web/world3d/world.js').readAsStringSync();
+    for (final kind in ShopCategory.values.where((k) => k.isTrait)) {
+      for (final item in ShopDatabase.getByCategory(kind).skip(1)) {
+        expect(js, contains(RegExp('[,{]${item.id.split('_').last}:')),
+            reason: item.id);
+      }
+    }
   });
 
   test('earned items come with progress and cannot be bought', () async {

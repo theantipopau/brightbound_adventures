@@ -8,10 +8,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
+import 'package:brightbound_adventures/features/shop/wardrobe.dart';
+import 'package:brightbound_adventures/features/world3d/hero_stage.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:brightbound_adventures/ui/widgets/animated_character.dart';
-import 'package:brightbound_adventures/ui/widgets/extruded_card.dart';
+import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 
 class AvatarCreatorScreen extends StatefulWidget {
   const AvatarCreatorScreen({super.key});
@@ -26,17 +28,19 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   final FocusNode _nameFocusNode = FocusNode(debugLabel: 'avatar_name');
   late PageController _pageController;
   late AnimationController _backgroundController;
-  late AnimationController _characterShowcaseController;
   final FocusNode _screenFocusNode = FocusNode(debugLabel: 'avatar_creator');
   bool _reduceMotion = false;
 
   String _selectedCharacter = 'bear';
   String _selectedColor = '#E8C4A0';
   String _selectedOutfit = 'outfit_adventure';
-  String _selectedAccessory = '';
+
+  /// Everything on the hero, with their face, voice and cheer.
+  String _worn = '';
   int? _age;
   int _currentStep = 0;
-  CharacterAnimation _previewAnimation = CharacterAnimation.idle;
+  (String, int)? _act;
+  bool _starting = false;
   String? _hoveredColor;
 
   final List<Map<String, dynamic>> _characters = [
@@ -255,11 +259,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       vsync: this,
     )..repeat();
 
-    _characterShowcaseController = AnimationController(
-      duration: const Duration(seconds: 4),
-      vsync: this,
-    )..repeat();
-
     _selectedColor =
         CosmeticsLibrary.getSkinColorsForCharacter(_selectedCharacter)[0];
   }
@@ -274,12 +273,8 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       _backgroundController
         ..stop()
         ..value = 0;
-      _characterShowcaseController
-        ..stop()
-        ..value = 0;
     } else {
       _backgroundController.repeat();
-      _characterShowcaseController.repeat();
     }
   }
 
@@ -289,7 +284,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     _nameFocusNode.dispose();
     _pageController.dispose();
     _backgroundController.dispose();
-    _characterShowcaseController.dispose();
     _screenFocusNode.dispose();
     super.dispose();
   }
@@ -299,7 +293,11 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
 
   String get _trimmedName => _nameController.text.trim();
 
+  bool get _hasBow => _worn.split(',').contains('acc_bow');
+
   bool get _hasValidName => _trimmedName.length >= 2;
+
+  void _perform(String what) => _act = (what, (_act?.$2 ?? 0) + 1);
 
   void _selectCharacterAt(int index) {
     final wrappedIndex = (index + _characters.length) % _characters.length;
@@ -308,7 +306,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       _selectedCharacter = character['id'];
       _selectedColor =
           CosmeticsLibrary.getSkinColorsForCharacter(character['id'])[0];
-      _previewAnimation = CharacterAnimation.celebrating;
+      _perform('cheer');
     });
     HapticFeedback.selectionClick();
   }
@@ -326,6 +324,10 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     if (event is! KeyDownEvent) return;
 
     final key = event.logicalKey;
+    // Enter on a focused button presses that button, and nothing else.
+    if (!_screenFocusNode.hasPrimaryFocus && key != LogicalKeyboardKey.escape) {
+      return;
+    }
     if (key == LogicalKeyboardKey.escape) {
       _previousStep();
       return;
@@ -360,6 +362,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   }
 
   Future<void> _createAvatar() async {
+    if (_starting) return;
     if (!_hasValidName) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -381,6 +384,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
       return;
     }
 
+    _starting = true;
     try {
       final levels = context.read<AdaptiveDifficultyService>();
       await levels.setAge(_age!);
@@ -390,18 +394,22 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
             baseCharacter: _selectedCharacter,
             skinColor: _selectedColor,
             outfitId: _selectedOutfit,
-            accessoryId: _selectedAccessory,
+            accessoryId: _worn,
           );
 
       if (!mounted) return;
       if (kIsWeb) {
-        // One loading screen, then the 3D world, where the hero can move.
+        // A cheer, one loading screen, then the world, where the hero can move.
+        setState(() => _perform('cheer'));
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        if (!mounted) return;
         showBootScreen();
         Navigator.of(context).pushReplacementNamed('/world-map');
       } else {
         await _showCelebration();
       }
     } catch (e) {
+      _starting = false;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: $e')),
@@ -418,7 +426,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
         character: _selectedCharacter,
         skinColor: _selectedColor,
         outfitId: _selectedOutfit,
-        accessoryId: _selectedAccessory,
+        accessoryId: _worn,
         name: _trimmedName,
         onComplete: () {
           Navigator.of(context).pop();
@@ -476,20 +484,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     }
   }
 
-  void _cyclePreviewAnimation() {
-    setState(() {
-      _previewAnimation = switch (_previewAnimation) {
-        CharacterAnimation.idle => CharacterAnimation.walking,
-        CharacterAnimation.walking => CharacterAnimation.jumping,
-        CharacterAnimation.jumping => CharacterAnimation.celebrating,
-        CharacterAnimation.celebrating => CharacterAnimation.idle,
-        CharacterAnimation.thinking => CharacterAnimation.idle,
-        CharacterAnimation.sleeping => CharacterAnimation.idle,
-      };
-    });
-    HapticFeedback.selectionClick();
-  }
-
   void _randomizeLook() {
     final random = math.Random();
     final character = _characters[random.nextInt(_characters.length)];
@@ -502,10 +496,15 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
         : starterOutfits.toList();
 
     setState(() {
+      for (final kind in ShopCategory.values.where((k) => k.isTrait)) {
+        final all = ShopDatabase.getByCategory(kind);
+        _worn = ShopDatabase.dress(_worn, all[random.nextInt(all.length)],
+            on: true);
+      }
       _selectedCharacter = characterId;
       _selectedColor = colors[random.nextInt(colors.length)];
       _selectedOutfit = outfitPool[random.nextInt(outfitPool.length)].id;
-      _previewAnimation = CharacterAnimation.celebrating;
+      _perform('cheer');
     });
     HapticFeedback.selectionClick();
   }
@@ -519,6 +518,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     final horizontalInset = screenWidth < 680 ? 0.0 : 24.0;
     final verticalInset = screenHeight < 760 ? 0.0 : 18.0;
     final isWide = screenWidth >= 900 && screenHeight >= 600;
+    final sliver = _currentStep == 0 && screenHeight < 760;
 
     return KeyboardListener(
       focusNode: _screenFocusNode,
@@ -552,16 +552,19 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                       children: [
                         _buildAppBar(isSmallScreen: isSmallScreen),
                         _buildProgressBar(),
-                        // On the shortest phones the name and age need the
-                        // room, and there is no choice to preview yet.
-                        if (!isWide &&
-                            (screenHeight >= 600 || _currentStep > 0))
-                          _buildLivePreviewBanner(
-                              scale: isSmallScreen ? 0.75 : 1.0),
+                        // On a phone the name and age need the room. A sliver
+                        // is kept, so the 3D hero is ready for step two.
+                        if (!isWide)
+                          SizedBox(
+                            height: sliver
+                                ? 1
+                                : (screenHeight * 0.29).clamp(150.0, 300.0),
+                            child: _buildStage(margin: sliver ? 0 : 8),
+                          ),
                         Expanded(
                           child: Row(
                             children: [
-                              if (isWide) Expanded(child: _buildHeroStage()),
+                              if (isWide) Expanded(child: _buildStage()),
                               Expanded(
                                 flex: 2,
                                 child: Card(
@@ -576,10 +579,10 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                                     physics:
                                         const NeverScrollableScrollPhysics(),
                                     children: [
-                                      _buildWelcomeStep(showHeroes: !isWide),
+                                      _buildWelcomeStep(),
                                       _buildCharacterStep(),
                                       _buildColorStep(),
-                                      _buildReviewStep(),
+                                      _buildPersonalityStep(),
                                     ],
                                   ),
                                 ),
@@ -628,63 +631,12 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   Color _stepLabelInk(Color fg) =>
       fg.computeLuminance() <= 0.183 ? fg : AppColors.textSecondary;
 
-  String _characterPropAsset(String characterId) {
-    switch (characterId) {
-      case 'bear':
-      case 'deer':
-        return 'assets/images/logpile.webp';
-      case 'fox':
-      case 'wolf':
-        return 'assets/images/goldkey.webp';
-      case 'rabbit':
-      case 'cat':
-        return 'assets/images/pinkcrystal.webp';
-      case 'penguin':
-        return 'assets/images/bluecrystal.webp';
-      case 'koala':
-      case 'panda':
-        return 'assets/images/greencrystal.webp';
-      case 'owl':
-        return 'assets/images/scroll.webp';
-      case 'otter':
-        return 'assets/images/potion.webp';
-      case 'tiger':
-        return 'assets/images/goldpile.webp';
-      case 'quokka':
-        return 'assets/images/questsandtasks.webp';
-      case 'platypus':
-        return 'assets/images/bluecrystal.webp';
-      case 'turtle':
-        return 'assets/images/greencrystal.webp';
-      case 'dragon':
-        return 'assets/images/chest_open.webp';
-      case 'kangaroo':
-        return 'assets/images/logpile.webp';
-      case 'echidna':
-        return 'assets/images/scroll.webp';
-      case 'wombat':
-        return 'assets/images/greencrystal.webp';
-      case 'kookaburra':
-        return 'assets/images/potion.webp';
-      case 'cockatoo':
-        return 'assets/images/pinkcrystal.webp';
-      case 'devil':
-        return 'assets/images/goldkey.webp';
-      case 'lizard':
-        return 'assets/images/goldpile.webp';
-      case 'emu':
-        return 'assets/images/questsandtasks.webp';
-      default:
-        return 'assets/images/chest_closed.webp';
-    }
-  }
-
   Widget _buildAppBar({bool isSmallScreen = false}) {
     final titles = [
       '👋 Welcome!',
       '🎭 Choose Your Hero',
       '🎨 Pick Your Style',
-      '🚀 Ready to Learn!'
+      '😄 Bring Them to Life'
     ];
 
     // A phone browser leaves little height, and the step matters more.
@@ -820,263 +772,84 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     );
   }
 
-  /// The hero at full size, wearing every choice as it is made.
-  Widget _buildHeroStage() {
+  /// The hero, wearing every choice as it is made.
+  Widget _buildStage({double margin = 8}) {
     final hero = _characters[_selectedCharacterIndex];
-    return LayoutBuilder(
-      builder: (context, box) => Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Flexible(
-            child: Semantics(
-              button: true,
-              label: 'Make ${hero['name']} move',
-              child: GestureDetector(
-                onTap: _cyclePreviewAnimation,
-                child: FittedBox(
-                  child: AnimatedCharacter(
-                    character: _selectedCharacter,
-                    skinColor: _selectedColor,
-                    outfitId: _selectedOutfit,
-                    accessoryId: _selectedAccessory,
-                    size: box.maxWidth,
-                    animation: _previewAnimation,
-                    showParticles: !_reduceMotion &&
-                        _previewAnimation == CharacterAnimation.celebrating,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Text(
-            _hasValidName ? _trimmedName : hero['name'] as String,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 12),
-          Tooltip(
-            message: 'Surprise me',
-            child: FilledButton.icon(
-              onPressed: _randomizeLook,
-              icon: const Icon(Icons.casino_rounded),
-              label: const Text('Surprise me'),
-            ),
-          ),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLivePreviewBanner({double scale = 1.0}) {
-    final selectedCharacter =
-        _characters.firstWhere((c) => c['id'] == _selectedCharacter);
-    final previewName = _nameController.text.trim().isEmpty
-        ? selectedCharacter['name'] as String
-        : _nameController.text.trim();
-
-    final previewDiameter = 92.0 * scale;
-    final charSize = 72.0 * scale;
-    final padding = 14.0 * scale;
-    final spacing = 14.0 * scale;
-    // Opaque base for every surface inside the ExtrudedCard: the card's
-    // dark extruded side face sits behind the child, so translucent
-    // gradient stops (0.96/0.10/0.5/0.32) used to bleed it through and
-    // left the trait/prompt text sitting on dark brown. Lerping from an
-    // opaque white renders the same tint without the bleed.
-    final face = Colors.white;
-
+    final name = _hasValidName ? _trimmedName : hero['name'] as String;
     return Padding(
-      padding:
-          EdgeInsets.fromLTRB(20 * scale, 10 * scale, 20 * scale, 6 * scale),
-      // Extruded slab + ambient-occlusion shadow so the banner reads as a
-      // physical card on the table (2.5D diorama pass).
-      child: ExtrudedCard(
-        accent: selectedCharacter['color'] as Color,
-        depth: 7,
-        radius: BorderRadius.circular(24),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(24),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _cyclePreviewAnimation,
-            borderRadius: BorderRadius.circular(24),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              padding: EdgeInsets.all(padding),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    face,
-                    Color.lerp(
-                        face, selectedCharacter['color'] as Color, 0.10)!,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+      padding: EdgeInsets.fromLTRB(margin, margin, margin, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: LayoutBuilder(
+          builder: (context, box) => Stack(
+            fit: StackFit.expand,
+            children: [
+              Semantics(
+                image: true,
+                label: 'Your hero $name, ${hero['trait']}. '
+                    'Drag to turn them. Tap for a cheer.',
+                child: HeroStage(
+                  character: _selectedCharacter,
+                  skinColor: _selectedColor,
+                  outfitId: _selectedOutfit,
+                  worn: _worn,
+                  act: _act,
                 ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: (selectedCharacter['color'] as Color)
-                      .withValues(alpha: 0.25),
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: (selectedCharacter['color'] as Color)
-                        .withValues(alpha: 0.18),
-                    blurRadius: 18 * scale,
-                    offset: Offset(0, 10 * scale),
-                  ),
-                ],
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: previewDiameter,
-                    height: previewDiameter,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          (selectedCharacter['color'] as Color)
-                              .withValues(alpha: 0.25),
-                          Colors.white,
-                        ],
+              if (box.maxHeight > 100) ...[
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  right: 74,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                    ),
-                    child: Stack(
-                      fit: StackFit.passthrough,
-                      alignment: Alignment.center,
-                      children: [
-                        // Toy pedestal: a tiny extruded disc so the character
-                        // stands on a little base instead of mid-air — same
-                        // extrusion language as the world-map board tiles.
-                        Positioned(
-                          bottom: 9 * scale,
-                          child: ExtrudedCard(
-                            accent: selectedCharacter['color'] as Color,
-                            depth: 5,
-                            shadowStrength: 0.2,
-                            radius: BorderRadius.circular(999),
-                            child: Container(
-                              width: previewDiameter * 0.56,
-                              height: previewDiameter * 0.17,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    Color.lerp(
-                                        face,
-                                        selectedCharacter['color'] as Color,
-                                        0.5)!,
-                                    Color.lerp(
-                                        face,
-                                        selectedCharacter['color'] as Color,
-                                        0.32)!,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                            ),
-                          ),
-                        ),
-                        AnimatedCharacter(
-                          character: _selectedCharacter,
-                          skinColor: _selectedColor,
-                          outfitId: _selectedOutfit,
-                          accessoryId: _selectedAccessory,
-                          size: charSize,
-                          animation: _previewAnimation,
-                          showParticles: !_reduceMotion &&
-                              _previewAnimation ==
-                                  CharacterAnimation.celebrating,
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: spacing),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          previewName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          // Pinned (not theme/accent): the banner face is an
-                          // always-light surface inside ExtrudedCard, so it
-                          // must stay dark-on-light in both colour schemes
-                          // and for every character accent.
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        child: Text(
+                          name,
                           style:
-                              Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 13 * scale,
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
                                     color: AppColors.textPrimary,
                                   ),
                         ),
-                        SizedBox(height: 3 * scale),
-                        Text(
-                          '${selectedCharacter['emoji']} ${selectedCharacter['trait']}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: AppColors.textSecondary,
-                                  ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Tap preview to animate',
-                          // Pinned to the semantic secondary ink: character
-                          // accents include pale pink/grey/amber that fall
-                          // below 3:1 on the light banner face.
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: AppColors.textSecondary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    decoration: const BoxDecoration(shape: BoxShape.circle),
-                    child: Tooltip(
-                      message: 'Surprise me',
-                      child: IconButton(
-                        onPressed: _randomizeLook,
-                        icon: Icon(
-                          Icons.casino_rounded,
-                          color: selectedCharacter['color'] as Color,
-                        ),
-                        style: IconButton.styleFrom(
-                          backgroundColor: (selectedCharacter['color'] as Color)
-                              .withValues(alpha: 0.12),
-                          minimumSize: Size(44 * scale, 44 * scale),
-                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: IconButton.filled(
+                    tooltip: 'Surprise me',
+                    onPressed: _randomizeLook,
+                    icon: const Icon(Icons.casino_rounded),
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.textPrimary,
+                      minimumSize: const Size(48, 48),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildWelcomeStep({required bool showHeroes}) {
+  Widget _buildWelcomeStep() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxHeight < 600;
         final isTinyScreen = constraints.maxHeight < 500; // Very small phones
-        final showcaseHeight =
-            (constraints.maxHeight * 0.24).clamp(88.0, 180.0).toDouble();
-        final showcaseSize =
-            (showcaseHeight * 0.58).clamp(56.0, 100.0).toDouble();
         final trimmedName = _nameController.text.trim();
         final nameLength = trimmedName.length;
         final hasValidName = nameLength >= 2;
@@ -1087,33 +860,6 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
           child: Column(
             children: [
               SizedBox(height: isTinyScreen ? 4 : (isCompact ? 10 : 20)),
-              // Animated character showcase - reduced size for tiny screens
-              if (showHeroes && !isCompact)
-                SizedBox(
-                  height: showcaseHeight,
-                  child: AnimatedBuilder(
-                    animation: _characterShowcaseController,
-                    builder: (context, child) {
-                      final index = (_characterShowcaseController.value *
-                                  _characters.length)
-                              .floor() %
-                          _characters.length;
-                      final char = _characters[index];
-                      return AnimatedSwitcher(
-                        duration: _reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 500),
-                        child: AnimatedCharacter(
-                          key: ValueKey(char['id']),
-                          character: char['id'],
-                          size: showcaseSize,
-                          animation: CharacterAnimation.celebrating,
-                          showParticles: !_reduceMotion,
-                        ),
-                      );
-                    },
-                  ),
-                ),
               SizedBox(height: isTinyScreen ? 8 : (isCompact ? 12 : 24)),
 
               ShaderMask(
@@ -1259,390 +1005,82 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
   }
 
   Widget _buildCharacterStep() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxHeight < 600;
-        final isTiny = constraints.maxHeight < 500;
-        final useVerticalGrid = constraints.maxWidth < 620;
-        final selectorRows = isTiny ? 1 : 2;
-        final selectorColumns = constraints.maxWidth < 390 ? 2 : 3;
-        final cardExtent = constraints.maxWidth < 420
-            ? 132.0
-            : (constraints.maxWidth < 760 ? 156.0 : 176.0);
-        final gridDelegate = useVerticalGrid
-            ? SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: selectorColumns,
-                crossAxisSpacing: isCompact ? 10 : 14,
-                mainAxisSpacing: isCompact ? 10 : 14,
-                childAspectRatio: isTiny ? 0.94 : 0.84,
-              )
-            : SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: selectorRows,
-                crossAxisSpacing: isCompact ? 12 : 16,
-                mainAxisSpacing: isCompact ? 12 : 16,
-                mainAxisExtent: cardExtent,
-              );
-
-        return Column(
-          children: [
-            // Header section
-            Padding(
-              padding: EdgeInsets.all(isCompact ? 12 : 24),
-              child: Column(
-                children: [
-                  Text(
-                    'Choose Your Companion! 🎭',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          fontSize: isTiny ? 18 : (isCompact ? 20 : 24),
-                        ),
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: isTiny ? 2 : (isCompact ? 4 : 8)),
-                  Text(
-                    'Tap a character to see them in action!',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontSize: isTiny ? 12 : (isCompact ? 13 : 14),
-                        ),
-                    textAlign: TextAlign.center,
-                  ),
-                  SizedBox(height: isTiny ? 8 : (isCompact ? 12 : 16)),
-
-                  // Animation control buttons
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _buildAnimationButton(
-                            'Idle', CharacterAnimation.idle, '😊', isCompact),
-                        _buildAnimationButton('Walk',
-                            CharacterAnimation.walking, '🚶', isCompact),
-                        _buildAnimationButton('Jump',
-                            CharacterAnimation.jumping, '🦘', isCompact),
-                        _buildAnimationButton('Celebrate',
-                            CharacterAnimation.celebrating, '🎉', isCompact),
-                      ],
-                    ),
-                  ),
-                ],
+    return GridView.builder(
+      padding: const EdgeInsets.all(12),
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 120,
+        mainAxisExtent: 92 + MediaQuery.textScalerOf(context).scale(38),
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+      ),
+      itemCount: _characters.length,
+      itemBuilder: (context, index) {
+        final hero = _characters[index];
+        final selected = _selectedCharacter == hero['id'];
+        final color = hero['color'] as Color;
+        return Semantics(
+          button: true,
+          selected: selected,
+          excludeSemantics: true,
+          onTap: () => _selectCharacterAt(index),
+          label: '${hero['name']}, ${hero['trait']}. ${hero['description']}',
+          child: Material(
+            color:
+                selected ? Color.lerp(Colors.white, color, 0.16) : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(
+                color: selected ? color : Colors.grey.shade300,
+                width: selected ? 4 : 2,
               ),
             ),
-
-            // Character grid - fits available space
-            Expanded(
-              child: GridView.builder(
-                scrollDirection:
-                    useVerticalGrid ? Axis.vertical : Axis.horizontal,
-                physics: useVerticalGrid
-                    ? const BouncingScrollPhysics()
-                    : const PageScrollPhysics(),
-                padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 24),
-                gridDelegate: gridDelegate,
-                itemCount: _characters.length,
-                itemBuilder: (context, index) {
-                  final character = _characters[index];
-                  final isSelected = _selectedCharacter == character['id'];
-
-                  return TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.0, end: 1.0),
-                    duration: Duration(milliseconds: 300 + (index % 8 * 50)),
-                    curve: Curves.elasticOut,
-                    builder: (context, value, child) {
-                      return Transform.scale(
-                        scale: value,
-                        child: child,
-                      );
-                    },
-                    child: Semantics(
-                      button: true,
-                      selected: isSelected,
-                      label:
-                          '${character['name']}, ${character['trait']}. ${character['description']}',
-                      hint: 'Use arrow keys to choose a companion.',
-                      child: Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(24),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(24),
-                          onTap: () {
-                            setState(() {
-                              _selectedCharacter = character['id'];
-                              _selectedColor =
-                                  CosmeticsLibrary.getSkinColorsForCharacter(
-                                      character['id'])[0];
-                              _previewAnimation =
-                                  CharacterAnimation.celebrating;
-                            });
-                            HapticFeedback.mediumImpact();
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            decoration: BoxDecoration(
-                              gradient: isSelected
-                                  ? LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        (character['color'] as Color)
-                                            .withValues(alpha: 0.18),
-                                        Colors.white,
-                                        (character['color'] as Color)
-                                            .withValues(alpha: 0.08),
-                                      ],
-                                    )
-                                  : LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Colors.white,
-                                        (character['color'] as Color)
-                                            .withValues(alpha: 0.04),
-                                      ],
-                                    ),
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: isSelected
-                                    ? character['color']
-                                    : Colors.grey.shade200,
-                                width: isSelected ? 4 : 2,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _selectCharacterAt(index),
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 80,
+                          child: HeroSprite(character: hero['id'], size: 80),
+                        ),
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              hero['name'],
+                              style: const TextStyle(
+                                fontSize: 13,
+                                height: 1.15,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (character['color'] as Color)
-                                      .withValues(
-                                          alpha: isSelected ? 0.34 : 0.10),
-                                  blurRadius: isSelected ? 18 : 9,
-                                  spreadRadius: isSelected ? 2 : 0,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: LayoutBuilder(
-                              builder: (context, cardConstraints) {
-                                final isNarrow = cardConstraints.maxWidth < 150;
-
-                                return Stack(
-                                  children: [
-                                    Positioned(
-                                      left: 8,
-                                      top: 8,
-                                      child: Container(
-                                        width: isNarrow ? 26 : 32,
-                                        height: isNarrow ? 26 : 32,
-                                        padding: const EdgeInsets.all(4),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.92),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: (character['color'] as Color)
-                                                .withValues(alpha: 0.25),
-                                          ),
-                                        ),
-                                        child: Image.asset(
-                                          _characterPropAsset(character['id']),
-                                          fit: BoxFit.contain,
-                                          filterQuality: FilterQuality.medium,
-                                          errorBuilder:
-                                              (context, error, stackTrace) =>
-                                                  Icon(
-                                            Icons.auto_awesome_rounded,
-                                            color: character['color'] as Color,
-                                            size: isNarrow ? 16 : 20,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    if (isSelected)
-                                      Positioned(
-                                        top: 8,
-                                        right: 8,
-                                        child: Container(
-                                          width: 28,
-                                          height: 28,
-                                          decoration: BoxDecoration(
-                                            color: character['color'],
-                                            shape: BoxShape.circle,
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: (character['color']
-                                                        as Color)
-                                                    .withValues(alpha: 0.55),
-                                                blurRadius: 10,
-                                                spreadRadius: 2,
-                                              ),
-                                            ],
-                                          ),
-                                          child: Icon(Icons.check,
-                                              color: InkTokens.on(
-                                                  character['color'] as Color),
-                                              size: 18),
-                                        ),
-                                      ),
-                                    Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          // Animated character preview
-                                          AnimatedCharacter(
-                                            character: character['id'],
-                                            size: isNarrow
-                                                ? 50
-                                                : (isSelected ? 70 : 60),
-                                            animation: isSelected
-                                                ? _previewAnimation
-                                                : CharacterAnimation.idle,
-                                            showParticles: !_reduceMotion &&
-                                                isSelected &&
-                                                _previewAnimation ==
-                                                    CharacterAnimation
-                                                        .celebrating,
-                                          ),
-                                          SizedBox(height: isNarrow ? 4 : 8),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 4),
-                                            child: Text(
-                                              character['name'],
-                                              style: TextStyle(
-                                                fontSize: isNarrow ? 12 : 14,
-                                                fontWeight: FontWeight.bold,
-                                                color: AppColors.textPrimary,
-                                              ),
-                                              textAlign: TextAlign.center,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 4),
-                                            child: Text(
-                                              character['trait'],
-                                              style: TextStyle(
-                                                fontSize: isNarrow ? 10 : 11,
-                                                color: AppColors.textSecondary,
-                                              ),
-                                              textAlign: TextAlign.center,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                );
-                              },
+                              textAlign: TextAlign.center,
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                  ),
+                  if (selected)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: CircleAvatar(
+                        radius: 13,
+                        backgroundColor: color,
+                        child: Icon(Icons.check,
+                            color: InkTokens.on(color), size: 18),
                       ),
                     ),
-                  );
-                },
+                ],
               ),
-            ),
-
-            // Selected character description
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                isCompact ? 12 : 24,
-                isTiny ? 4 : (isCompact ? 8 : 16),
-                isCompact ? 12 : 24,
-                isCompact ? 12 : 24,
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                child: Container(
-                  key: ValueKey(_selectedCharacter),
-                  padding: EdgeInsets.all(isCompact ? 12 : 16),
-                  decoration: BoxDecoration(
-                    color: _characters
-                        .firstWhere(
-                            (c) => c['id'] == _selectedCharacter)['color']
-                        .withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Text(
-                    _characters.firstWhere(
-                        (c) => c['id'] == _selectedCharacter)['description'],
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: isTiny ? 12 : (isCompact ? 13 : 14),
-                        ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildAnimationButton(String label, CharacterAnimation animation,
-      String emoji, bool isCompact) {
-    final isSelected = _previewAnimation == animation;
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: isCompact ? 2 : 4),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            setState(() => _previewAnimation = animation);
-            HapticFeedback.lightImpact();
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: EdgeInsets.symmetric(
-              horizontal: isCompact ? 8 : 12,
-              vertical: isCompact ? 8 : 10,
-            ),
-            constraints: const BoxConstraints(minHeight: 48),
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.secondary : Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isSelected ? AppColors.secondary : Colors.grey.shade300,
-              ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: AppColors.secondary.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(emoji, style: TextStyle(fontSize: isCompact ? 16 : 18)),
-                SizedBox(width: isCompact ? 4 : 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: isCompact ? 12 : 13,
-                    fontWeight:
-                        isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
-                  ),
-                ),
-              ],
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -1663,13 +1101,15 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    'Pick Your Style! 🎨',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          fontSize: isTiny ? 18 : (isCompact ? 20 : 24),
-                        ),
-                  ),
+                  if (!isTiny)
+                    Text(
+                      'Pick Your Style! 🎨',
+                      style:
+                          Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: isTiny ? 18 : (isCompact ? 20 : 24),
+                              ),
+                    ),
                   SizedBox(height: isTiny ? 4 : 8),
                   Text(
                     'Choose a colour for your $_selectedCharacter',
@@ -1759,7 +1199,7 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                               ),
                               child: isSelected
                                   ? Icon(Icons.check,
-                                      color: Colors.white,
+                                      color: InkTokens.on(colorValue),
                                       size: isCompact ? 24 : 32)
                                   : null,
                             ),
@@ -1853,19 +1293,20 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
+                      Flexible(
+                          child: Text(
                         outfit.name,
                         style: TextStyle(
-                          color:
-                              isSelected ? outfitColor : AppColors.textPrimary,
+                          color: AppColors.textPrimary,
                           fontWeight:
                               isSelected ? FontWeight.w800 : FontWeight.w600,
                           fontSize: isCompact ? 12 : 13,
                         ),
-                      ),
+                      )),
                       if (isSelected) ...[
                         const SizedBox(width: 6),
-                        Icon(Icons.check_circle, size: 16, color: outfitColor),
+                        const Icon(Icons.check_circle,
+                            size: 16, color: AppColors.textPrimary),
                       ],
                     ],
                   ),
@@ -1876,11 +1317,13 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
         }).followedBy([
           FilterChip(
             label: const Text('Bow'),
-            avatar: _selectedAccessory.isEmpty ? const Text('🎀') : null,
-            selected: _selectedAccessory.isNotEmpty,
+            avatar: _hasBow ? null : const Text('🎀'),
+            selected: _hasBow,
             materialTapTargetSize: MaterialTapTargetSize.padded,
             onSelected: (on) {
-              setState(() => _selectedAccessory = on ? 'acc_bow' : '');
+              setState(() => _worn = ShopDatabase.dress(
+                  _worn, ShopDatabase.find('acc_bow')!,
+                  on: on));
               HapticFeedback.selectionClick();
             },
           ),
@@ -1991,167 +1434,60 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
     );
   }
 
-  Widget _buildReviewStep() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxHeight < 600;
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(isCompact ? 12 : 24),
-          child: Column(
-            children: [
-              // Name badge
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isCompact ? 16 : 24,
-                  vertical: isCompact ? 6 : 10, // Reduced vertical padding
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primary, AppColors.secondary],
-                  ),
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+  /// A face, a voice and a cheer. The hero shows each one as it is picked.
+  Widget _buildPersonalityStep() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        children: [
+          for (final (kind, title, act) in const [
+            (ShopCategory.looks, 'Their face', null),
+            (ShopCategory.voices, 'Their voice', 'voice'),
+            (ShopCategory.cheers, 'Their cheer', 'cheer'),
+          ]) ...[
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final item in ShopDatabase.getByCategory(kind))
+                  ChoiceChip(
+                    avatar: traitOf(_worn, kind) == item
+                        ? null // the tick goes here
+                        : ExcludeSemantics(child: Text(item.emoji)),
+                    label: Text(item.name),
+                    labelStyle: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
                     ),
-                  ],
-                ),
-                child: Text(
-                  _nameController.text,
-                  style: TextStyle(
-                    fontSize: isCompact ? 20 : 28,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    checkmarkColor: AppColors.textPrimary,
+                    selected: traitOf(_worn, kind) == item,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    onSelected: (_) {
+                      setState(() {
+                        _worn = ShopDatabase.dress(_worn, item, on: true);
+                        if (act != null) _perform(act);
+                      });
+                      HapticFeedback.selectionClick();
+                    },
                   ),
-                ),
-              ),
-              SizedBox(height: isCompact ? 12 : 24),
-
-              // Summary card
-              Container(
-                padding:
-                    EdgeInsets.all(isCompact ? 12 : 16), // Reduced from 16:20
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    _buildSummaryRow(
-                        '🏷️', 'Name', _nameController.text, isCompact),
-                    Divider(height: isCompact ? 12 : 16), // Reduced height
-                    _buildSummaryRow(
-                        '🎭',
-                        'Character',
-                        _characters.firstWhere(
-                            (c) => c['id'] == _selectedCharacter)['name'],
-                        isCompact),
-                    Divider(height: isCompact ? 12 : 16), // Reduced height
-                    _buildSummaryRow(
-                        '👕',
-                        'Outfit',
-                        CosmeticsLibrary.defaultOutfits
-                            .firstWhere((o) => o.id == _selectedOutfit)
-                            .name,
-                        isCompact),
-                    Divider(height: isCompact ? 12 : 16), // Reduced height
-                    _buildSummaryRow(
-                        '✨',
-                        'Trait',
-                        _characters.firstWhere(
-                            (c) => c['id'] == _selectedCharacter)['trait'],
-                        isCompact),
-                  ],
-                ),
-              ),
-              SizedBox(height: isCompact ? 8 : 16), // Reduced from 12:24
-
-              // Ready message, only where it is not cut off
-              if (!isCompact)
-                Container(
-                  padding:
-                      EdgeInsets.all(isCompact ? 10 : 16), // Reduced from 12:20
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColors.success.withValues(alpha: 0.1),
-                        AppColors.secondary.withValues(alpha: 0.1),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                        color: AppColors.success.withValues(alpha: 0.3)),
-                  ),
-                  child: Column(
-                    children: [
-                      Text('🎉',
-                          style: TextStyle(fontSize: isCompact ? 32 : 40)),
-                      SizedBox(height: isCompact ? 8 : 12),
-                      Text(
-                        'Your adventure awaits!',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.success,
-                              fontSize: isCompact ? 18 : 22,
-                            ),
-                      ),
-                      SizedBox(height: isCompact ? 4 : 8),
-                      Text(
-                        'Your character will explore the world map\nand learn amazing things!',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                              fontSize: isCompact ? 13 : 14,
-                            ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSummaryRow(
-      String emoji, String label, String value, bool isCompact) {
-    return Row(
-      children: [
-        Text(emoji, style: TextStyle(fontSize: isCompact ? 20 : 24)),
-        SizedBox(width: isCompact ? 12 : 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: isCompact ? 11 : 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: isCompact ? 16 : 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+              ],
+            ),
+            const SizedBox(height: 4),
+          ],
+        ],
+      ),
     );
   }
 
@@ -2189,14 +1525,15 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                             color: _stepLabelInk(_getStepColor(_currentStep)),
                             size: compact ? 18 : 24),
                         SizedBox(width: compact ? 4 : 8),
-                        Text(
+                        Flexible(
+                            child: Text(
                           'Back',
                           style: TextStyle(
                             fontSize: compact ? 13 : 16,
                             fontWeight: FontWeight.bold,
                             color: _stepLabelInk(_getStepColor(_currentStep)),
                           ),
-                        ),
+                        )),
                       ],
                     ),
                   ),
@@ -2227,13 +1564,15 @@ class _AvatarCreatorScreenState extends State<AvatarCreatorScreen>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
+                      Flexible(
+                          child: Text(
                         _currentStep < 3 ? 'Continue' : '🚀 Start Adventure!',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: isCompact ? 14 : 16,
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
+                      )),
                       if (_currentStep < 3) ...[
                         SizedBox(width: isCompact ? 4 : 8),
                         Icon(Icons.arrow_forward, size: isCompact ? 20 : 24),

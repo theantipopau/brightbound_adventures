@@ -38,7 +38,7 @@ Guardians give quests. Five lost letters hide around the island, each with a que
 
 <div align="center">
   <img src="docs/images/world3d.webp" alt="Word Woods, a floating island with a giant tree, with a lighthouse and a leaping whale out at sea" width="560" />
-  <img src="docs/images/hero_creator.webp" alt="The hero creator, with a large bear preview beside a grid of animal heroes" width="560" />
+  <img src="docs/images/hero_creator.webp" alt="The hero maker, with a 3D hero to turn beside a grid of animal heroes" width="560" />
 </div>
 
 ## Questions that fit the child
@@ -56,7 +56,7 @@ All questions are original and written in Australian English. They practise the 
 | Adventure | Walkable 3D world on the web, illustrated map everywhere, eight unlockable zones, quest board, and game shortcuts |
 | Learning | Literacy, numeracy, science, logic, storytelling, motor activities, and mini-games |
 | Interaction | Story Springs includes a structured drag-to-order activity with drag handles and keyboard-equivalent controls |
-| Character | Twenty-four modelled heroes, eleven of them Australian animals, with fur and outfit colours, 22 things to wear, nine moves, and levels |
+| Character | Twenty-four modelled heroes, eleven of them Australian animals, made in 3D with fur and outfit colours, seven faces, four voices, four cheers, 22 things to wear, nine moves, and levels |
 | Motivation | XP, stars, streaks, daily challenges, achievements, bosses, mastery, and a shop that takes pretend Australian money, paid by counting coins or working out change. No real money |
 | Questions | Original questions for NAPLAN Years 3, 5, 7 and 9, started from the child's age and adjusted to how they go in each subject |
 | Replayability | A very large question bank that deals unseen questions first, session history, and spaced-repetition foundations |

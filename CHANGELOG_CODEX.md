@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - The hero maker is in 3D
+
+**Turn your hero.** The hero stands on a patch of grass in 3D while they are being made. A finger or the mouse turns them, a tap makes them cheer, and every choice shows at once. Where 3D cannot run, the drawn hero stands in.
+
+**A face, a voice and a cheer.** Seven faces (happy, big grin, brave, cheeky, sleepy, freckles, long lashes), four voices (natural, deep, squeaky, robot) and four cheers (hooray, fist pump, bunny hops, wiggle) replace the old summary page. They fit all 24 animals, go with the hero into the world, and are free. Players who already have a hero can change theirs in the shop, where dragging now turns the hero too. Saves need no change: an old hero has the happy face, natural voice and hooray cheer.
+
+**Easier to read.** Hero tiles are smaller, so more fit on a phone. The tick on pale fur and the names of chosen clothes are dark enough to read, the buttons no longer spill over at double text size, and pressing Enter on a choice no longer also moves to the next step.
+
 ## 2026-12-23 - A faster start, and always knowing where to go
 
 **One loading screen.** Opening the game used to flash four different screens: a walking bear, a logo, a blank page and a second loader. Now one screen with the logo, the child's own hero and a progress bar stays up until they can play. The 3D files download while the rest of the game does, the forced wait is gone, and a new player goes straight from making a hero into the world.

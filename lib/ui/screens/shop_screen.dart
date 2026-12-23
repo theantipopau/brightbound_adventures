@@ -415,8 +415,7 @@ class _ShopScreenState extends State<ShopScreen>
       builder: (dialogContext) {
         final avatarProvider = dialogContext.watch<AvatarProvider>();
         final avatar = avatarProvider.avatar;
-        final stays = item.category == ShopCategory.outfits ||
-            item.category == ShopCategory.fur;
+        final stays = item.category.stays;
         final isMove = item.category == ShopCategory.emotes;
         final isEquipped = avatar != null && isOn(item, avatar, shop);
         final owned = item.ownedWith(_progress);
@@ -431,7 +430,8 @@ class _ShopScreenState extends State<ShopScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (avatar != null && (stays || item.category.isWorn))
+                if (avatar != null &&
+                    (item.color != null || item.category.isWorn))
                   // Try it on before buying.
                   heroWearing(item, avatar, size: 90)
                 else
@@ -651,6 +651,10 @@ class _ShopScreenState extends State<ShopScreen>
           ? 'This is the sky over your 3D world right now.'
           : 'Changes the sky over your 3D world.',
       ShopCategory.effects => 'Your hero leaves this trail in the 3D world.',
+      ShopCategory.looks ||
+      ShopCategory.voices ||
+      ShopCategory.cheers =>
+        'See and hear it in the 3D world.',
       ShopCategory.emotes => 'Press Moves in the 3D world to do this.',
       _ => isEquipped
           ? 'Your hero is wearing this right now.'
