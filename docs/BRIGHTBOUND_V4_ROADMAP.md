@@ -66,7 +66,7 @@ Asked for after the daily trips.
 
 ## Stage 4: More mini games
 
-- [ ] **Reef dive:** fractions. **Market stall:** money and change. **Scoreboard:** adding up a backyard cricket match. **Treasure map:** grid references and compass directions. **Word surf:** word meanings.
+- [x] **Reef dive:** fractions. **Market stall:** money and change. **Scoreboard:** adding up a backyard cricket match. **Treasure map:** grid references and compass directions. **Word surf:** word meanings.
 - [ ] **Two players, one screen (on hold).** Taking turns, each at their own level, and working together rather than against each other.
 
 ## Stage 5: The outback and the high country

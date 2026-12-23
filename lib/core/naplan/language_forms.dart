@@ -941,17 +941,44 @@ const _alike = [
   'mitigate alleviate', 'deter advocate', 'concede corroborate',
   'impetuous prudent', 'laconic taciturn', 'nefarious deleterious',
   'obstinate intransigent', 'tenacious obstinate', 'tenacious intransigent',
-  'opaque lucid',
+  'opaque lucid', 'loud quiet', 'quick rush', 'sick weak', 'angry gentle',
+  'sharp bright', 'clever bright', 'brief rapid', 'conquer victory',
+  'conceal obscure', 'scarce frequent', 'decline expand', 'amiable lenient',
+  'stagnant serene', 'abhor advocate', 'anomalous capricious',
+  'erudite prudent', 'cogent lucid', 'quell exacerbate',
 ];
+
+bool _clash(List<String> a, List<String> b) =>
+    a.any(b.contains) ||
+    _alike.contains('${a[0]} ${b[0]}') ||
+    _alike.contains('${b[0]} ${a[0]}');
+
+/// Every word of [level] twice, once for its meaning and once for its
+/// opposite, with three choices: for the Word Surf mini game.
+List<Map<String, Object>> wordRounds(int level, Random r) {
+  final all = [for (final w in _meanings[level]!.split(' ')) w.split('~')];
+  return [
+    for (final same in [true, false])
+      for (final row in all)
+        if (_some(r, all.where((o) => !_clash(o, row)), 1) case [final other])
+          () {
+            final right = row[same ? 1 : 2];
+            final options = [right, row[same ? 2 : 1], other[same ? 1 : 2]]
+              ..shuffle(r);
+            return {
+              'word': row[0],
+              'same': same,
+              'options': options,
+              'correct': options.indexOf(right),
+            };
+          }(),
+  ]..shuffle(r);
+}
 
 Item _match(List<List<String>> all, Random r) {
   final rows = <List<String>>[];
   for (final row in [...all]..shuffle(r)) {
-    if (rows.length < 3 &&
-        !rows.any((o) =>
-            o.any(row.contains) ||
-            _alike.contains('${o[0]} ${row[0]}') ||
-            _alike.contains('${row[0]} ${o[0]}'))) {
+    if (rows.length < 3 && !rows.any((o) => _clash(o, row))) {
       rows.add(row);
     }
   }

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:brightbound_adventures/core/naplan/language_forms.dart';
 import 'package:brightbound_adventures/core/naplan/language_items.dart';
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
@@ -14,9 +15,14 @@ const gameSubjects = {
   'cave': 'numeracy',
   'shadow': 'numeracy',
   'stars': 'numeracy',
+  'dive': 'numeracy',
+  'market': 'numeracy',
+  'score': 'numeracy',
+  'treasure': 'numeracy',
+  'surf': 'language',
 };
 
-/// What Flutter sends to start a game: the year and, for the two games that
+/// What Flutter sends to start a game: the year and, for the games that
 /// read the question bank, enough rounds for two minutes.
 Map<String, Object?> gameMessage(String id, int level, {Random? random}) {
   final r = random ?? Random();
@@ -26,6 +32,7 @@ Map<String, Object?> gameMessage(String id, int level, {Random? random}) {
     'rounds': switch (id) {
       'dig' => _words(level, r),
       'rocket' => _facts(level, r),
+      'surf' => wordRounds(level, r),
       _ => const <Object>[],
     },
   };
@@ -98,6 +105,11 @@ const gameMedals = {
   'cave': [3, 6, 9],
   'shadow': [5, 10, 15],
   'stars': [5, 10, 15],
+  'dive': [6, 12, 18],
+  'market': [3, 6, 9],
+  'score': [6, 12, 18],
+  'treasure': [5, 10, 15],
+  'surf': [6, 12, 18],
 };
 
 /// Medals won so far: up to three for each game. They follow from the best

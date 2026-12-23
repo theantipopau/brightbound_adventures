@@ -24,6 +24,13 @@ void main() {
         expect(options.toSet(), hasLength(4), reason: '$q');
         expect(q['correct'], inInclusiveRange(0, 3));
       }
+      final words = gameMessage('surf', level, random: r)['rounds']! as List;
+      expect(words.length, greaterThan(40), reason: 'level $level');
+      for (final q in words.cast<Map>()) {
+        final options = q['options'] as List<String>;
+        expect(options.toSet(), hasLength(3), reason: '$q');
+        expect(options, isNot(contains(q['word'])));
+      }
     }
   });
 

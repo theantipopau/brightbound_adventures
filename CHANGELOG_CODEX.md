@@ -2,6 +2,24 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Five more mini games
+
+There are twelve now, each two minutes long, with three medals to win and questions at the child's year level.
+
+**Reef Dive (Story Springs).** Swim down a rope to a fraction and open the clam. It starts with halves and quarters, then equal fractions and decimals, then percentages and mixed numbers, then sums.
+
+**Market Stall (Number Nebula).** Serve customers with Australian coins and notes. Younger children pay the exact price. Older ones give change, then work out several items or a discount first.
+
+**Backyard Cricket (Adventure Arena).** Work out the score to hit the ball over the fence. It moves from one ball at a time to whole overs, chasing a target, runs an over and mean scores.
+
+**Treasure Map (Science Explorers).** Follow compass directions and grid references, then dig. Older children use a scale and bearings.
+
+**Word Surf (Creative Corner).** Ride a wave to the word that means nearly the same, or the opposite.
+
+**The arena has them all.** Adventure Arena now offers every game from the islands a child has opened, as well as its own.
+
+A test works every number and map round out again from its words alone, thousands of times, and checks the answer. No teacher has reviewed the games yet.
+
 ## 2026-12-23 - Medals, a home that plays back, and fresh questions
 
 **Medals.** Every mini game now has a bronze, a silver and a gold to win. The start panel shows what each needs, and the end panel says how far off the next one is. Medals come from the best scores children already have, so nobody starts again from nothing. They unlock a space helmet, a guitar, a laurel wreath, a champion move and a winners podium.

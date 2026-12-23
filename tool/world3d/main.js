@@ -22,13 +22,12 @@ import { clue } from './friend.js';
 import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
 import { airAt, drift, nightAir, southernCross, stars } from './air.js';
 import { openBook } from './book.js';
-import { GAMES } from './gamelist.js';
+import { GAMES, MEDALS, medalsFor } from './gamelist.js';
 import { plantMesh } from './garden.js';
 import { clue as bushClue, hiding } from './clues.js';
 import { RARE, an, bush, creature, scroll } from './secrets.js';
 import { homeLand, onSpot } from './home.js';
 import { USES } from './homeplay.js';
-import { MEDALS, medalsFor } from './rounds.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
 import { chest, crystal, muddlet, props } from './things.js';
@@ -924,7 +923,8 @@ function gameRing() {
   spinners.push(cube);
   return g;
 }
-const gamesAt = (zone) => { const own = Object.keys(GAMES).filter((id) => GAMES[id].zone === zone); return own.length ? own : Object.keys(GAMES).filter((id) => cfg.zones.find((z) => z.id === GAMES[id].zone)?.unlocked); };
+/** The arena has every game from the islands that are open; the others have their own. */
+const gamesAt = (zone) => Object.keys(GAMES).filter((id) => GAMES[id].zone === zone || zone === 'adventure-arena' && cfg.zones.find((z) => z.id === GAMES[id].zone)?.unlocked);
 function offer(zone) {
   const ids = gamesAt(zone);
   if (ids.length === 1) return brief(ids[0]);
@@ -3062,4 +3062,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { use: useThing, brief, move: (name) => { hero.act = { name, at: 0 }; }, reef: () => place, dive, surface, talkPip, meet, swimTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { use: useThing, brief, offer, move: (name) => { hero.act = { name, at: 0 }; }, reef: () => place, dive, surface, talkPip, meet, swimTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

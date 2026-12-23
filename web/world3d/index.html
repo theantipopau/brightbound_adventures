@@ -153,7 +153,16 @@ body:has(#banner.on) #hint { visibility: hidden; }
 #apicks .gem.lit { background: #ffd23f; outline: 6px solid #fff; }
 #apicks .dot { min-width: 0; min-height: 0; padding: 0; background: none; border-color: transparent; box-shadow: none; border-radius: 50%; }
 #apicks .dot:hover, #apicks .dot:focus-visible { background: #ffffff33; }
+#apicks .strip { min-height: 0; padding: 0 0 0 10px; text-align: left; background: none; border-color: transparent; box-shadow: none; border-radius: 12px; }
+#apicks .strip:hover, #apicks .strip:focus-visible { background: #ffffff33; border-color: #fff; }
+#apicks .square { border-radius: 8px; }
+#apicks .coin { width: 52px; height: 52px; padding: 0; border-radius: 50%; background: #e3e8f0; font-size: 18px; }
+#apicks .coin.gold { background: #ffd23f; }
+#apicks .coin.note { width: 68px; height: 46px; min-height: 46px; border-radius: 8px; background: #ffb9d5; }
+#apicks .coin.note.blue { background: #a9d4ff; }
+#apicks .place { padding: 1px 5px; font-size: 13px; border-radius: 8px; }
 #apicks .miss { background: #ffd0c9; border-color: #b3261e; }
+#apicks .strip.miss { background: none; }
 #apicks .yes { background: #a5e8a0; }
 @media (max-height: 479px) and (orientation: landscape) {
   #atop { position: absolute; left: 0; width: 240px; padding: max(8px, env(safe-area-inset-top)) 4px 0 max(8px, env(safe-area-inset-left)); }

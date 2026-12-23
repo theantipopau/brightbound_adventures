@@ -26,6 +26,11 @@ const gameZones = {
   'cave': 'science-explorers',
   'shadow': 'creative-corner',
   'stars': 'puzzle-peaks',
+  'dive': 'story-springs',
+  'market': 'number-nebula',
+  'score': 'adventure-arena',
+  'treasure': 'science-explorers',
+  'surf': 'creative-corner',
 };
 
 Future<bool> tripsOn() async =>

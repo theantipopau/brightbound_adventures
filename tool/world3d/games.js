@@ -1,18 +1,14 @@
-// The seven mini games. Each has its own small stage, shares one clock, and
+// The mini games, with five more in moregames.js. Each has its own small stage, shares one clock, and
 // lasts two minutes. A wrong answer shows the right one and play goes on.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stars } from './air.js';
 import { between, buried, echo, gap, kites, shadow, star } from './rounds.js';
+import { cricket, market, reef, surf, treasure } from './moregames.js';
+import { COLOURS, at, backdrop, box, ease, glowing, hills, mesh, row } from './stage.js';
 import { ball, muddlet, paint, part, tube } from './things.js';
 
 const LONG = 120; // seconds
 const $ = (id) => document.getElementById(id);
-const mesh = (...parts) => { const m = new THREE.Mesh(mergeGeometries(parts), paint); m.castShadow = m.receiveShadow = true; return m; };
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const glowing = (hex) => new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: .25, roughness: .35 });
-const COLOURS = [0xff5c93, 0xffc21a, 0x35c2a5, 0x4dabff, 0xb07cff];
-const ease = (now, want, dt, pace) => now + (want - now) * (1 - Math.exp(-dt * pace));
 
 /**
  * One game being played. [d] is { id, year, rounds } from Flutter. Everything
@@ -114,6 +110,7 @@ export class Game {
   /** Puts the hero back and clears the stage away. */
   close() {
     this.clear();
+    this.play.close?.();
     this.home.add(this.hero.root, this.bits);
     this.hero.root.scale.setScalar(1);
     this.scene.traverse((o) => { o.geometry?.dispose(); if (o.material && o.material !== paint) o.material.dispose(); });
@@ -123,11 +120,6 @@ export class Game {
   }
 }
 const P = new THREE.Vector3();
-const at = (x, y, z = 0) => new THREE.Vector3(x, y, z);
-/** Evenly spaced places for [n] things in a row. */
-const row = (n, y, wide = 10, z = 0) => Array.from({ length: n }, (_, k) => at((k + .5) * wide / n - wide / 2, y, z));
-const backdrop = (g, colour, fog) => { g.scene.background = new THREE.Color(colour); if (fog) g.scene.fog = new THREE.Fog(colour, 30, 90); };
-const hills = (g, colour, y = 0) => { for (const [x, r, z] of [[-9, 6, -9], [3, 8, -14], [13, 6, -10], [-20, 9, -15], [24, 9, -16]]) { const m = mesh(part(ball(r), colour, 0, 0, 0, [1.3, .55, .6])); m.position.set(x, y - 1, z); m.castShadow = false; g.scene.add(m); } };
 
 // ---- rocket race -------------------------------------------------------------
 
@@ -477,4 +469,4 @@ function shadows(g, d) {
 }
 
 /** What makes each game in gamelist.js. */
-export const MAKE = { dig, rocket: race, bridge, kite, cave, shadow: shadows, stars: maps };
+export const MAKE = { dig, rocket: race, bridge, kite, cave, shadow: shadows, stars: maps, dive: reef, market, score: cricket, treasure, surf };

@@ -48,7 +48,7 @@ Each child also has an island of their own. They fill it with things they buy wi
 
 The islands follow the real clock and Australian seasons, with rain, wind and rainbows. Finished quests plant gardens that grow over a few days, and each day an animal from a real place in Australia visits with a puzzle. Missing a day costs nothing.
 
-Each island also has a two-minute mini game at the child's year level: Word Dig, Rocket Race, Bridge Builder, Kite Sort, Echo Cave, Shape Shadows and Star Maps. Each has three medals to win, and medals unlock prizes. Bosses who have become friends can be challenged to three harder rematches, and a hidden note on each island leads to a rare Australian animal.
+Each island also has one or two two-minute mini games at the child's year level: Word Dig, Rocket Race, Bridge Builder, Kite Sort, Echo Cave, Shape Shadows, Star Maps, Reef Dive, Market Stall, Backyard Cricket, Treasure Map and Word Surf. Each has three medals to win, and medals unlock prizes. Bosses who have become friends can be challenged to three harder rematches, and a hidden note on each island leads to a rare Australian animal.
 
 After 30 minutes of play in a day, the hero gets sleepy and offers to sit by a campfire. Parents can change the time or turn it off, and the game never locks.
 
