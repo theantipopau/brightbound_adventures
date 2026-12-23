@@ -45,8 +45,11 @@ class _World3DFrameState extends State<World3DFrame> {
   }
 
   /// Without this the frame takes taps meant for a dialog on top of it.
-  void _blockTaps() => _frame?.style.pointerEvents =
-      ModalRoute.isCurrentOf(context) ?? true ? 'auto' : 'none';
+  void _blockTaps() {
+    // Asked before the frame exists too, or later changes are never heard.
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    _frame?.style.pointerEvents = onTop ? 'auto' : 'none';
+  }
 
   void _onMessage(web.MessageEvent event) {
     if (event.origin != web.window.location.origin ||

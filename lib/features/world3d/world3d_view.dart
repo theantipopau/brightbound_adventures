@@ -5,8 +5,9 @@ import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/shop_item.dart';
+import 'package:brightbound_adventures/core/models/skill_database.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart'
-    show yearOf;
+    show yearOf, subjectOfSkill;
 import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/shop/wardrobe.dart';
@@ -21,6 +22,7 @@ import 'package:brightbound_adventures/features/world3d/world_home.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_visitor.dart';
+import 'package:brightbound_adventures/ui/widgets/player_picker.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
 import 'package:brightbound_adventures/ui/components/session_completion.dart';
@@ -58,8 +60,8 @@ class World3DView extends StatefulWidget {
 class _World3DViewState extends State<World3DView> {
   static const _solvedKey = 'world3d_solved_blocks';
 
-  /// The opening plays once each time the game is started.
-  static bool _opened = false;
+  /// The opening plays once each time the game starts or the child changes.
+  static int? _opened;
   Timer? _watchdog;
   String? _askedSubject;
   WorldQuest? _quest;
@@ -122,7 +124,9 @@ class _World3DViewState extends State<World3DView> {
         final (helped, today) = await visitorsHelped(_today);
         final bests = await gameBests();
         final rare = await rareFound();
-        final rest = await restMinutes();
+        final players = (await PlayerSaves.all()).length;
+        if (!mounted) return;
+        final settings = await _settings();
         if (!mounted) return;
         reply('init', {
           ..._initData(done, beaten, shards, sizes, picks, ranks),
@@ -132,17 +136,18 @@ class _World3DViewState extends State<World3DView> {
           'gardens': grown,
           'games': bests,
           'rare': rare,
-          'rest': rest,
+          ...settings,
+          'players': players,
           'visitor': visitorMessage(helped, today),
           'home': {for (final e in things.entries) '${e.key}': e.value},
           'ideas': writingIdeas(
               context.read<AdaptiveDifficultyService>().levelOf('language')),
           'coins': left,
-          if (!_opened)
+          if (_opened != gameLoads.value)
             'title': widget.totalStars == 0 && shards.isEmpty ? 'new' : 'back',
           'name': context.read<AvatarProvider>().avatar!.name,
         });
-        _opened = true;
+        _opened = gameLoads.value;
         if (_quest?.done ?? false) await _finishQuest(reply);
         if (_trail?.done ?? false) await _finishTrail(reply);
       case 'playing':
@@ -151,6 +156,11 @@ class _World3DViewState extends State<World3DView> {
       case 'failed':
         debugPrint('3D world unavailable: ${data['why']}');
         widget.onExit(chosen: false);
+      case 'grownups':
+        await Navigator.pushNamed(context, '/parent-dashboard');
+        if (mounted) reply('settings', await _settings());
+      case 'players':
+        await pickPlayer(context);
       case 'map':
         widget.onExit(chosen: true);
       case 'shop':
@@ -602,6 +612,30 @@ class _World3DViewState extends State<World3DView> {
     }
   }
 
+  /// What a parent can change while the world is open.
+  Future<Map<String, Object?>> _settings() async {
+    final levels = context.read<AdaptiveDifficultyService>();
+    final look = context.read<VisualAccessibilityService>();
+    final sound = context.read<AudioManager>().isSfxEnabled;
+    // Read from the service too: the page rebuilds a moment after a change.
+    final still = look.reduceMotion || MediaQuery.of(context).disableAnimations;
+    return {
+      'sound': sound,
+      'reduceMotion': still,
+      'large': look.largeText,
+      'spaced': look.easySpacing,
+      'read': (await QuizPreferencesService.load()).autoReadQuestions,
+      'rest': await restMinutes(),
+      'focus': [
+        if (levels.focus case final focus?)
+          for (final zone in widget.zones)
+            if (SkillDatabase.getZoneSkills(zone.skillZoneId)
+                .any((s) => subjectOfSkill(s.id) == focus))
+              zone.id,
+      ],
+    };
+  }
+
   Map<String, Object?> _progress() {
     final skills = context.read<SkillProvider>();
     return {
@@ -637,8 +671,6 @@ class _World3DViewState extends State<World3DView> {
       'quest': _trail?.toMessage() ?? _quest?.toMessage(),
       // Offered until the child's levels are known.
       'place': !context.read<AdaptiveDifficultyService>().placed,
-      'sound': context.read<AudioManager>().isSfxEnabled,
-      'reduceMotion': MediaQuery.of(context).disableAnimations,
       'zones': [
         for (final zone in widget.zones)
           {

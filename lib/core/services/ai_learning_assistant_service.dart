@@ -1,26 +1,15 @@
 import 'package:flutter/foundation.dart';
 
-/// Lightweight AI assistant facade for hints/explanations.
-///
-/// This service is intentionally provider/backend-agnostic:
-/// - In local mode, it returns deterministic fallback hints.
-/// - In cloud mode, a backend endpoint can be plugged in later.
+/// Hints and explanations worked out on this device from the question's own
+/// words. Nothing is sent anywhere.
 class AiLearningAssistantService extends ChangeNotifier {
   bool _enabled = false;
-  bool _cloudMode = false;
 
   bool get enabled => _enabled;
-  bool get cloudMode => _cloudMode;
 
   void setEnabled(bool value) {
     if (_enabled == value) return;
     _enabled = value;
-    notifyListeners();
-  }
-
-  void setCloudMode(bool value) {
-    if (_cloudMode == value) return;
-    _cloudMode = value;
     notifyListeners();
   }
 
@@ -32,12 +21,6 @@ class AiLearningAssistantService extends ChangeNotifier {
   }) async {
     if (!_enabled) {
       return 'Try reading the question again and look for clue words.';
-    }
-
-    if (_cloudMode) {
-      // Placeholder for backend integration:
-      // Send question/options/age to secure server and return moderated response.
-      return _localHint(question: question, options: options, age: age);
     }
 
     return _localHint(question: question, options: options, age: age);
@@ -52,16 +35,6 @@ class AiLearningAssistantService extends ChangeNotifier {
   }) async {
     if (!_enabled) {
       return 'Great effort! Keep practising to build your skills.';
-    }
-
-    if (_cloudMode) {
-      // Placeholder for backend integration.
-      return _localExplanation(
-        question: question,
-        selectedAnswer: selectedAnswer,
-        correctAnswer: correctAnswer,
-        age: age,
-      );
     }
 
     return _localExplanation(

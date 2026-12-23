@@ -4,6 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:brightbound_adventures/core/utils/web_sound_player.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AudioManager extends ChangeNotifier {
   static final AudioManager _instance = AudioManager._internal();
@@ -72,6 +73,9 @@ class AudioManager extends ChangeNotifier {
   double get sfxVolume => _sfxVolume;
 
   Future<void> initialize() async {
+    final prefs = await SharedPreferences.getInstance();
+    _isSfxEnabled = prefs.getBool('soundEnabled') ?? true;
+    _isMusicEnabled = prefs.getBool('musicEnabled') ?? true;
     // Set up audio players
     await _musicPlayer.setReleaseMode(ReleaseMode.loop);
     for (final player in _sfxPool) {
@@ -151,6 +155,7 @@ class AudioManager extends ChangeNotifier {
 
   void toggleMusic() {
     _isMusicEnabled = !_isMusicEnabled;
+    _keep('musicEnabled', _isMusicEnabled);
     if (_isMusicEnabled) {
       _musicPlayer.resume();
     } else {
@@ -159,8 +164,12 @@ class AudioManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _keep(String key, bool on) async =>
+      (await SharedPreferences.getInstance()).setBool(key, on);
+
   void toggleSfx() {
     _isSfxEnabled = !_isSfxEnabled;
+    _keep('soundEnabled', _isSfxEnabled);
     notifyListeners();
   }
 

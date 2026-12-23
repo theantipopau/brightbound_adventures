@@ -22,6 +22,7 @@ class AchievementService extends ChangeNotifier {
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
 
+    _recentlyUnlocked.clear();
     // Start with all achievements from database
     _achievements = AchievementDatabase.allAchievements.map((a) {
       return a.copyWith();

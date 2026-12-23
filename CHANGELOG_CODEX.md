@@ -2,6 +2,16 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Parents, safety and trust
+
+**For parents.** The start screen has a Grown-ups button. The Parent Dashboard now says what is going well in each subject, what to try next, and something to do away from the screen. It always says how many answers that is based on, and it waits for 10. Parents can set and hold levels, choose a subject to focus on, and switch on reading aloud, easier spacing, larger text, music and sounds.
+
+**More than one child.** Up to eight children can each have their own hero, level and progress. Parents can save a child's game to a file and open it on another device. The PIN is never in the file.
+
+**Privacy.** A page explains in plain words what the game keeps. Delete everything removes every child, setting and PIN from the device. Links that leave the game ask for a grown-up first. The game engine no longer loads from Google. Read aloud picks a voice on the device when there is one.
+
+**Fixed.** The 3D world swallowed taps meant for a dialog on top of it. Sound and music settings were forgotten when the game restarted. Read questions aloud did nothing in the 3D world. A "Cloud AI" switch that did nothing is gone.
+
 ## 2026-12-23 - Rematches, secrets and a campfire
 
 **Boss rematches.** Each friend can be challenged three more times. In the first rematch they blow a bubble that soaks up one hit. In the second they dare the child to try a harder question for two stars. The third has two bubbles and more dares. Each new rematch won pays $1 and 20 XP extra. Getting a harder question wrong never lowers the child's level.

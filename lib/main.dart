@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:brightbound_adventures/ui/screens/privacy_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/age_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:brightbound_adventures/core/models/index.dart';
@@ -15,8 +16,11 @@ void main() async {
   final registry = ServiceRegistry();
   await registry.initializeAll();
 
-  runApp(
-    MultiProvider(
+  // A new key drops every screen and provider that knew the last child.
+  runApp(ValueListenableBuilder(
+    valueListenable: gameLoads,
+    builder: (_, load, __) => MultiProvider(
+      key: ValueKey(load),
       providers: [
         Provider<LocalStorageService>(create: (_) => registry.storage),
         Provider<SoundEffectsService>(create: (_) => registry.soundEffects),
@@ -55,7 +59,7 @@ void main() async {
       ],
       child: const BrightBoundApp(),
     ),
-  );
+  ));
 }
 
 class BrightBoundApp extends StatelessWidget {
@@ -71,10 +75,17 @@ class BrightBoundApp extends StatelessWidget {
         final darkTheme = visualAccessibility.highContrast
             ? _highContrastTheme(AppTheme.darkTheme())
             : AppTheme.darkTheme();
+        ThemeData spaced(ThemeData theme) => visualAccessibility.easySpacing
+            ? theme.copyWith(
+                textTheme: theme.textTheme.apply(
+                    letterSpacingDelta: 0.8,
+                    wordSpacingDelta: 3,
+                    heightDelta: 0.2))
+            : theme;
         return MaterialApp(
           title: 'BrightBound Adventures',
-          theme: lightTheme,
-          darkTheme: darkTheme,
+          theme: spaced(lightTheme),
+          darkTheme: spaced(darkTheme),
           themeMode: themeModeService.themeMode,
           builder: (context, child) {
             final mediaQuery = MediaQuery.of(context);
@@ -120,6 +131,7 @@ class BrightBoundApp extends StatelessWidget {
               '/settings': (_) => const SettingsScreen(),
               '/shop': (_) => const ShopScreen(),
               '/profile-stats': (_) => const ProfileStatsScreen(),
+              '/privacy': (_) => const PrivacyScreen(),
               '/parent-dashboard': (_) => const ParentDashboardScreen(),
               for (final zone in ZoneCatalog.zones)
                 '/${zone.id}': (_) => ZoneDetailScreen(zone: zone),

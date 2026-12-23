@@ -21,10 +21,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _autoReadQuestions = false;
   bool _aiHintsEnabled = false;
   bool _aiExplanationsEnabled = false;
-  bool _aiCloudMode = false;
   bool _reduceMotion = false;
   bool _highContrast = false;
   bool _largeText = false;
+  bool _easySpacing = false;
 
   @override
   void initState() {
@@ -40,8 +40,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        _soundEnabled = prefs.getBool('soundEnabled') ?? audio.isSfxEnabled;
-        _musicEnabled = prefs.getBool('musicEnabled') ?? audio.isMusicEnabled;
+        _soundEnabled = audio.isSfxEnabled;
+        _musicEnabled = audio.isMusicEnabled;
         _hapticEnabled = prefs.getBool('hapticEnabled') ?? true;
         _darkModeEnabled = themeMode.isDarkMode;
         _autoReadQuestions =
@@ -51,11 +51,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _aiExplanationsEnabled =
             prefs.getBool(QuizPreferencesService.aiExplanationsEnabledKey) ??
                 false;
-        _aiCloudMode =
-            prefs.getBool(QuizPreferencesService.aiCloudModeKey) ?? false;
         _reduceMotion = visualAccessibility.reduceMotion;
         _highContrast = visualAccessibility.highContrast;
         _largeText = visualAccessibility.largeText;
+        _easySpacing = visualAccessibility.easySpacing;
       });
     } catch (e) {
       debugPrint('Error loading settings: $e');
@@ -145,7 +144,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: _soundEnabled,
                 onChanged: (value) {
                   setState(() => _soundEnabled = value);
-                  _saveSetting('soundEnabled', value);
                   final audio = context.read<AudioManager>();
                   if (audio.isSfxEnabled != value) audio.toggleSfx();
                 },
@@ -155,7 +153,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: _musicEnabled,
                 onChanged: (value) {
                   setState(() => _musicEnabled = value);
-                  _saveSetting('musicEnabled', value);
                   final audio = context.read<AudioManager>();
                   if (audio.isMusicEnabled != value) audio.toggleMusic();
                 },
@@ -197,6 +194,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   context
                       .read<VisualAccessibilityService>()
                       .setLargeText(value);
+                },
+              ),
+              _buildSwitchTile(
+                title: 'Easier Reading Spacing',
+                subtitle: 'More room between letters, words and lines',
+                value: _easySpacing,
+                onChanged: (value) {
+                  setState(() => _easySpacing = value);
+                  context
+                      .read<VisualAccessibilityService>()
+                      .setEasySpacing(value);
                 },
               ),
             ],
@@ -242,12 +250,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 16),
 
-          // AI Learning Settings
+          // Hints come from the question itself, on this device
           _buildSection(
-            title: '🤖 AI Learning',
+            title: '💡 Help with Questions',
             children: [
               _buildSwitchTile(
-                title: 'AI Hints',
+                title: 'Hints',
                 value: _aiHintsEnabled,
                 onChanged: (value) {
                   setState(() => _aiHintsEnabled = value);
@@ -255,20 +263,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
               _buildSwitchTile(
-                title: 'AI Explanations',
+                title: 'Explanations',
                 value: _aiExplanationsEnabled,
                 onChanged: (value) {
                   setState(() => _aiExplanationsEnabled = value);
                   _saveSetting(
                       QuizPreferencesService.aiExplanationsEnabledKey, value);
-                },
-              ),
-              _buildSwitchTile(
-                title: 'Cloud AI Mode (Experimental)',
-                value: _aiCloudMode,
-                onChanged: (value) {
-                  setState(() => _aiCloudMode = value);
-                  _saveSetting(QuizPreferencesService.aiCloudModeKey, value);
                 },
               ),
             ],

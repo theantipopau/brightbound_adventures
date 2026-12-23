@@ -98,7 +98,7 @@ BrightBound bundles Fredoka and Comfortaa, islands and heroes modelled in Blende
 
 ## Privacy, accessibility, and platforms
 
-- Progress stays on the device (Hive and shared preferences); no accounts, advertising or social feed. The web game needs a connection to open.
+- Progress stays on the device (Hive and shared preferences); no accounts, advertising or social feed. Parents can keep a game for each child, move one to another device as a file, and delete everything in one step. The web game needs a connection to open.
 - Responsive Flutter UI for web, phone, and tablet.
 - Light, dark, system, high-contrast, larger-text, and reduced-motion modes.
 - Mouse, touch, stylus, trackpad, keyboard, text-to-speech, and optional sound foundations.
@@ -127,7 +127,7 @@ flutter run
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
-flutter build web --release
+flutter build web --release --no-web-resources-cdn
 ```
 
 If Flutter is not on `PATH`, this workspace has used `E:\Flutter\flutter\bin\flutter.bat`. The web build may report a known third-party `flutter_tts_web` Wasm dry-run warning.
@@ -137,7 +137,7 @@ If Flutter is not on `PATH`, this workspace has used `E:\Flutter\flutter\bin\flu
 Root `wrangler.toml` targets Flutter Pages; `website/` contains the marketing site.
 
 ```powershell
-flutter build web --release
+flutter build web --release --no-web-resources-cdn
 wrangler pages deploy build/web --project-name=playbrightbound
 ```
 

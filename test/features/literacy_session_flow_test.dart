@@ -183,7 +183,6 @@ void main() {
         'autoReadQuestions': false,
         'aiHintsEnabled': false,
         'aiExplanationsEnabled': false,
-        'aiCloudMode': false,
       });
       var completed = 0;
       final storage = _SeededStorage();
@@ -254,7 +253,6 @@ void main() {
         'autoReadQuestions': false,
         'aiHintsEnabled': false,
         'aiExplanationsEnabled': false,
-        'aiCloudMode': false,
       });
 
       var completed = 0;

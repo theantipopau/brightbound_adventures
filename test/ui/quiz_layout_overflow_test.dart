@@ -119,7 +119,6 @@ void main() {
       'autoReadQuestions': false,
       'aiHintsEnabled': false,
       'aiExplanationsEnabled': false,
-      'aiCloudMode': false,
     });
   });
 

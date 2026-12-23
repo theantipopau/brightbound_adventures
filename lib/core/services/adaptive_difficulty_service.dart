@@ -31,7 +31,10 @@ class AdaptiveDifficultyService extends ChangeNotifier {
   final Map<String, int> _changes = {};
   final Set<String> _sessions = {};
   SeenQuestions _seen = SeenQuestions();
+  final Map<String, List<bool>> _history = {};
   bool _placed = false;
+  bool _held = false;
+  String? _focus;
   bool _initialized = false;
 
   bool get initialized => _initialized;
@@ -41,6 +44,41 @@ class AdaptiveDifficultyService extends ChangeNotifier {
 
   /// True once the trail quest, or earlier play, has found the child's levels.
   bool get placed => _placed;
+
+  /// True while a parent keeps the levels where they are.
+  bool get held => _held;
+
+  /// The subject a parent asked for more of, if any.
+  String? get focus => _focus;
+
+  /// The child's last answers in [subject], newest last, at most 40.
+  List<bool> answersIn(String subject) => _history[subject] ?? const [];
+
+  Future<void> setHeld(bool held) async {
+    _held = held;
+    notifyListeners();
+    await _save();
+  }
+
+  Future<void> setFocus(String? subject) async {
+    _focus = subject;
+    notifyListeners();
+    await _save();
+  }
+
+  /// A parent's choice of level. It still moves later unless [held].
+  Future<void> setLevel(String subject, int level) async {
+    _levels[subject] = level.clamp(1, maxLevel);
+    _recent[subject] = [];
+    _placed = true;
+    notifyListeners();
+    await _save();
+  }
+
+  void _remember(String subject, Iterable<bool> answers) {
+    final all = [...answersIn(subject), ...answers];
+    _history[subject] = all.sublist(max(0, all.length - 40));
+  }
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -64,6 +102,12 @@ class AdaptiveDifficultyService extends ChangeNotifier {
         // Older saves have no answer. Levels that have moved are good enough.
         _placed = data['placed'] as bool? ?? _levels.isNotEmpty;
         _seen = SeenQuestions(List<int>.from(data['seen'] as List));
+        _held = data['held'] as bool? ?? false;
+        _focus = data['focus'] as String?;
+        (data['history'] as Map<String, dynamic>? ?? const {})
+            .forEach((subject, answers) {
+          _history[subject] = List<bool>.from(answers as List);
+        });
       }
     } catch (e) {
       debugPrint('Error loading question levels: $e');
@@ -88,7 +132,7 @@ class AdaptiveDifficultyService extends ChangeNotifier {
   /// stay quick, in case it guessed low.
   Future<void> place(Map<String, int> found) async {
     found.forEach((subject, level) {
-      if (subjects.contains(subject)) {
+      if (!_held && subjects.contains(subject)) {
         _levels[subject] = level.clamp(1, maxLevel);
       }
     });
@@ -148,6 +192,7 @@ class AdaptiveDifficultyService extends ChangeNotifier {
     required bool wasCorrect,
     String? subject,
   }) async {
+    _remember(subject ?? subjectOfSkill(skillId), [wasCorrect]);
     final moved = _record(subject ?? subjectOfSkill(skillId), wasCorrect);
     notifyListeners();
     await _save();
@@ -167,6 +212,12 @@ class AdaptiveDifficultyService extends ChangeNotifier {
     if (!_sessions.add(sessionId)) return 0;
     final subject = subjectOfSkill(skillId);
     final score = correct / total;
+    _remember(subject, List.generate(total, (i) => i < correct));
+    if (_held) {
+      notifyListeners();
+      await _save();
+      return 0;
+    }
     final before = levelOf(subject);
     if (total >= 4 && score >= 0.8) {
       _move(subject, 1);
@@ -181,6 +232,7 @@ class AdaptiveDifficultyService extends ChangeNotifier {
   }
 
   int _record(String subject, bool wasCorrect) {
+    if (_held) return 0;
     final recent = _recent.putIfAbsent(subject, () => [])..add(wasCorrect);
     if (recent.length > 8) recent.removeAt(0);
     final need =
@@ -220,6 +272,9 @@ class AdaptiveDifficultyService extends ChangeNotifier {
           'changes': _changes,
           'placed': _placed,
           'seen': _seen.keys,
+          'held': _held,
+          'focus': _focus,
+          'history': _history,
         }),
       );
     } catch (e) {

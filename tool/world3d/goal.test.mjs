@@ -12,6 +12,9 @@ assert.equal(ask([zone('A', { crystal: 3 }), shut], { place: true }).kind, 'guar
 const done = (n) => zone(n, { crystal: 3, boss: { name: n, beaten: true } });
 assert.equal(ask([done('A'), zone('B'), shut]).text, 'Talk to B guide in B');
 assert.equal(ask([zone('A'), zone('B')], { at: 1 }).text, 'Talk to B guide'); // the island you are on comes first
+const named = (n, more) => zone(n, { id: n, ...more });
+assert.equal(ask([named('A'), named('B')], { focus: ['B'] }).text, 'Talk to B guide in B'); // a parent's choice comes before that
+assert.equal(ask([named('A'), { ...done('B'), id: 'B' }], { focus: ['B'] }).text, 'Talk to A guide');
 assert.equal(ask([done('A'), shut], { stars: 5 }).text, 'Win 1 more star to open C');
 assert.equal(ask([done('A')]), null);
 

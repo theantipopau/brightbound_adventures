@@ -799,12 +799,14 @@ const cry = (name) => { if (cfg.sound) try { parent.BBSounds[name]?.(); } catch 
 // Time spent playing today, kept through reloads. Nothing is ever cut off.
 const today = () => new Date().toDateString();
 const clocked = { day: today(), s: 0, saved: 0, at: 0 };
-try { const [day, s] = JSON.parse(localStorage.getItem('bb-played') ?? '[]'); if (day === clocked.day) clocked.s = +s || 0; } catch (_) { /* private browsing */ }
+// Kept with the child's other saves, which Flutter stores as JSON strings.
+const PLAYED = 'flutter.world3d_played';
+try { localStorage.removeItem('bb-played'); localStorage.removeItem('bb-hero'); const [day, s] = JSON.parse(JSON.parse(localStorage.getItem(PLAYED)) ?? '[]'); if (day === clocked.day) clocked.s = +s || 0; } catch (_) { /* private browsing */ }
 function tally(dt) {
   if (!cfg.rest) return;
   if (clocked.day !== today()) Object.assign(clocked, { day: today(), s: 0, saved: 0, at: 0 });
   clocked.s += dt;
-  if (clocked.s - clocked.saved > 10) { clocked.saved = clocked.s; try { localStorage.setItem('bb-played', JSON.stringify([clocked.day, Math.round(clocked.s)])); } catch (_) { /* private browsing */ } }
+  if (clocked.s - clocked.saved > 10) { clocked.saved = clocked.s; try { localStorage.setItem(PLAYED, JSON.stringify(JSON.stringify([clocked.day, Math.round(clocked.s)]))); } catch (_) { /* private browsing */ } }
   clocked.at ||= Math.max(cfg.rest * 60, clocked.s + (clocked.s > cfg.rest * 60 ? 600 : 0));
   if (clocked.s < clocked.at || paused || battle || mending || arcade || atHome || path.length || Math.hypot(vel.x, vel.z) > .5 || !ground) return;
   clocked.at = clocked.s + 600;
@@ -1355,7 +1357,7 @@ function goalSpot(g) {
 const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; goTo(x, z + step, run); } };
 $('goal').onclick = () => { walkToGoal(); $('goal').blur(); };
 function pointTheWay(t, dt) {
-  const g = !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail });
+  const g = !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
   const at = g && goalSpot(g), key = g && `${g.text} ${at.x} ${at.z}`;
   if (key !== goal?.key) {
     goal = g && { ...g, at, key };
@@ -1509,6 +1511,9 @@ function speak(text, who) {
   who?.speech?.finish();
   hush();
   const say = new SpeechSynthesisUtterance(text);
+  // A voice on the device keeps the words on the device.
+  const near = speechSynthesis.getVoices().filter((v) => v.localService && /^en/i.test(v.lang));
+  say.voice = near.find((v) => /AU/i.test(v.lang)) ?? near.find((v) => /GB/i.test(v.lang)) ?? near[0] ?? null;
   say.lang = 'en-AU'; say.rate = .9;
   if (who) { // lips follow the voice, and catch up at every word
     say.pitch = Math.min(1.6, .6 + who.voice * .5);
@@ -1529,6 +1534,7 @@ function pose(title, q, give) {
   $('say').hidden = !window.speechSynthesis;
   // A word to build is heard in its sentence, which the screen leaves out.
   $('say').onclick = () => speak(q.way?.say ?? q.question);
+  if (cfg.read && window.speechSynthesis) $('say').onclick();
   if (q.way?.picture) $('pread').append(picture(q.way.picture));
   if (!way) { // choices that are shapes show themselves
     const drawn = q.options.map(shape);
@@ -2257,8 +2263,11 @@ function title() {
   titled = true;
   pitch = .24;
   document.body.classList.add('titled');
-  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, cfg.zones.findIndex((z) => z.id === cfg.at)), stars: cfg.stars, place: cfg.place, letters: !!cfg.quest, trail: cfg.quest?.trail });
+  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, cfg.zones.findIndex((z) => z.id === cfg.at)), stars: cfg.stars, place: cfg.place, letters: !!cfg.quest, trail: cfg.quest?.trail, focus: cfg.focus });
   $('intro').textContent = cfg.title === 'new' ? `A storm has mixed up the islands. Wake up, ${cfg.name}!` : `Welcome back, ${cfg.name}!${g ? ` Next: ${g.text}.` : ''}`;
+  $('grown').onclick = () => send('grownups');
+  $('swap').hidden = !(cfg.players > 1);
+  $('swap').onclick = () => send('players');
   $('play').onclick = () => {
     $('play').onclick = null;
     document.body.classList.remove('titled');
@@ -2287,15 +2296,22 @@ function begun() {
   setTimeout(() => { $('hint').style.opacity = 0; }, 15000);
 }
 
+/** Applies what a parent can change, at the start and after a visit to their page. */
+function settle(d) {
+  Object.assign(cfg, d);
+  const on = document.body.classList;
+  on.toggle('still', !!cfg.reduceMotion); on.toggle('large', !!cfg.large); on.toggle('spaced', !!cfg.spaced);
+  clocked.at = 0;
+}
 async function start(data) {
   if (started) return;
   started = true;
   cfg = data;
-  document.body.classList.toggle('still', !!cfg.reduceMotion);
+  settle(cfg);
   $('stars').textContent = cfg.stars;
   purse(cfg.shop.purse);
   $('walk').style.backgroundImage = `url(../assets/assets/images/heroes/${cfg.hero}.webp)`;
-  try { localStorage.setItem('bb-hero', cfg.hero); } catch (_) { /* private browsing */ } // who walks on the loading screen
+  try { localStorage.setItem('flutter.world3d_hero', JSON.stringify(cfg.hero)); } catch (_) { /* private browsing */ } // who walks on the loading screen
   const first = cfg.zones[0].id, total = cfg.zones.length + 2;
   let loaded = 0;
   const tick = (p) => p.then((v) => { $('fill').style.width = `${Math.round(++loaded / total * 100)}%`; send('loading', { part: loaded / total }); return v; });
@@ -2335,6 +2351,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'init') start(d).catch((err) => send('failed', { why: String(err) }));
   if (d?.bb === 'pose') strike(d).catch((err) => send('failed', { why: String(err) }));
   if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
+  if (d?.bb === 'settings') settle(d);
   if (d?.bb === 'question') question(d.q);
   if (d?.bb === 'me') book(d);
   if (d?.bb === 'game') wipe(() => begins(d));

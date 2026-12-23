@@ -16,7 +16,6 @@ Future<void> _pumpNumeracyGame(
     'autoReadQuestions': false,
     'aiHintsEnabled': false,
     'aiExplanationsEnabled': false,
-    'aiCloudMode': false,
   });
 
   await tester.pumpWidget(

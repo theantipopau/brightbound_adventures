@@ -40,9 +40,17 @@ class ServiceRegistry {
   VisualAccessibilityService get visualAccessibility => _visualAccessibility;
   RewardTransactionService get rewardTransactions => _rewardTransactions;
 
+  /// Starts again with whichever child's game is now on the device.
+  Future<void> reload() async {
+    await _audioManager.stopMusic();
+    await initializeAll();
+    gameLoads.value++;
+  }
+
   Future<void> initializeAll() async {
     _storage = LocalStorageService();
     await _storage.initializeHive();
+    await PlayerSaves.finishSwitch();
 
     _achievements = AchievementService();
     await _achievements.initialize();

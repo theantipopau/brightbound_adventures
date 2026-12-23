@@ -118,12 +118,13 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 ## Release 5: Parents, safety and trust
 
 - [x] **Safe start.** No default PIN. The parent sets one, or answers a grown-up question.
-- [ ] **What to do next.** One sentence for each subject: what is going well, what to try, and an idea away from the screen. Always says how many answers it is based on.
-- [ ] **Controls.** Session length, subjects to focus on, level hold, read aloud, sound.
-- [ ] **More than one child** on a device, each with their own hero and level.
-- [ ] **Move a save** between devices with a file, so no account is needed.
-- [ ] **Privacy Code check** before December 2027: a child-friendly privacy page, delete everything in one step, and a match between the privacy policy and what the app does. *The unused question worker and teacher API are gone.*
-- [ ] **Access pass.** Keyboard, screen reader, switch, dyslexia-friendly spacing, colour contrast, and one-handed play.
+- [x] **What to do next.** One sentence for each subject: what is going well, what to try, and an idea away from the screen. Always says how many answers it is based on. *Advice waits for 10 answers.* *Files:* `lib/core/services/parent_advice.dart`, `lib/ui/widgets/parent_tools.dart`.
+- [x] **Controls.** Session length, subjects to focus on, level hold, read aloud, sound. *A parent can also set the level for each subject.*
+- [x] **More than one child** on a device, each with their own hero and level. *Up to eight.* *Files:* `lib/core/services/player_saves.dart`.
+- [x] **Move a save** between devices with a file, so no account is needed. *Web only for now.*
+- [x] **Privacy page, delete everything in one step, and a policy that matches the app.** *Outside links now ask for a grown-up. The game engine comes from our own site, so only some fonts still come from Google.*
+- [ ] **Privacy Code review** by someone qualified, before December 2027. Nobody has given legal advice on this yet.
+- [ ] **Access pass.** Keyboard, screen reader, switch, dyslexia-friendly spacing, colour contrast, and one-handed play. *Done: easier reading spacing, larger text and read aloud in the 3D world. Still to do: test with a real screen reader and switch, and measure contrast.*
 
 ## Tidying as we go
 

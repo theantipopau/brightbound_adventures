@@ -17,6 +17,7 @@ import 'package:brightbound_adventures/core/utils/world_map_isometric_helper.dar
 import 'package:brightbound_adventures/features/world_map/models/world_map_view_model.dart';
 import 'package:brightbound_adventures/features/world_map/services/recommendation_service.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_view.dart';
+import 'package:brightbound_adventures/ui/widgets/grown_up_check.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/visual_effects/animated_cloud_background.dart';
 import 'package:brightbound_adventures/ui/widgets/visual_effects/particle_background.dart';
@@ -2550,6 +2551,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
   Widget _buildLinkTile(String emoji, String label, String url) {
     return GestureDetector(
       onTap: () async {
+        if (!await isGrownUp(context)) return;
         final Uri uri = Uri.parse(url);
         if (await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
