@@ -12,6 +12,7 @@ import 'package:brightbound_adventures/features/world3d/world3d_frame.dart';
 import 'package:brightbound_adventures/features/world3d/trail_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
+import 'package:brightbound_adventures/features/world3d/world_friends.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
@@ -101,9 +102,12 @@ class _World3DViewState extends State<World3DView> {
         final shards = await crystalShards();
         final left = await coinsLeft(_today);
         final clothes = await _wardrobe();
+        final along = await friendAlong();
+        final sizes = {for (final id in beaten) id: await friendSize(id)};
         if (!mounted) return;
         reply('init', {
-          ..._initData(done, beaten, shards),
+          ..._initData(done, beaten, shards, sizes),
+          'friend': beaten.contains(along) ? along : null,
           'shop': clothes,
           'coins': left,
         });
@@ -234,7 +238,16 @@ class _World3DViewState extends State<World3DView> {
               'trail': _trail!.more ? 1 : 2,
           },
         });
+      case 'friend':
+        final zone = data['zone'];
+        final won = (await BossBattleScreen.beaten()).contains(zone);
+        await takeFriend(won ? '$zone' : null);
       case 'answered':
+        if (data['right'] == true) {
+          unawaited(growFriend().then((grown) {
+            if (grown != null && mounted) reply('friend', grown);
+          }));
+        }
         if (_letterOf(data) != null) {
           _trail?.answer(right: data['right'] == true);
           // The quest's score moves the level once, when it is finished.
@@ -463,8 +476,8 @@ class _World3DViewState extends State<World3DView> {
     };
   }
 
-  Map<String, Object?> _initData(
-      List<String> done, List<String> beaten, List<String> shards) {
+  Map<String, Object?> _initData(List<String> done, List<String> beaten,
+      List<String> shards, Map<String, Map<String, Object?>> sizes) {
     final avatar = context.read<AvatarProvider>().avatar!;
     final skills = context.read<SkillProvider>();
     final hero = avatar.baseCharacter.toLowerCase();
@@ -497,6 +510,7 @@ class _World3DViewState extends State<World3DView> {
               'model': bossForZone(zone.id).model,
               'wears': HeroSprite.wearables[bossForZone(zone.id).accessoryId],
               'beaten': beaten.contains(zone.id),
+              ...?sizes[zone.id],
             },
             if (guardianForZone(zone.id) case final guardian?)
               'guardian': {

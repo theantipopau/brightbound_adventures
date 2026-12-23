@@ -16,6 +16,7 @@ import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
 import { verb } from './verbs.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
+import { clue } from './friend.js';
 import { closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
 import { chest, crystal, muddlet, props } from './things.js';
 
@@ -617,16 +618,17 @@ function lastJob(site) {
   $('popts').querySelector('button')?.focus({ preventScroll: true });
 }
 
-async function addNpc(i, who, [x, z], { text, run, range, boss, ...look }) {
+async function addNpc(i, who, [x, z], { text, run, range, boss, stage, ...look }) {
   const a = await Actor.make(who.model, { accessory: who.wears, ...look });
   const c = centre(i);
   a.root.position.set(c.x + x, 0, c.z + z);
   a.root.rotation.y = x < 0 ? .5 : -.5;
   scene.add(a.root);
-  const l = label(who.name, look.shadow ? '#ffd23f' : '#2b1c50', look.shadow ? '#4a2a8a' : '#ffffff', 3.4);
+  if (stage != null) a.root.scale.setScalar(SIZES[stage]);
+  const l = label(stage == null ? who.name : `${who.name} ${'★'.repeat(stage + 1)}`, look.shadow ? '#ffd23f' : '#2b1c50', look.shadow ? '#4a2a8a' : '#ffffff', 3.4);
   l.position.set(c.x + x, 3.9, c.z + z);
   scene.add(l);
-  const n = { a, l, zone: i, at: a.root.position, text, run, range, boss };
+  const n = { a, l, zone: i, home: i, spot: a.root.position.clone(), at: a.root.position, text, run, range, boss };
   npcs.push(n);
   return n;
 }
@@ -634,7 +636,7 @@ function addPeople(i) {
   const z = cfg.zones[i], g = z.guardian;
   if (!z.unlocked) return;
   if (g) addNpc(i, g, guardianOf(z.id), { text: `Talk to ${g.name}`, run: () => talk(i), range: 2.6, outfit: z.color }).catch(() => {});
-  addBoss(i);
+  addBoss(i)?.then((n) => { if (n && cfg.friend === z.id) { n.at.set(pos.x - 1.8, 0, pos.z + .8); pal = n; refill(); } });
   const who = FRIENDS[z.id] ?? [];
   friendsOf(z.id, who.length).forEach((at, k) => {
     const [name, animal, wears, outfit, lines] = who[k];
@@ -645,8 +647,8 @@ function addPeople(i) {
 function addBoss(i) {
   const z = cfg.zones[i], b = z.boss;
   return b && addNpc(i, b, bossOf(z.id), {
-    text: b.beaten ? `Play with ${b.name}` : `Challenge ${b.name}`,
-    run: () => { sfx('whoosh'); send('boss', { zone: z.id }); }, range: 2.1, boss: true, shadow: !b.beaten,
+    text: b.beaten ? `Talk to ${b.name}` : `Challenge ${b.name}`,
+    run: () => { if (z.boss.beaten) return befriend(i); sfx('whoosh'); send('boss', { zone: z.id }); }, range: 2.1, boss: true, shadow: !b.beaten, stage: b.beaten ? b.stage ?? 0 : null,
   }).catch(() => {});
 }
 
@@ -687,11 +689,58 @@ function chat(name) {
       sfx('correct');
     }, 'go'],
     n === pal
-      ? ['Wait here', () => { pal = null; close(); }]
-      : ['Come with me!', () => { pal = n; crumbs.length = 0; n.a.cheer = 1.5; close(); }],
+      ? ['Wait here', () => { bring(null); close(); }]
+      : ['Come with me!', () => { bring(n); close(); }],
     ['See you later', close],
   ]);
   converse(n.a, line);
+}
+/** [n] walks with the hero from now on, or nobody. A boss who is left goes home. */
+function bring(n) {
+  if (pal?.boss && pal !== n) {
+    burst(pal.at.x, 1.5, pal.at.z, [0xffffff, 0xd8c8ff], 24, 5);
+    pal.at.copy(pal.spot);
+    pal.zone = pal.home;
+    pal.speed = 0;
+    pal.l.position.set(pal.at.x, 3.9, pal.at.z);
+  }
+  pal = n;
+  crumbs.length = 0;
+  if (n) n.a.cheer = 1.5;
+  cfg.friend = n?.boss ? cfg.zones[n.home].id : null;
+  send('friend', { zone: cfg.friend });
+}
+const SIZES = [.85, 1, 1.15]; // a friend grows with every few right answers
+let helps = 0; // times the friend can still help in this quest
+const refill = () => { helps = pal?.boss ? 1 + (cfg.zones[pal.home].boss.stage ?? 0) : 0; };
+function befriend(i) {
+  const b = cfg.zones[i].boss, n = npcs.find((v) => v.boss && v.home === i), along = n === pal, left = b.left ?? 0;
+  const line = along
+    ? `${helps ? `Stuck on a question? Ask me! I can help ${helps === 1 ? 'once' : `${helps} times`} more.` : 'I am all out of clues. I will have more in our next quest!'}${left ? ` ${left} more right ${left === 1 ? 'answer' : 'answers'} and I will grow!` : ''}`
+    : 'Take me with you! I can give you clues when a question is tricky.';
+  n.a.root.rotation.y = Math.atan2(pos.x - n.at.x, pos.z - n.at.z);
+  frameTalk(n.at);
+  sfx('popup');
+  open(b.name, line, [
+    along ? ['Go back home', () => { bring(null); close(); }] : ['Come with me!', () => { bring(n); refill(); close(); }, 'go'],
+    ...(along ? [] : [['Battle for fun', (v) => { v.disabled = true; sfx('whoosh'); send('boss', { zone: cfg.zones[i].id }); }]]),
+    [along ? 'Keep exploring' : 'See you later', close, along ? 'go' : ''],
+  ]);
+  converse(n.a, line);
+}
+/** Flutter counted a right answer for the friend who is along. */
+function grown(d) {
+  const i = cfg.zones.findIndex((z) => z.id === d.zone), b = cfg.zones[i]?.boss, n = npcs.find((v) => v.boss && v.home === i);
+  if (!b || !n) return;
+  Object.assign(b, { stage: d.stage, left: d.left });
+  if (!d.grew) return;
+  helps++;
+  n.a.root.scale.setScalar(SIZES[d.stage]);
+  const l = label(`${b.name} ${'★'.repeat(d.stage + 1)}`, '#2b1c50', '#ffffff', 3.4);
+  l.position.copy(n.l.position);
+  scene.remove(n.l);
+  scene.add(n.l = l);
+  news = { title: `${b.name} grew!`, says: `They can help ${d.stage + 1} times in every quest now.` };
 }
 function walkPal(dt) {
   if (!pal) return;
@@ -896,7 +945,7 @@ function goalSpot(g) {
   const c = centre(g.zone), id = cfg.zones[g.zone].id;
   if (g.kind === 'pad') return { x: c.x + padOf(id)[0], z: c.z + padOf(id)[1], run: () => enter(g.zone) };
   const [x, z] = (g.kind === 'boss' ? bossOf : guardianOf)(id);
-  const who = () => npcs.find((n) => n.zone === g.zone && (g.kind === 'boss' ? n.boss : n.text === `Talk to ${cfg.zones[g.zone].guardian.name}`));
+  const who = () => npcs.find((n) => n.zone === g.zone && (g.kind === 'boss' ? n.boss && n.home === g.zone : n.text === `Talk to ${cfg.zones[g.zone].guardian.name}`));
   return { x: c.x + x, z: c.z + z, run: () => { facing = Math.PI; who()?.run(); }, step: 1.3 };
 }
 const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; goTo(x, z + step, run); } };
@@ -1088,7 +1137,7 @@ function open(title, text, options, canClose = true) {
   paused = true; closable = canClose;
   keys.clear();
   hush();
-  $('say').hidden = $('tip').hidden = true;
+  $('say').hidden = $('tip').hidden = $('ask').hidden = true;
   $('sheet').onclick = null;
   $('phint').textContent = '';
   $('popts').className = 'opts';
@@ -1135,6 +1184,7 @@ function begin(q) {
   const i = cfg.zones.findIndex((z) => z.id === q.zone);
   quest = new Quest(q, i, centreOf(i), cfg.zones[i].color, scene);
   cfg.zones[i].site?.set(q.found.length);
+  refill();
 }
 function questReply(q) {
   if (!q) { open('No quest just now', 'Go inside to see what you can practise.', [['Keep exploring', close, 'go']]); return; }
@@ -1178,18 +1228,21 @@ function enter(i) { sfx('whoosh'); send('enter', { zone: cfg.zones[i].id }); }
 
 // ---- boss battles ----------------------------------------------------------
 
+let resting = null; // the friend who sits this battle out
 let battle = null, blend = 0, foe = null; // blend: 0 is the player's view, 1 the battle's
 const later = (ms, run) => { const b = battle; setTimeout(() => { if (battle === b) run(); }, cfg.reduceMotion ? Math.min(ms, 300) : ms); };
 function leaveBattle() {
   battle?.end(hero);
   battle = null;
+  pal ??= resting;
+  resting = null;
   send('bossLeave');
   close();
 }
 /** Flutter sends the state of the fight after every step. */
 function fight(d) {
   const i = cfg.zones.findIndex((z) => z.id === d.zone), z = cfg.zones[i], name = z.boss.name;
-  const npc = npcs.find((n) => n.boss && n.zone === i);
+  const npc = npcs.find((n) => n.boss && n.home === i);
   if (!npc) return;
   if (d.step === 'meet') {
     npc.a.cheer = 1;
@@ -1198,7 +1251,7 @@ function fight(d) {
       ['Start the battle', (b) => {
         b.disabled = true;
         halt();
-        if (pal) { pal = null; crumbs.length = 0; }
+        if (pal) { resting = pal; pal = null; crumbs.length = 0; }
         battle?.end(hero);
         talking = null;
         foe = battle = new Battle(i, z.id, npc, scene, cfg.reduceMotion);
@@ -1266,7 +1319,8 @@ async function victory(d, i) {
   for (const [k, p] of [b.home, b.stand, b.mid].entries()) later(k * 350, () => burst(p.x, 3, p.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 50, 12));
   sfx('levelup');
   later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}"\n\n${d.prize}`, [
-    ['Back to the adventure', leaveBattle, 'go'],
+    ...(was ? [] : [['Come with me!', () => { const n = b.npc; leaveBattle(); bring(n); refill(); }, 'go']]),
+    ['Back to the adventure', leaveBattle, was ? 'go' : ''],
     ['Play again', (v) => { v.disabled = true; send('boss', { zone: z.id }); }]], false) ?? converse(b.npc.a, `${z.boss.name}: "${d.farewell}"`));
 }
 
@@ -1331,6 +1385,19 @@ function question(q) {
     }, 'skip'));
   }
   $('tip').onclick = () => { if (!tries) helped = true; hint(); };
+  const idea = pal?.boss && helps && !q.trail && clue(q, $('popts').className === 'opts');
+  const friend = idea && cfg.zones[pal.home].boss.name;
+  $('ask').hidden = !friend;
+  $('ask').textContent = `Ask ${friend}`;
+  $('ask').onclick = () => {
+    helps--;
+    if (!tries) helped = true;
+    const { out, says } = idea;
+    if (out != null) Object.assign($('popts').children[out], { disabled: true }).classList.add('no');
+    $('phint').textContent = `${friend}: \u201c${says}\u201d`;
+    $('ask').hidden = true;
+    sfx('popup');
+  };
 }
 
 // ---- loop -----------------------------------------------------------------
@@ -1762,6 +1829,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'pose') strike(d).catch((err) => send('failed', { why: String(err) }));
   if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
   if (d?.bb === 'question') question(d.q);
+  if (d?.bb === 'friend') grown(d);
   if (d?.bb === 'quest') questReply(d.quest);
   if (d?.bb === 'reward') { prize = d; next(); }
   if (d?.bb === 'progress') { progress = d; next(); }

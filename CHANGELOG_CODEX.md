@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Bosses become companions
+
+**Come with me!** A boss who has been won over can now join the adventure. They follow the hero over the bridges, wait nearby during other battles, and are still there the next time the game is opened. Only one can come at a time; the last one goes home to their island.
+
+**A friend who helps.** During a question the child can ask their companion. They cross off a wrong answer, or say how the answer starts. A question has no Ask button where a clue would give the answer away. Clues return with each new quest.
+
+**They grow.** Every right first answer given together counts. After 10 the companion grows and can help twice in each quest, and after 30, three times.
+
 ## 2026-12-23 - The hero maker is in 3D
 
 **Turn your hero.** The hero stands on a patch of grass in 3D while they are being made. A finger or the mouse turns them, a tap makes them cheer, and every choice shows at once. Where 3D cannot run, the drawn hero stands in.
