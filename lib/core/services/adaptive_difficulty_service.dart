@@ -186,6 +186,13 @@ class AdaptiveDifficultyService extends ChangeNotifier {
     return dealt;
   }
 
+  /// One question for a clam on the reef.
+  BankQuestion reefQuestion(String kind, {Random? random}) {
+    final q = drawReef(kind, levelOf: levelOf, seen: _seen, random: random);
+    _save();
+    return q;
+  }
+
   /// Records one answer. Returns how the subject's level moved: 1, 0 or -1.
   Future<int> recordAnswer({
     required String skillId,

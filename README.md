@@ -36,6 +36,8 @@ On the web, the map is a real-time 3D world. Children tap anywhere to walk there
 
 Guardians give quests. Five lost letters hide around the island, each with a question. Every one mends a piece of something broken, like a rocket or a rainbow gate, and the last job sets it going: fuel the rocket to an exact amount, put the story stones in order, or join a path of tiles. Bring them all back to spell the guardian's word and earn XP and stars. Each finished quest lights a shard of the island's crystal; three make it whole. Mixed-up muddlets wander about waiting for help, and every island has a treasure chest with a question lock. New islands and bridges open in front of the child. Stepping on the golden circle opens the zone page, with every skill. The illustrated map stays one tap away and is what phones and tablets without WebGL, and the native apps, use.
 
+A buoy in Story Springs leads under the water to a coral reef. Children swim wherever they like, open glowing clams by answering questions about fractions, measuring, food chains and reef life, and bring the colour back to the coral in a story of three parts. Eight reef animals, from a dugong to an octopus, are there to meet.
+
 Each child also has an island of their own. They fill it with things they buy with pretend money or earn as trophies, and its writing desk gives ideas to write about on paper. A book at the cottage door shows the skills they have learned, the friends they have made and the trophies they have earned.
 
 The islands follow the real clock and Australian seasons, with rain, wind and rainbows. Finished quests plant gardens that grow over a few days, and each day an animal from a real place in Australia visits with a puzzle. Missing a day costs nothing.

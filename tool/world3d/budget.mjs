@@ -58,11 +58,10 @@ try {
   await until(`document.getElementById('load').classList.contains('off')`);
   const people = 2 * IDS.length + Object.values(FRIENDS).flat(1).length;
   await until(`world.state().npcs.length >= ${people}`);
-  for (const [i, id] of IDS.entries()) {
+  const measure = async (id, yaws, place) => {
     const most = { calls: 0, triangles: 0, shadowCalls: 0, shadowTriangles: 0 };
-    await js(`world.close(); world.visit(${i})`);
-    for (const yaw of [0, 1.57, -1.57]) { // straight on, then along the chain of islands each way
-      await js(`world.best(); world.view(${yaw}, .36, 1.3)`);
+    for (const yaw of yaws) {
+      await js(`${place}; world.view(${yaw}, .36, 1.3)`);
       const from = await js('world.state().frames');
       await until(`world.state().frames > ${from + 25}`); // the camera has settled
       const frames = await js(`(async () => { const out = []; for (let i = 0; i < 6; i++) { const s = world.state(); out.push([s.calls, s.tris]); while (world.state().frames === s.frames) await new Promise(requestAnimationFrame); } return out; })()`);
@@ -72,7 +71,14 @@ try {
     }
     console.log(id.padEnd(18), JSON.stringify(most));
     for (const k of Object.keys(most)) check(`${id} ${k}`, most[k], LIMIT[k]);
+  };
+  for (const [i, id] of IDS.entries()) {
+    await js(`world.close(); world.visit(${i})`);
+    await measure(id, [0, 1.57, -1.57], 'world.best()'); // straight on, then along the chain of islands each way
   }
+  await js('world.close(); world.dive()');
+  await until('!!world.reef() && !world.state().paused');
+  for (const [name, at] of [['garden', [-14, 3, 2]], ['meadow', [14, 3, 4]], ['wreck', [2, -8, -34]]]) await measure(`reef ${name}`, [0, 1.57, -1.57], `world.at(${at})`);
   ws.close();
 } finally {
   browser.kill();

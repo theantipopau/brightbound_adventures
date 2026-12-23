@@ -4,6 +4,10 @@
 `web/world3d/index.html` in an iframe (`lib/features/world3d/`) and the two
 talk through same-origin `postMessage`.
 
+The reef is a scene of its own, built when a child dives and thrown away
+afterwards: `depths.js` says what is where (no three.js, so tests can use it),
+`reef.js` draws it, and `main.js` does the swimming. Later places can copy it.
+
 Rebuild after editing `main.js`:
 
     npm install

@@ -21,16 +21,18 @@ const paint = (vertexShader, fragmentShader, extra) => new THREE.ShaderMaterial(
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), V = new THREE.Vector3(), E = new THREE.Euler();
 
 const LAND = [...IDS.map((_, i) => centreOf(i)), HOME].map(([x, , z]) => new THREE.Vector2(x, z));
+/* A moving net of light, as the sun makes through water. */
+export const NET = `float net(vec2 p, float s){
+      p += .7 * vec2(sin(p.y * 1.3 + s), sin(p.x * 1.1 - s * .8));
+      float a = abs(sin(p.x * 1.5 + 1.3 * sin(p.y * 1.2 + s * .4))), b = abs(sin(p.y * 1.6 + 1.3 * sin(p.x * 1.4 - s * .3)));
+      return pow(1. - min(a, b), 7.);
+    }`;
 export function sea(top, low) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(800, 460), paint(
     'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
     // A net of light on the water, shallows round each island and a few glints.
     `varying vec3 w; uniform vec3 top, low; uniform float t; uniform vec2 land[${LAND.length}];
-    float net(vec2 p, float s){
-      p += .7 * vec2(sin(p.y * 1.3 + s), sin(p.x * 1.1 - s * .8));
-      float a = abs(sin(p.x * 1.5 + 1.3 * sin(p.y * 1.2 + s * .4))), b = abs(sin(p.y * 1.6 + 1.3 * sin(p.x * 1.4 - s * .3)));
-      return pow(1. - min(a, b), 7.);
-    }
+    ${NET}
     void main(){
       float away = distance(w, cameraPosition), far = smoothstep(50., 170., away), near = 1e3;
       for (int i = 0; i < ${LAND.length}; i++) near = min(near, distance(w.xz, land[i]));

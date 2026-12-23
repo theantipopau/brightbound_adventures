@@ -21,6 +21,7 @@ import 'package:brightbound_adventures/features/world3d/world_garden.dart';
 import 'package:brightbound_adventures/features/world3d/world_home.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
+import 'package:brightbound_adventures/features/world3d/world_reef.dart';
 import 'package:brightbound_adventures/features/world3d/world_visitor.dart';
 import 'package:brightbound_adventures/ui/widgets/player_picker.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
@@ -68,6 +69,9 @@ class _World3DViewState extends State<World3DView> {
   TrailQuest? _trail;
   WorldBoss? _boss;
   bool _paying = false;
+
+  /// Clams opened in this dive.
+  final _pearls = <String>{};
   bool _playing = false;
   World3DSend? _send;
 
@@ -124,6 +128,7 @@ class _World3DViewState extends State<World3DView> {
         final (helped, today) = await visitorsHelped(_today);
         final bests = await gameBests();
         final rare = await rareFound();
+        final reef = await reefProgress();
         final players = (await PlayerSaves.all()).length;
         if (!mounted) return;
         final settings = await _settings();
@@ -136,6 +141,7 @@ class _World3DViewState extends State<World3DView> {
           'gardens': grown,
           'games': bests,
           'rare': rare,
+          'reef': reef,
           ...settings,
           'players': players,
           'visitor': visitorMessage(helped, today),
@@ -306,6 +312,9 @@ class _World3DViewState extends State<World3DView> {
           q = next;
           again = _quest?.currentReturns ?? false;
           _askedSubject = null;
+        } else if (clamKind('${data['block']}') case final kind?) {
+          q = context.read<AdaptiveDifficultyService>().reefQuestion(kind);
+          _askedSubject = q.subject;
         } else if (data['block'] == 'visitor') {
           final levels = context.read<AdaptiveDifficultyService>();
           final (helped, _) = await visitorsHelped(_today);
@@ -370,6 +379,7 @@ class _World3DViewState extends State<World3DView> {
           return;
         }
         final block = '${data['block']}';
+        if (clamKind(block) != null) _pearls.add(block);
         final done = await _solvedToday();
         if (done.contains(block)) return;
         final prefs = await SharedPreferences.getInstance();
@@ -381,6 +391,15 @@ class _World3DViewState extends State<World3DView> {
         final zone = widget.zones.where((z) => z.id == data['zone']);
         if (zone.isEmpty || !await findRare(zone.first.id)) return;
         reply('purse', await _pay(rarePrize, rarePrize, reply));
+      case 'spotted':
+        if (!await spotReefAnimal('${data['id']}')) return;
+        reply('purse', await _pay(spotPrize, spotPrize, reply));
+      case 'reef':
+        final part = data['part'];
+        if (part is! num || !allOpen(part.toInt(), _pearls)) return;
+        _pearls.clear();
+        if (!await finishReefPart(part.toInt())) return;
+        reply('purse', await _pay(reefPrize, reefPrize, reply));
       case 'game':
         final id = '${data['id']}';
         final subject = gameSubjects[id];

@@ -29,11 +29,12 @@ v3 turned the game into one 3D world with quests, bosses, a shop, a story and pa
 
 A place under the water, reached from Story Springs. It loads only when a child visits.
 
-- [ ] **A way to load places.** Leaving the islands puts them away, and coming back restores them. Every later place uses this.
-- [ ] **Swimming.** Up, down and along, by touch, mouse and keys. No air to run out of, so nobody has to hurry.
-- [ ] **The place.** Coral gardens, a sea grass meadow, a drop-off and a wreck, with turtles, rays, clownfish and a dugong.
-- [ ] **Learning.** Fractions and decimals, measuring, food chains and true reading passages about the reef.
-- [ ] **A story chapter in three parts and its own boss.**
+- [x] **A way to load places.** Leaving the islands puts them away, and coming back restores them. Every later place uses this.
+- [x] **Swimming.** Up, down and along, by touch, mouse and keys. No air to run out of, so nobody has to hurry.
+- [x] **The place.** Coral gardens, a sea grass meadow, a drop-off and a wreck, with turtles, rays, clownfish and a dugong.
+- [x] **Learning.** Fractions and decimals, measuring, food chains and true reading passages about the reef.
+- [x] **A story chapter in three parts.**
+- [ ] **Its own boss.** The story ends with a trail of ink for it to follow.
 - [ ] **Things to earn.** Reef items for the shop and the home island.
 
 **Done when** a child can swim in, finish a quest, meet the boss and come home with something new.

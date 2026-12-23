@@ -26,6 +26,7 @@ void main() {
     'assets/sounds/music/battle.mp3',
     'assets/sounds/music/campfire.mp3',
     'assets/sounds/music/home.mp3',
+    'assets/sounds/music/reef.mp3',
     'assets/sounds/music/splash.mp3',
   ];
 

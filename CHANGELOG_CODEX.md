@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - The reef
+
+**The first new place.** A buoy in the Story Springs pool leads down to a coral reef. Children swim up, down and along with a stick, keys, a tap or two big buttons, and there is no air to run out of. There is a coral garden, a sea grass meadow, and a wreck at the bottom of a drop-off.
+
+**The lost colours.** The reef starts out grey. In each of three parts, five glowing clams ask a question, and a fifth of the colour comes back for every one that opens. The colours stay back for good, and clams make new pearls to find on later visits.
+
+**Reef questions.** Fractions and decimals, measuring and real food chains, drawn fresh at the child's own level from Year 3 to Year 9. There are eight new true reading passages, one for each level. No teacher has reviewed them yet.
+
+**Eight animals to meet.** A clownfish, green turtle, giant clam, dugong, epaulette shark, manta ray, potato cod and octopus. Each has a true fact, pays once and goes into the child's book.
+
+**Light to run.** The reef is built only when a child dives and is thrown away afterwards. It costs under 60 draws, and the budget check now covers it. It has its own music.
+
 ## 2026-12-23 - Faster everywhere
 
 **Less to draw.** The view along the chain of islands was costing up to 455 draws and 339,000 triangles. It is now under 150 draws and about 210,000 triangles at most, and the picture looks the same. Grass is drawn only where the camera looks. Small things far away and islands lost in the haze are left out.

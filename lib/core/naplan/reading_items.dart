@@ -7,6 +7,7 @@ import 'package:brightbound_adventures/core/naplan/reading_primary.dart';
 import 'package:brightbound_adventures/core/naplan/reading_primary_more.dart';
 import 'package:brightbound_adventures/core/naplan/reading_senior.dart';
 import 'package:brightbound_adventures/core/naplan/reading_senior_more.dart';
+import 'package:brightbound_adventures/core/naplan/reef_items.dart';
 
 /// Original reading texts, levels 1 to 8 (two per NAPLAN year: 3, 5, 7, 9).
 ///
@@ -647,7 +648,8 @@ final Map<int, List<_Text>> _parsed = {
           primaryTexts,
           morePrimaryTexts,
           seniorTexts,
-          moreSeniorTexts
+          moreSeniorTexts,
+          reefTexts,
         ])
           more[e.key] ?? ''
       ].join().split(RegExp(r'^# ', multiLine: true)))
@@ -671,7 +673,7 @@ _Text _parse(String block) {
 }
 
 /// The written texts at a level, each as its questions in order, so a child
-/// reads once. [kind] is `story`, `science` or `text`; null means any.
+/// reads once. [kind] is `story`, `science`, `text` or `reef`; null means any.
 List<List<Item>> readingSets(int level, {String? kind}) => [
       for (final t in _parsed[level]!)
         if (kind == null || t.kind == kind)
