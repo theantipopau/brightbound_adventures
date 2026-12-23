@@ -9,7 +9,7 @@
 export const CHAPTERS = {
   'word-woods': {
     parts: [
-      'Last night a purple storm blew over the islands. We call it the Muddle. It mixed up all our words! Will you help me find them?',
+      'G\'day, explorer! Last night a purple storm blew over the islands. We call it the Muddle. It mixed up all our words! Will you help me find them?',
       'The words are waking up! But travellers are tired from walking in circles. What shall we make for them?',
       'I saw someone in a pointy hat hiding letters behind the big tree. Let us find the last ones, quick!',
       'The crystal is whole! Now, about that pointy hat. The Muddler is over by the path. I think the storm muddled them too.',
@@ -37,7 +37,7 @@ export const CHAPTERS = {
   },
   'math-facts': {
     parts: [
-      'Oh, hello! The Muddle rolled right through my counting lights. Now nothing adds up. Can you help me count again?',
+      'Oh, g\'day! The Muddle rolled right through my counting lights. Now nothing adds up. Can you help me count again?',
       'Much better! Now everyone needs to hear that the numbers are back. What should we use?',
       'I found an old score card in the grass. Player one has 100 points. There is no player two. Who plays a game alone?',
       'All my lights are lit! But Baron Takeaway still has the answers in a sack. Go and win them back.',

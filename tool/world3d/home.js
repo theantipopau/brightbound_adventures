@@ -3,8 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHAPES } from './keepsakes.js';
-import { SWING } from './homeplay.js';
-import { DESK, HOUSE, RADIUS, SPOTS } from './layout.js';
+import { DESK, HOUSE, RADIUS, SPOTS, SWING } from './layout.js';
 import { ball, paint, part, tube } from './things.js';
 
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);

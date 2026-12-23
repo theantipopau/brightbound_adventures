@@ -14,4 +14,13 @@ assert(time > 1 && time < 4, `took ${time}s`);
 const quick = new Speech('Tap to skip.', (n) => { heard = n; });
 quick.finish();
 assert(quick.done && heard === 12);
+// With a recording, words keep to it however slow the frames are, and a tap does not cut it off.
+let now = 0, read = 0;
+const clip = new Speech('Hello there. More to read.', (n) => { read = n; });
+clip.hold(); clip.step(1); assert.equal(clip.at, 0);
+clip.follow(() => now, 0, 12, 2);
+now = 1; clip.step(.01); assert(clip.at > 4 && clip.at < 12);
+now = 2; clip.step(.01); clip.step(5); assert.equal(clip.at, 12);
+clip.finish(); assert(!clip.done && read === 26);
+clip.release(); clip.finish(); assert(clip.done);
 console.log('mouths follow the words');

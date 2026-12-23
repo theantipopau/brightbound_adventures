@@ -25,6 +25,10 @@
   Content-Type: audio/ogg
   Cache-Control: public, max-age=86400
 
+# Spoken lines: a changed line gets a new name
+/voice/*
+  Cache-Control: public, max-age=604800
+
 # Fallback audio paths
 /assets/sounds/*
   Content-Type: audio/mpeg

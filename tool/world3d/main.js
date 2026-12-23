@@ -21,13 +21,12 @@ import { beam, clock, edges, life, plants, sea, waterfall } from './scenery.js';
 import { clue } from './friend.js';
 import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
 import { airAt, drift, nightAir, southernCross, stars } from './air.js';
-import { openBook } from './book.js';
 import { GAMES, MEDALS, medalsFor } from './gamelist.js';
 import { plantMesh } from './garden.js';
 import { clue as bushClue, hiding } from './clues.js';
 import { RARE, an, bush, creature, scroll } from './secrets.js';
 import { homeLand, onSpot } from './home.js';
-import { USES } from './homeplay.js';
+import { keyOf, recorded } from './voice.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
 import { balloon, chest, crystal, muddlet, paint as prop, props } from './things.js';
@@ -38,7 +37,7 @@ import * as snow from './snow.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (type, data = {}) => parent.postMessage({ bb: type, ...data }, location.origin);
-const sfx = (name) => { if (cfg.sound) try { parent.BBSounds.play(name); } catch (_) { /* no audio */ } };
+const sfx = (name, n) => { if (cfg.sound) try { parent.BBSounds.play(name, n); } catch (_) { /* no audio */ } };
 
 const HALF_BRIDGE = 1.5, SPEED = 8.5, GRAVITY = 34, JUMP = 13.5;
 const SIDE = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2); // hero's right in model space
@@ -701,7 +700,7 @@ function choose(i, pick) {
   if (!cfg.reduceMotion) { gaze.copy(m.position); gaze.y = 1.4; gazing = 2.6; }
   hero.cheer = 2;
   burst(m.position.x, 2, m.position.z, [z.color, 0xffffff, 0xffd23f], 60, 9);
-  sfx('unlock');
+  sfx('mend');
   banner(CHAPTERS[z.id].picks[pick][0], `Made for ${z.name}, by you`, z.color, 3000);
 }
 function lookAtSite(i) {
@@ -718,7 +717,7 @@ function mend(site) {
   setTimeout(() => {
     site.mend(still);
     burst(site.x, 2, site.z, [0xffd23f, 0xffffff, 0xff6b9d], 24, 7);
-    sfx('unlock');
+    sfx('mend');
     banner(`${n} of 5 ${site.pieces}`, all ? 'That is the last one!' : `The ${site.thing} is coming together`, '#6b3fd4', 1700);
   }, 500);
   setTimeout(all ? () => lastJob(site) : () => { mending = null; next(); }, 2100);
@@ -796,7 +795,7 @@ async function unlock(i) {
   const at = from ? from.a.clone().add(from.b).multiplyScalar(.5) : centre(i);
   if (!cfg.reduceMotion) { gaze.copy(at); gazing = 2.8; }
   burst(at.x, 2.5, at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 60, 11);
-  sfx('unlock');
+  sfx('island');
   banner(`${z.name} is open!`, 'Walk over the bridge to visit.', z.color, 4500);
 }
 
@@ -810,7 +809,7 @@ const beside = (z) => { const [x, y] = bushesOf(z.id)[hiding(z.id)], l = Math.hy
 const noteWords = (z) => bushClue(z.id, cfg.shop.year ?? 3, { guardian: z.guardian?.name ?? 'the guardian', boss: z.boss.name });
 function readNote(z) {
   z.read = true;
-  sfx('popup');
+  sfx('page');
   const text = z.rare ? `This note led you to ${an(RARE[z.id].name)}.` : `"I am rare and shy, so I am hiding. ${noteWords(z)}"`;
   open('A hidden note', text, [['Keep exploring', close, 'go']]);
   $('say').hidden = !window.speechSynthesis;
@@ -866,7 +865,7 @@ function celebrate(p, sound = 'levelup') {
   const { x, z } = p;
   [0, 260, 520].forEach((ms, k) => setTimeout(() => burst(x + [0, -1.4, 1.4][k], 2.6, z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], cfg.reduceMotion ? 12 : 40, 9), ms));
 }
-const cry = (name) => { if (cfg.sound) try { parent.BBSounds[name]?.(); } catch (_) { /* no audio */ } };
+const cry = (name, how) => { if (cfg.sound) try { parent.BBSounds[name]?.(how); } catch (_) { /* no audio */ } };
 
 // Time spent playing today, kept through reloads. Nothing is ever cut off.
 const today = () => new Date().toDateString();
@@ -957,18 +956,8 @@ function brief(id) {
   $('say').hidden = !window.speechSynthesis;
   $('say').onclick = () => speak(how);
 }
-let notes = null;
 /** A soft note: one of five by number, or any pitch in hertz. */
-function tone(k) {
-  if (!cfg.sound) return;
-  try {
-    notes ??= new AudioContext();
-    const o = notes.createOscillator(), v = notes.createGain(), t = notes.currentTime;
-    o.frequency.value = [262, 330, 392, 523, 659][k] ?? k;
-    v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.18, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .5);
-    o.connect(v).connect(notes.destination); o.start(t); o.stop(t + .52);
-  } catch (_) { /* no audio */ }
-}
+const tone = (k) => cry('tone', [262, 330, 392, 523, 659][k] ?? k);
 async function openGame(d) {
   try {
     const { Game } = await fetchMore();
@@ -1051,7 +1040,7 @@ function travel() {
   crumbs.length = 0;
   if (pal) pal.at.set(pos.x - 1.6, 0, pos.z + .6);
   burst(pos.x, 1.6, pos.z, [0xffffff, 0xffd23f, 0x4dabff], 40, 8);
-  sfx('whoosh');
+  sfx('travel');
   $('home').textContent = atHome ? '🗺️' : '🏠';
   $('home').setAttribute('aria-label', atHome ? 'Back to the islands' : 'Go to my island');
   if (atHome) banner('My island', 'Walk to a spot to put something there.', '#2f7fd6', 3000);
@@ -1089,6 +1078,7 @@ function fill(k) {
 /** The hero in front of the cottage with every boss they won over, and the book beside them. */
 let guests = [];
 async function book(d) {
+  const { openBook } = await fetchMore();
   if (!atHome || panelOpen() || battle) return;
   halt(); keys.clear();
   paused = closable = true;
@@ -1112,7 +1102,10 @@ async function book(d) {
   guests = came;
 }
 
-function lookAtThing(k) {
+let USES = {}; // what each thing at home does, fetched when the first one is looked at
+async function lookAtThing(k) {
+  ({ USES } = await fetchMore());
+  if (!atHome || panelOpen()) return;
   const i = owned(cfg.home[k]), use = USES[i.id];
   open(i.name, i.says, [...(use ? [[use.text, () => { close(); useThing(k); }, 'go']] : []), ['Swap it', () => fill(k)], ['Put it away', () => put(k, null)], ['Leave it here', close, use ? '' : 'go']]);
 }
@@ -1470,7 +1463,7 @@ function next() {
     z.gem.light(z.crystal = n);
     if (!cfg.reduceMotion) { gaze.copy(at); gazing = 2.4; }
     burst(at.x, 2.6, at.z, [z.color, 0xffffff, 0xffd23f], 60, 11);
-    sfx('unlock');
+    sfx('crystal');
     banner(n >= 3 ? 'The crystal is whole!' : 'A crystal shard lights up!', `${n} of 3 in ${z.name}`, z.color, 3200);
     setTimeout(next, 3000);
     return;
@@ -1496,7 +1489,7 @@ function next() {
   });
   if (won > 0 && !p.zones.some((n, i) => n.unlocked && !cfg.zones[i].unlocked)) {
     banner(`+${won} star${won === 1 ? '' : 's'}!`, starLine(cfg), '#b86e00', 3600);
-    sfx('correct');
+    for (let k = 0; k < Math.min(won, 5); k++) setTimeout(sfx, k * 190, 'star', k);
   }
   p.zones.forEach((n, i) => {
     cfg.zones[i].mastered = n.mastered;
@@ -1579,7 +1572,7 @@ $('act').onclick = () => { action?.run(); $('act').blur(); };
 $('map').onclick = () => {
   $('map').blur();
   if (paused || titled || ride) return;
-  sfx('popup');
+  sfx('page');
   const to = (run) => () => { close(); if (!paused) wipe(run); };
   const spots = cfg.zones.flatMap((z, i) => [
     { name: z.name, line: mapLine(z, { stars: cfg.stars, here: here === i }), pic: `../assets/assets/images/zones/${z.id}/island.webp`, on: here === i, shut: !z.unlocked, next: goal?.zone === i && here !== i,
@@ -1607,7 +1600,7 @@ function arriveAt(x, z) {
   crumbs.length = 0;
   if (pal) pal.at.set(x - 1.6, 0, z + .6);
   burst(x, 1.6, z, [0xffffff, 0xffd23f, 0x4dabff], 40, 8);
-  sfx('whoosh');
+  sfx('travel');
   next();
 }
 $('shop').onclick = () => { if (!paused) send('shop'); };
@@ -1909,18 +1902,40 @@ function words(text) {
 }
 let reading = null; // what is being read aloud
 function hush() {
-  reading = null;
+  reading = saying = null;
+  try { parent.BBSounds.hush(); } catch (_) { /* no audio */ }
   window.speechSynthesis?.cancel();
   for (const a of [hero, ...npcs.map((n) => n.a)]) if (a) a.speech = null;
 }
+let saying = null; // the run of recorded lines being heard
+/** Plays [lines] of [text] one after another. [speech] keeps the lips and the words to them. */
+function voiceOver(text, lines, speech, mine = saying = {}) {
+  if (saying !== mine) return;
+  if (!lines.length) { saying = null; speech?.release(); speech?.finish(); return; }
+  const [line, ...rest] = lines, from = text.indexOf(line);
+  speech?.hold();
+  try {
+    parent.BBSounds.say(`voice/${keyOf(line)}.mp3`, (now, seconds) => {
+      if (saying !== mine) return;
+      if (now) speech?.follow(now, from, from + line.length, seconds); else { saying = null; speech?.release(); }
+    }, () => voiceOver(text, rest, speech, mine));
+  } catch (_) { speech?.release(); }
+}
 /** Words appear as [who] says them. All of them are there at once for a screen reader, and a tap shows them. */
-function converse(who, text) {
+function converse(who, text, wait = 0) {
   const node = [$('pread'), $('ptext')].find((p) => p.textContent.startsWith(text.split('\n')[0]) && p.textContent);
   if (!who || !node) return;
   const all = node.textContent, rest = document.createElement('span'), said = document.createTextNode('');
-  $('say').hidden = !window.speechSynthesis;
-  $('say').onclick = () => speak(text, who);
-  if (cfg.reduceMotion) return;
+  const lines = recorded(text);
+  $('say').hidden = !lines.length && !window.speechSynthesis;
+  $('say').onclick = () => { if (!lines.length) return speak(text, who); who.speech?.finish(); hush(); voiceOver(text, lines, who.say(text)); };
+  const start = (speech) => {
+    if (!cfg.sound || !lines.length) return;
+    const mine = saying = {};
+    speech?.hold();
+    setTimeout(voiceOver, wait, text, lines, speech, mine);
+  };
+  if (cfg.reduceMotion) { start(); return; }
   rest.className = 'unsaid';
   node.replaceChildren(said, rest);
   let shown = -1;
@@ -1932,6 +1947,7 @@ function converse(who, text) {
     rest.textContent = all.slice(at);
   });
   $('sheet').onclick = () => speech.finish();
+  start(speech);
 }
 function speak(text, who) {
   who?.speech?.finish();
@@ -2059,13 +2075,13 @@ function begin(q) {
 function questReply(q) {
   if (!q) { open('No quest just now', 'Go inside to see what you can practise.', [['Keep exploring', close, 'go']]); return; }
   begin(q);
-  sfx('unlock');
+  sfx('quest');
   $('hint').style.opacity = 0;
   const s = cfg.zones.find((z) => z.id === q.zone).site;
   const what = q.trail ? 'Ten questions show me which quests suit you best. Find five tall lights, with two questions at each. Some are meant to be tricky, and nothing is marked.' : `Find five lost letters by their tall lights. Each question you answer wins a ${s.piece}.`;
   open(`Quest: ${q.skill}`, `${s.broken}\n\n${what}`, [["Let's go!", close, 'go']]);
   const z = cfg.zones.find((v) => v.id === q.zone);
-  if (talking) converse(npcs.find((n) => n.text === `Talk to ${z.guardian?.name}`)?.a, s.broken);
+  if (talking) converse(npcs.find((n) => n.text === `Talk to ${z.guardian?.name}`)?.a, s.broken, 1150);
 }
 function reward(d) {
   const i = cfg.zones.findIndex((z) => z.id === d.zone);
@@ -2090,6 +2106,7 @@ function reward(d) {
   npcs.forEach((n) => { if (n.zone === i) n.a.cheer = 3; });
   burst(pos.x, 3.5, pos.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 70, 12);
   sfx(d.level ? 'levelup' : 'perfect');
+  for (let k = 0; k < Math.min(d.stars ?? 0, 3); k++) setTimeout(sfx, 1250 + k * 190, 'star', k);
   // A new shard is a new part of the story, and the trail leads to part one. Both come before the next quest.
   open(d.title, d.says, [shine || d.trail ? ['What happens next?', () => { tell = i; close(); }, 'go'] : ['Another quest', (b) => { b.disabled = true; send('quest', { zone: d.zone }); }, 'go'], ['Keep exploring', close]]);
   const span = (name, ...inside) => { const s = document.createElement('span'); s.className = name; s.append(...inside); return s; };
@@ -2103,6 +2120,9 @@ function reward(d) {
     icon.setAttribute('aria-hidden', true);
     return span(`prize ${kind}`, icon, text);
   }));
+  // The guardian cheers once the fanfare is over.
+  const cheers = cfg.sound ? recorded(d.says) : [], fan = npcs.find((n) => n.text === `Talk to ${cfg.zones[i].guardian?.name}`)?.a, mine = saying = {};
+  if (cheers.length) setTimeout(() => { if (saying === mine) voiceOver(d.says, cheers, fan?.say(d.says), mine); }, 2300);
   $('phint').replaceChildren(tiles(word, [...word].map((_, k) => k)), prizes, ...[
     d.right && `${d.right} of ${d.total} right first try.${d.planted ? ' A new plant is growing here.' : ''}`,
     d.unlocks.length && `New for you: ${d.unlocks.join(', ')}.`,
@@ -2149,7 +2169,7 @@ function fight(d) {
         foe = battle = new Battle(i, z.id, npc, place?.scene ?? scene, cfg.reduceMotion, place && { x: place.data.STAND[0], y: goalShy().y - .4, z: place.data.STAND[1], yaw: sideOn() });
         battle.name = name;
         battle.show(d, 'You', name);
-        sfx('whoosh');
+        sfx('boss');
         later(500, () => send('bossAsk'));
       }, 'go'],
       ['Not now', leaveBattle],
@@ -2178,11 +2198,12 @@ function fight(d) {
   };
   // The panel steps aside so the hit can be seen.
   $('panel').classList.remove('on');
-  if (d.use === 'heal') { hero.cheer = 1.2; burst(pos.x, pos.y + 2.4, pos.z, [0xff6b9d, 0xffffff], 30, 6); sfx('unlock'); later(700, after); return; }
+  if (d.use === 'heal') { hero.cheer = 1.2; burst(pos.x, pos.y + 2.4, pos.z, [0xff6b9d, 0xffffff], 30, 6); sfx('heal'); later(700, after); return; }
   const hit = d.right || d.use === 'mega', at = hit ? battle.home : battle.stand;
   (hit ? hero : npc.a).cheer = 1;
   sfx(hit ? 'correct' : 'wrong');
   battle.strike(hit ? 'boss' : 'hero', d.use === 'mega' ? 3 : 1, () => {
+    sfx(hit ? 'hit' : 'bump');
     burst(at.x, at.y + 1.8, at.z, hit ? [0xffd23f, 0xffffff, 0xff6b9d] : [0x5a3aa8, 0x8b6be0], d.use === 'mega' ? 60 : 26, 8);
     battle.show(d, 'You', name);
     later(650, after);
@@ -2248,7 +2269,7 @@ function question(q) {
       open(title ?? 'You got it!', why.includes(q.options[q.correct]) ? why : `${t} ${why}`.trim(), [['Next question', () => { $('panel').classList.remove('on'); ask(b); }, 'go']], false);
       return;
     }
-    if (b.letter) quest.take(b);
+    if (b.letter) { quest.take(b); setTimeout(sfx, 380, 'letter'); }
     else if (b.win) { b.done = true; b.win(); }
     else spend(b);
     send('solved', { block: b.id });
@@ -2399,7 +2420,7 @@ async function visit(id) {
     if (swims) $('jump').textContent = 'Up';
     $('home').textContent = '🏝️'; $('home').setAttribute('aria-label', 'Back to the islands');
     paused = false;
-    sfx('whoosh');
+    sfx(swims ? 'splash' : 'travel');
     banner(SAY.title, SAY.tips[+!matchMedia('(pointer: coarse)').matches], SAY.colour, 4200);
   });
 }
@@ -2418,7 +2439,7 @@ function leave() {
     $('jump').textContent = 'Jump';
     $('home').textContent = '🏠'; $('home').setAttribute('aria-label', 'Go to my island');
     if (swims) burst(pos.x, 1.4, pos.z, [0xffffff, 0x9fe0ff], 40, 8);
-    sfx('whoosh');
+    sfx(swims ? 'splash' : 'travel');
     next();
   });
 }
@@ -2522,6 +2543,7 @@ function swim(dt) {
   blocked = path.length && prev.distanceTo(pos) < pace * dt * .25 ? blocked + dt : Math.max(0, blocked - dt * .5);
   if (path.length && blocked > .15) vel.y = pace * .8;
   if (blocked > 2.5) halt();
+  if (vel.length() > 2 && (footT -= dt * vel.length()) < 0) { footT = 5.5; sfx('stroke'); }
   if (Math.hypot(vel.x, vel.z) > .6) turnTo(dt, 7);
 }
 function turnTo(dt, quick) { const want = Math.atan2(vel.x, vel.z); facing += Math.atan2(Math.sin(want - facing), Math.cos(want - facing)) * (1 - Math.exp(-dt * quick)); }
@@ -2543,17 +2565,17 @@ function roam(dt) {
   vel.x += (x * pace - vel.x) * ease; vel.z += (z * pace - vel.z) * ease;
   wantJump = Math.max(0, wantJump - dt);
   if (ground) hops = power('jump');
-  if (wantJump && (ground || hops-- > 0)) { vel.y = JUMP; ground = false; wantJump = 0; sfx('whoosh'); }
+  if (wantJump && (ground || hops-- > 0)) { vel.y = JUMP; ground = false; wantJump = 0; sfx('jump'); }
   prev.copy(pos);
   if (!ground) vel.y -= GRAVITY * dt;
   pos.addScaledVector(vel, dt);
   place.keepIn(pos);
   const low = place.data.bed(pos.x, pos.z);
-  if (ground || pos.y <= low) { if (!ground) burst(pos.x, low + .1, pos.z, [place.data.SAY.puff], 6, 3); pos.y = low; vel.y = 0; ground = true; }
+  if (ground || pos.y <= low) { if (!ground) { burst(pos.x, low + .1, pos.z, [place.data.SAY.puff], 6, 3); if (vel.y < -6) sfx('land'); } pos.y = low; vel.y = 0; ground = true; }
   blocked = path.length && Math.hypot(pos.x - prev.x, pos.z - prev.z) < pace * dt * .1 ? blocked + dt : 0;
   if (blocked > .5) halt();
   if (l > .1) turnTo(dt, 14);
-  if (ground && Math.hypot(vel.x, vel.z) > 2 && (footT -= dt * Math.hypot(vel.x, vel.z)) < 0) { footT = 2.6; cry('step'); }
+  if (ground && Math.hypot(vel.x, vel.z) > 2 && (footT -= dt * Math.hypot(vel.x, vel.z)) < 0) { footT = 2.6; cry('step', underfoot()); }
 }
 /** On the ski lift or on skis. */
 function rideUp() { halt(); vel.set(0, 0, 0); place.trick = { lift: true, v: 0 }; sfx('whoosh'); }
@@ -2581,12 +2603,12 @@ function glide(dt) {
   vel.x += (to * 7 - vel.x) * (1 - Math.exp(-dt * 4.5));
   vel.z += ((z < -.4 ? 4.5 : cfg.reduceMotion ? 6 : 8.5) - vel.z) * (1 - Math.exp(-dt * 1.1)); // pulling back slows down
   wantJump = Math.max(0, wantJump - dt);
-  if (wantJump && ground) { vel.y = JUMP * .7; ground = false; wantJump = 0; sfx('whoosh'); }
+  if (wantJump && ground) { vel.y = JUMP * .7; ground = false; wantJump = 0; sfx('jump'); }
   if (!ground) vel.y -= GRAVITY * dt;
   pos.addScaledVector(vel, dt);
   place.keepIn(pos);
   const low = bed(pos.x, pos.z);
-  if (ground || pos.y <= low) { pos.y = low; vel.y = 0; ground = true; if (Math.random() < dt * 30) burst(pos.x, low + .1, pos.z, [0xffffff, 0xdcebff], 2, 2); }
+  if (ground || pos.y <= low) { pos.y = low; vel.y = 0; ground = true; if (Math.random() < dt * 30) burst(pos.x, low + .1, pos.z, [0xffffff, 0xdcebff], 2, 2); if ((footT -= dt) < 0) { footT = .24; cry('step', 'ski'); } }
   turnTo(dt, 8);
   const gate = GATES.findIndex((g) => prev.z < g[1] && pos.z >= g[1]);
   if (gate >= 0 && Math.abs(pos.x - GATES[gate][0]) < WIDE) { trick.got++; tone(262 * 2 ** (trick.got / 7)); burst(pos.x, pos.y + 1.4, pos.z, [0xffd23f, 0xff5a5f, 0x35b8f0], 18, 6); }
@@ -2648,6 +2670,12 @@ function away(t, dt) {
 }
 
 let footT = 0, trailT = 0, wasMoving = false;
+/** What the hero is walking on. */
+const underfoot = () => (place ? place.data.onIce?.(pos.x, pos.z) ? 'ice' : trip === 'snow' ? 'snow' : 'sand' : here < 0 && !atHome ? 'wood' : 'grass');
+/** What the air sounds like where the hero is: a key of AIR in web/sounds.js. */
+const around = () => (!cfg.sound || shutting ? '' : place ? trip : !atHome && cfg.zones[here]?.id === 'number-nebula' ? 'space' : air.hour === 'night' ? 'night' : 'day');
+let shutting = false, airy = '';
+addEventListener('pagehide', () => { shutting = true; hush(); parent.BBSounds?.air?.(''); });
 function step(dt) {
   let x = stick.x, z = stick.y;
   for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; }
@@ -2670,20 +2698,20 @@ function step(dt) {
   if (ground) hops = power('jump');
   if (wantJump && (ground || hops-- > 0)) {
     if (!ground) burst(pos.x, pos.y, pos.z, [0xffffff, 0xbfe6fb], 14, 4);
-    vel.y = JUMP; ground = false; wantJump = 0; sfx('whoosh');
+    vel.y = JUMP; ground = false; wantJump = 0; sfx('jump');
   }
   prev.copy(pos);
   moon = Math.max(0, moon - dt);
   vel.y -= GRAVITY * (moon ? .3 : 1) * dt;
   pos.addScaledVector(vel, dt);
-  if (pos.y <= 0) { if (!ground) burst(pos.x, .1, pos.z, [0xffffff], 5, 3); pos.y = 0; vel.y = 0; ground = true; }
+  if (pos.y <= 0) { if (!ground) { burst(pos.x, .1, pos.z, [0xffffff], 5, 3); if (vel.y < -6) sfx('land'); } pos.y = 0; vel.y = 0; ground = true; }
   confine(pos, prev);
   for (const s of springs) {
     if (vel.y > 0 || pos.y > .9 || Math.hypot(s.position.x - pos.x, s.position.z - pos.z) > 1.05) continue;
     vel.y = 23; ground = false; s.squash = 1;
     if (!cfg.reduceMotion) hero.act = { name: 'flip', at: 0, air: true };
     burst(s.position.x, 1.1, s.position.z, [0xffffff, 0xffd23f, 0xff6b9d], 22, 6);
-    sfx('popup');
+    sfx('boing');
   }
   blocked = path.length && Math.hypot(pos.x - prev.x, pos.z - prev.z) < SPEED * dt * .1 ? blocked + dt : 0;
   if (blocked > .5) halt();
@@ -2697,7 +2725,7 @@ function step(dt) {
     if (Math.hypot(c.position.x - pos.x, c.position.z - pos.z) < 1.1 && Math.abs(c.position.y - pos.y - 1) < 1.6) {
       coins.splice(i, 1); spinners.splice(spinners.indexOf(c), 1); scene.remove(c);
       send('coin');
-      sfx('click');
+      sfx('coin');
       burst(c.position.x, c.position.y, c.position.z, [0xffd23f], 8, 5);
     }
   }
@@ -2742,7 +2770,7 @@ function step(dt) {
 
   const speed = Math.hypot(vel.x, vel.z);
   if (trail && speed > 2 && (trailT -= dt) < 0) { trailT = .06; burst(pos.x, pos.y + .5, pos.z, [trail[Math.floor(Math.random() * trail.length)]], 1, 2); }
-  if (ground && speed > 2 && (footT -= dt * speed) < 0) { footT = 2.6; cry('step'); }
+  if (ground && speed > 2 && (footT -= dt * speed) < 0) { footT = 2.6; cry('step', underfoot()); }
   wasMoving = speed > .5;
 }
 
@@ -2826,6 +2854,8 @@ let playing = '';
 function music() {
   const tune = titled ? 'menu' : battle ? 'battle' : fire ? 'campfire' : place ? trip : atHome ? 'home' : here >= 0 ? cfg.zones[here].id : playing;
   if (tune && tune !== playing) send('tune', { place: playing = tune });
+  const a = around();
+  if (a !== airy) try { parent.BBSounds.air(airy = a); } catch (_) { /* no audio */ }
 }
 for (const type of ['pointerup', 'keydown']) addEventListener(type, () => parent.BBSounds?.wake?.(), true);
 function frame(now) {

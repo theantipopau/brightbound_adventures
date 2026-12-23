@@ -2,6 +2,16 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-24 - The islands find their voice
+
+**Characters talk out loud.** 148 lines are now spoken: every part of the story, what is broken at the start of each quest, a cheer from the guardian at the end, every boss, and the hosts of the reef, the desert and the snow. Lips and words keep to the recording. Everything else still has the soft babble. Each of the 19 speakers has a voice made for this game, and the guardians' cheers were rewritten to be sillier and more Australian.
+
+**How the voices are made.** `tool/generate_voices.py` records them on our own computer with Kokoro, an open voice model (Apache 2.0). It has no Australian voice, so the script moves British vowels to Australian ones. It is a computer's accent, not an Australian actor's. A line is loaded when it is first said, so starting the game is no slower. If a recording cannot load, the babble carries on. Sound off means voices off, and Read aloud plays the recording where there is one.
+
+**New sounds for everything that happens.** Finding a letter, mending a piece, starting a quest, finishing one, winning a star, a coin, a crystal shard, a new level, a new island, a boss stepping up, a hit and a miss each have their own. Before, most of them shared two. Right answers in a row climb a scale. A wrong answer is now two soft wooden notes in place of a buzz.
+
+**The world sounds like a place.** Feet sound different on grass, bridge planks, sand, snow and ice. There are sounds for jumping, landing, toadstools, swimming strokes, splashes and skis. Under the music there is a quiet breeze with birds by day, crickets at night, bubbles on the reef and wind in the snow. Music steps back for fanfares and voices.
+
 ## 2026-12-23 - No two quests alike
 
 **Three things to mend on every island.** Every quest on an island used to spell the same word and mend the same thing. Now each of the three has its own word and its own thing: Word Woods has a signpost, a string of lanterns and a bookshelf; Number Nebula a rocket, a planet machine and a moon rover; and so on, 21 in all. Each has its own finish, so the train rolls, the gears turn each other and the windmill spins. After the third they come round again.

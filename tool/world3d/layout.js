@@ -75,6 +75,8 @@ export const SOLID = Object.fromEntries(IDS.map((id) => [id, [
 
 // The child's own island, out past Word Woods. Not part of the row, so it has no number.
 export const HOME = [-44, 0, -12], HOUSE = [0, -8], DESK = [5.6, -4.4];
+/** The swing on the child's island: how high its bar is, and how long its ropes. */
+export const SWING = { high: 2.33, rope: 1.57 };
 /** Ten places to put things from the shop. The world saves them by position, so only add to the end. */
 export const SPOTS = [[-4.6, 3.4], [4.6, 3.4], [-9.4, 1.6], [9.4, 1.6], [-7.8, 7], [7.8, 7], [-2.9, 9.8], [2.9, 9.8], [-10.8, -3.8], [10.8, -3.8]];
 /** [placed] says what is on each spot. Stepping stones are for walking on. */

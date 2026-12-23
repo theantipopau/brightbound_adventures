@@ -82,6 +82,7 @@ All questions are original and written in Australian English. They practise the 
 | Motivation | XP, stars, streaks, daily challenges, achievements, bosses, mastery, and a shop that takes pretend Australian money, paid by counting coins or working out change. No real money |
 | Questions | Original questions for NAPLAN Years 3, 5, 7 and 9, started from the child's age and adjusted to how they go in each subject |
 | Replayability | A very large question bank that deals unseen questions first, session history, and spaced-repetition foundations |
+| Sound | 148 spoken story lines with an Australian accent, our own music for every place, and effects made in the browser for every step, splash, star and unlock |
 | Insight | Profile statistics and parent dashboard |
 | Comfort | Light/dark/system themes, high contrast, larger text, reduced motion, keyboard and touch |
 
@@ -115,7 +116,7 @@ BrightBound bundles Fredoka and Comfortaa, islands and heroes modelled in Blende
 - Progress stays on the device (Hive and shared preferences); no accounts, advertising or social feed. Parents can keep a game for each child, move one to another device as a file, and delete everything in one step. The web game needs a connection to open.
 - Responsive Flutter UI for web, phone, and tablet.
 - Light, dark, system, high-contrast, larger-text, and reduced-motion modes.
-- Mouse, touch, stylus, trackpad, keyboard, text-to-speech, and optional sound foundations.
+- Mouse, touch, stylus, trackpad, keyboard, text-to-speech, spoken story lines, and optional sound.
 
 Accessibility and theme parity are v2.1 release gates, including contrast, focus, 200% text, reduced motion, and target viewports.
 

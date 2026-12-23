@@ -1,3 +1,5 @@
+import { SWING } from './layout.js';
+
 // What the things on the child's own island do when they are used. No drawing
 // and no three.js here, so every ride can be tested: [x, y, z] is from the
 // middle of the thing, and u goes from 0 to 1.
@@ -10,7 +12,6 @@ const upTo = (y, stay, edge = .18) => (u) => {
 };
 const every = (n, run) => Array.from({ length: n }, (_, k) => [.18 + (k + .5) / n * .64, (on) => run(on, k)]);
 const TUNE = [262, 330, 392, 440, 392, 523, 440, 392, 330, 262];
-export const SWING = { high: 2.33, rope: 1.57 };
 const swing = (u) => Math.sin(u * Math.PI * 7) * Math.sin(u * Math.PI) * .8;
 
 export const PLACES = [
@@ -48,8 +49,8 @@ const PUNS = [
  * read } for facts to turn over. [on] is what main.js lets them do.
  */
 export const USES = {
-  home_trampoline: { text: 'Have a bounce', long: 5.2, path: upTo(.8, (u) => [0, .8 + Math.abs(Math.sin(u * Math.PI * 5)) * (1.6 + u * 1.6), 0]), at: every(5, (on, k) => { on.sfx('popup'); on.puff(0xffffff, .9); if (k === 3) on.move('flip'); }) },
-  home_pool: { text: 'Make a splash', long: 4.2, act: 'swim', path: upTo(.12, () => [0, .12, 0]), at: [[.18, (on) => { on.sfx('whoosh'); on.puff(0x8fe3ff, .8, 40); }], ...every(3, (on) => on.puff(0xbff1ff, .7, 16))] },
+  home_trampoline: { text: 'Have a bounce', long: 5.2, path: upTo(.8, (u) => [0, .8 + Math.abs(Math.sin(u * Math.PI * 5)) * (1.6 + u * 1.6), 0]), at: every(5, (on, k) => { on.sfx('boing'); on.puff(0xffffff, .9); if (k === 3) on.move('flip'); }) },
+  home_pool: { text: 'Make a splash', long: 4.2, act: 'swim', path: upTo(.12, () => [0, .12, 0]), at: [[.18, (on) => { on.sfx('splash'); on.puff(0x8fe3ff, .8, 40); }], ...every(3, (on) => on.puff(0xbff1ff, .7, 16))] },
   home_marimba: { text: 'Play a tune', long: 5, path: upTo(.75, (u) => [-1.25 + 2.5 * Math.floor(u * 9.99) / 9, .75 + Math.abs(Math.sin(u * 9.99 * Math.PI)) * .45, 0]), at: every(10, (on, k) => { on.tone(TUNE[k]); on.puff(0xffd23f, 1.1, 4); }) },
   home_podium: { text: 'Take a bow', long: 5.6, act: 'champion', path: upTo(1.15, () => [0, 1.15, 0]), at: [[.2, (on) => on.sfx('unlock')], ...every(4, (on, k) => on.puff([0xffd23f, 0xff6b9d, 0x4dabff, 0x6fe3a0][k], 3, 26))] },
   home_slide: { text: 'Go down the slide', long: 2.8, act: 'sit', path: (u) => (u < .4 ? [0, 1.45 * u / .4 + hop(u / .4, .9), 2.3 - 2.8 * u / .4] : u < .75 ? [0, 1.45 - 1.3 * (u - .4) / .35, -.5 + 1.7 * (u - .4) / .35] : [0, .15 * (1 - u) / .25, 1.2 + 1.3 * (u - .75) / .25]), at: [[.4, (on) => on.sfx('whoosh')], [.76, (on) => on.puff(0xffffff, .2, 12)]] },
