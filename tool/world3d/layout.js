@@ -162,7 +162,10 @@ export const bounceOf = once((id) => spread(id, 1, [...taken(id), ...lettersOf(i
 /** Where a travelling visitor lands, and where quests plant things. Neither blocks the way. */
 export const visitorOf = once((id) => (id === 'word-woods' ? [-1.8, 5.2] : spread(id, 8, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
   .filter((p) => p[1] > 2).sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]))[0])); // in front, where the child looks
-export const gardenOf = once((id) => spread(id, 5, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)]));
+export const gardenOf = once((id) => spread(id, 5, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ringOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)]));
+/** The ring that opens the island's mini game. */
+export const ringOf = once((id) => (id === 'word-woods' ? [7.2, 9] : spread(id, 9, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
+  .sort((p, q) => q[1] - p[1])[0]));
 const GAP = 4.4; // between the two in a battle
 /** In a battle, the clearest place to stand near the boss: to its left if possible. */
 export function standFor(id, count) {

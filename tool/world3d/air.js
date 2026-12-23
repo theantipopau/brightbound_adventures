@@ -59,7 +59,7 @@ export function drift(air) {
 export function stars() {
   const at = [];
   for (let i = 0; i < 260; i++) {
-    const a = i * 2.39996, h = .06 + (i * .618 % 1) * .9, r = Math.sqrt(1 - h * h) * 190;
+    const a = i * 2.39996, h = .06 + (i * .7548 % 1) * .9, r = Math.sqrt(1 - h * h) * 190;
     at.push(Math.cos(a) * r, h * 190, Math.sin(a) * r);
   }
   const g = new THREE.BufferGeometry();

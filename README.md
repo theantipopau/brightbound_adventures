@@ -40,6 +40,8 @@ Each child also has an island of their own. They fill it with things they buy wi
 
 The islands follow the real clock and Australian seasons, with rain, wind and rainbows. Finished quests plant gardens that grow over a few days, and each day an animal from a real place in Australia visits with a puzzle. Missing a day costs nothing.
 
+Each island also has a two-minute mini game at the child's year level: Word Dig, Rocket Race, Bridge Builder, Kite Sort, Echo Cave, Shape Shadows and Star Maps.
+
 <div align="center">
   <img src="docs/images/world3d.webp" alt="Word Woods, a floating island with a giant tree, with a lighthouse and a leaping whale out at sea" width="560" />
   <img src="docs/images/hero_creator.webp" alt="The hero maker, with a 3D hero to turn beside a grid of animal heroes" width="560" />

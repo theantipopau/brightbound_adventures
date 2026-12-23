@@ -14,6 +14,7 @@ import 'package:brightbound_adventures/features/world3d/trail_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_friends.dart';
+import 'package:brightbound_adventures/features/world3d/world_games.dart';
 import 'package:brightbound_adventures/features/world3d/world_garden.dart';
 import 'package:brightbound_adventures/features/world3d/world_home.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
@@ -117,6 +118,7 @@ class _World3DViewState extends State<World3DView> {
         final things = await homeThings();
         final grown = await gardens(shards, DateTime.now());
         final (helped, today) = await visitorsHelped(_today);
+        final bests = await gameBests();
         if (!mounted) return;
         reply('init', {
           ..._initData(done, beaten, shards, sizes, picks),
@@ -124,6 +126,7 @@ class _World3DViewState extends State<World3DView> {
           'shop': clothes,
           'powers': chosen,
           'gardens': grown,
+          'games': bests,
           'visitor': visitorMessage(helped, today),
           'home': {for (final e in things.entries) '${e.key}': e.value},
           'ideas': writingIdeas(
@@ -342,8 +345,6 @@ class _World3DViewState extends State<World3DView> {
           }
           return;
         }
-        final shop = context.read<ShopService>();
-        final avatars = context.read<AvatarProvider>();
         final block = '${data['block']}';
         final done = await _solvedToday();
         if (done.contains(block)) return;
@@ -351,24 +352,55 @@ class _World3DViewState extends State<World3DView> {
         // Saved before paying, so a reload can never pay twice.
         await prefs.setStringList(_solvedKey, [_today, ...done, block]);
         if (block == 'visitor') await helpVisitor(_today);
-        await shop.addCoins(coinsForFind(block));
-        final before = avatars.avatar?.level ?? 1;
-        await avatars.addExperience(findXp);
-        final now = avatars.avatar?.level ?? 1;
-        reply('purse', {
-          'purse': shop.coins,
-          'level': now > before ? now : null,
-          'unlocks': [
-            for (final item
-                in ShopDatabase.earned(Challenge.level, before, now))
-              item.name,
-          ],
-        });
-        if (now > before) {
-          await _sendWardrobe(reply);
-          reply('powers', await powersMessage(_level));
+        reply('purse', await _pay(coinsForFind(block), findXp, reply));
+      case 'game':
+        final id = '${data['id']}';
+        final subject = gameSubjects[id];
+        if (subject == null) return;
+        final levels = context.read<AdaptiveDifficultyService>();
+        reply('game', gameMessage(id, levels.levelOf(subject)));
+      case 'played':
+        final id = '${data['id']}';
+        final right = (data['right'] as num?)?.toInt() ?? 0;
+        if (!gameSubjects.containsKey(id)) return;
+        final record = await keepBest(id, right);
+        final best = (await gameBests())[id] ?? 0;
+        final done = await _solvedToday();
+        final coins = done.contains('game-$id') ? 0 : coinsForGame(right);
+        if (coins > 0) {
+          await (await SharedPreferences.getInstance())
+              .setStringList(_solvedKey, [_today, ...done, 'game-$id']);
         }
+        reply('played', {
+          if (coins > 0) ...await _pay(coins, coins, reply),
+          'coins': coins,
+          'record': record,
+          'best': best,
+        });
     }
+  }
+
+  /// Adds coins and XP, and says what they brought.
+  Future<Map<String, Object?>> _pay(
+      int coins, int xp, World3DSend reply) async {
+    final shop = context.read<ShopService>();
+    final avatars = context.read<AvatarProvider>();
+    await shop.addCoins(coins);
+    final before = avatars.avatar?.level ?? 1;
+    await avatars.addExperience(xp);
+    final now = avatars.avatar?.level ?? 1;
+    if (now > before && mounted) {
+      await _sendWardrobe(reply);
+      reply('powers', await powersMessage(_level));
+    }
+    return {
+      'purse': shop.coins,
+      'level': now > before ? now : null,
+      'unlocks': [
+        for (final item in ShopDatabase.earned(Challenge.level, before, now))
+          item.name,
+      ],
+    };
   }
 
   int get _level => context.read<AvatarProvider>().avatar?.level ?? 1;

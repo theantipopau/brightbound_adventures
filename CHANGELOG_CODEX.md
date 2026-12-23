@@ -2,6 +2,20 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Seven mini games
+
+A glowing ring on each island opens a two-minute game set at the child's own year level. Adventure Arena offers every game from islands that are open.
+
+- **Word Dig** (Word Woods): see a word, then dig up its letters in order.
+- **Rocket Race** (Number Nebula): fly through the ring with the right answer and stay ahead of The Muddler.
+- **Bridge Builder** (Maths Facts): choose planks that fill a gap exactly. Older children mix millimetres, metres and fractions.
+- **Kite Sort** (Story Springs): send each kite to its group, from naming words to rational numbers.
+- **Echo Cave** (Science Explorers): copy the crystals, sometimes backwards.
+- **Shape Shadows** (Creative Corner): work out how a solid looks from the front, above or the side. The model then turns to show the answer.
+- **Star Maps** (Puzzle Peaks): find stars by their coordinates and draw a constellation.
+
+A wrong answer shows the right one and play goes on. The first go of each game each day pays 5c for every right answer, up to 50c. Later goes are for fun, and the best score is kept. The games work with touch, mouse and keyboard, and the question moves beside the stage on a phone held sideways.
+
 ## 2026-12-23 - Visitors, seasons and gardens
 
 **A visitor each day.** An animal drops in from a real place in Australia, such as Tumble the wombat from Cradle Mountain. They share a true fact and ask for help with a puzzle at the child's year level. Solving it pays 75c and leaves a postcard in the book. There are 13 visitors and 56 puzzles. The next visitor waits, so a missed day loses nothing, and no message asks a child to come back.
