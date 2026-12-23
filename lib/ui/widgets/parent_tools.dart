@@ -2,6 +2,7 @@ import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/core/services/parent_advice.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/core/utils/save_file.dart';
+import 'package:brightbound_adventures/features/world3d/world_trip.dart';
 import 'package:brightbound_adventures/ui/themes/semantic_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -143,13 +144,16 @@ class PlayControls extends StatefulWidget {
 }
 
 class _PlayControlsState extends State<PlayControls> {
-  bool _read = false;
+  bool _read = false, _trips = true;
 
   @override
   void initState() {
     super.initState();
     QuizPreferencesService.load().then((p) {
       if (mounted) setState(() => _read = p.autoReadQuestions);
+    });
+    tripsOn().then((on) {
+      if (mounted) setState(() => _trips = on);
     });
   }
 
@@ -169,6 +173,10 @@ class _PlayControlsState extends State<PlayControls> {
         setState(() => _read = v);
         await (await SharedPreferences.getInstance())
             .setBool(QuizPreferencesService.autoReadQuestionsKey, v);
+      }),
+      line('A short trip each day', _trips, (v) async {
+        setState(() => _trips = v);
+        await setTrips(v);
       }),
       line('Music', audio.isMusicEnabled, (_) => audio.toggleMusic()),
       line('Sounds', audio.isSfxEnabled, (_) => audio.toggleSfx()),

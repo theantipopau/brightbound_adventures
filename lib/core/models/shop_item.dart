@@ -18,7 +18,8 @@ enum Challenge {
   crystals,
   skills,
   reef,
-  reefAnimals;
+  reefAnimals,
+  trips;
 
   String ask(int goal) => switch (this) {
         level => 'Reach level $goal',
@@ -35,6 +36,7 @@ enum Challenge {
             _ => 'Bring colour back to $goal parts of the reef',
           },
         reefAnimals => 'Meet $goal reef animals',
+        trips => 'Finish $goal daily trips',
       };
 }
 
@@ -619,6 +621,14 @@ class ShopDatabase {
       need: (Challenge.crystals, 4),
     ),
     ShopItem(
+      id: 'accessory_headlamp',
+      name: 'Head Torch',
+      description: 'For caves, and for reading in bed.',
+      emoji: '🔦',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.trips, 6),
+    ),
+    ShopItem(
       id: 'accessory_cuttlefish',
       name: 'Smudge Hat',
       description: 'A shy friend for the top of your head.',
@@ -649,6 +659,14 @@ class ShopDatabase {
       emoji: '🏄',
       category: ShopCategory.back,
       starCost: 200,
+    ),
+    ShopItem(
+      id: 'back_swag',
+      name: 'Swag',
+      description: 'Roll it out and sleep under the stars.',
+      emoji: '🏕️',
+      category: ShopCategory.back,
+      need: (Challenge.trips, 12),
     ),
     ShopItem(
       id: 'back_shell',
@@ -1331,6 +1349,39 @@ class ShopDatabase {
       emoji: '🛻',
       category: ShopCategory.home,
       starCost: 260,
+    ),
+    // From daily trips
+    ShopItem(
+      id: 'home_globe',
+      name: 'Big Globe',
+      description: 'Give it a spin and pick a place.',
+      emoji: '🌏',
+      category: ShopCategory.home,
+      need: (Challenge.trips, 3),
+    ),
+    ShopItem(
+      id: 'home_telescope',
+      name: 'Telescope',
+      description: 'Look for the Southern Cross.',
+      emoji: '🔭',
+      category: ShopCategory.home,
+      need: (Challenge.trips, 9),
+    ),
+    ShopItem(
+      id: 'home_balloon',
+      name: 'Hot Air Balloon',
+      description: 'Tied down, for now.',
+      emoji: '🎈',
+      category: ShopCategory.home,
+      need: (Challenge.trips, 15),
+    ),
+    ShopItem(
+      id: 'home_dinosaur',
+      name: 'Dinosaur Bones',
+      description: 'The best find of all.',
+      emoji: '🦕',
+      category: ShopCategory.home,
+      need: (Challenge.trips, 18),
     ),
     // From the reef
     ShopItem(

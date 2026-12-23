@@ -166,6 +166,18 @@ export const visitorOf = once((id) => (id === 'word-woods' ? [-1.4, 7.4] : sprea
 const busyOf = (id) => [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ringOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)];
 /** Three bushes that might hide somebody, and the note that says which. */
 export const marksOf = (id) => ({ guardian: guardianOf(id), boss: bossOf(id), crystal: crystalOf(id), chest: chestOf(id), toadstool: bounceOf(id), ring: ringOf(id), pad: padOf(id) });
+/** Where the day's find is buried: [x, z, the landmark it is beside]. [seed] picks among the landmarks. */
+export function buriedOf(id, seed) {
+  const names = ['crystal', 'chest', 'toadstool', 'ring'], marks = marksOf(id);
+  const spots = names.flatMap((name) => Array.from({ length: 32 }, (_, n) => {
+    const at = marks[name], a = (n + seed * 3) * Math.PI / 8, r = n < 16 ? 2.8 : 3.4;
+    return [at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r, name];
+  })).filter(([x, z, name]) => z > 2 // in front, where no tree hides it
+    && free(id, x, z, .9) && busyOf(id).every((b) => b === marks[name] || gapTo(b, [x, z]) > 1.7) && names.every((o) => gapTo(marks[o], [x, z]) >= gapTo(marks[name], [x, z])));
+  const beside = [...new Set(spots.map((p) => p[2]))];
+  if (beside.length) return spots.find((p) => p[2] === beside[seed % beside.length]);
+  return [...noteOf(id), 'note'];
+}
 /** For each bush, the landmark it is most clearly the closest to: [name, how clearly], where 0 is best and 1 is a tie. */
 export const nearest = (id, spots) => spots.map((b, k) => Object.entries(marksOf(id)).map(([name, at]) => [name, gapTo(b, at) / Math.min(...spots.filter((_, j) => j !== k).map((o) => gapTo(o, at)))])
   .reduce((a, c) => (c[1] < a[1] ? c : a)));

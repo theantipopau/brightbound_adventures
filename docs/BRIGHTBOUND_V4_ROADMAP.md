@@ -42,10 +42,10 @@ A place under the water, reached from Story Springs. It loads only when a child 
 
 ## Stage 3: Daily expeditions
 
-- [ ] **One short trip a day.** Three stops: a question, a mini game and something to find. About ten minutes.
-- [ ] **A weekly goal.** Any three trips in a week earn a special item. The count never goes backwards and no streak is lost.
-- [ ] **Different for each child.** Stops lean towards what the child is ready to practise.
-- [ ] **Parents can turn it off.**
+- [x] **One short trip a day.** Three stops: a question, a mini game and something to find. About ten minutes.
+- [x] **Something for every third trip.** This was planned as a weekly goal. Counting every trip, whenever it happens, means a busy week costs nothing.
+- [x] **Different for each child.** Stops lean towards what the child is ready to practise.
+- [x] **Parents can turn it off.**
 
 ## Stage 4: More mini games
 

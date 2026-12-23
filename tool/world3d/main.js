@@ -10,7 +10,7 @@ import { FRIENDS } from './friends.js';
 import { dotsAlong, nextGoal, starLine, starRows } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
-import { BACK, BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
+import { BACK, BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, buriedOf, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
 import { toy } from './toys.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
@@ -29,6 +29,7 @@ import { homeLand, onSpot } from './home.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
 import { chest, crystal, muddlet, props } from './things.js';
+import { BESIDE, BURIED, nextStop, stopText, warmth } from './trip.js';
 import { STAND, ANIMALS, AREAS, ARRIVE, PIP, RING, STORY, bed } from './depths.js';
 import { Reef } from './reef.js';
 
@@ -970,6 +971,7 @@ function travel() {
   burst(pos.x, 1.6, pos.z, [0xffffff, 0xffd23f, 0x4dabff], 40, 8);
   if (atHome) pos.copy(back); else { back = pos.clone().setY(0); pos.set(homeAt.x, 0, homeAt.z + 1); }
   atHome = !atHome;
+  showTrip();
   vel.set(0, 0, 0); facing = 0; yaw = 0;
   crumbs.length = 0;
   if (pal) pal.at.set(pos.x - 1.6, 0, pos.z + .6);
@@ -1215,7 +1217,7 @@ function next() {
     const d = news;
     news = null;
     banner(d.title ?? `Level ${d.level}!`, d.says ?? (d.unlocks.length ? `New: ${d.unlocks.join(', ')}` : 'You are getting stronger'), '#6b3fd4', 3200);
-    if (d.level) celebrate(pos);
+    if (d.level || d.party) celebrate(pos);
     setTimeout(next, 3000);
     return;
   }
@@ -1417,22 +1419,105 @@ function goalSpot(g) {
   const who = () => npcs.find((n) => n.zone === g.zone && (g.kind === 'boss' ? n.boss && n.home === g.zone : n.text === `Talk to ${cfg.zones[g.zone].guardian.name}`));
   return { x: c.x + x, z: c.z + z, run: () => { facing = Math.PI; who()?.run(); }, step: 1.3 };
 }
+
+// ---- the daily trip --------------------------------------------------------
+
+let going = false, mound = null, asked = false; // asked: they would like to be shown
+const heading = () => going && cfg.trip && !quest?.letters.length ? nextStop(cfg.trip) : -1;
+const stopName = (s) => stopText(s, Object.fromEntries(cfg.zones.map((z) => [z.id, z.name])), Object.fromEntries(Object.entries(GAMES).map(([id, g]) => [id, g.name])));
+/** The next stop as a goal for the arrow, the dots and the Go button. */
+function tripGoal() {
+  const k = heading(), s = cfg.trip?.stops[k];
+  if (mound && s?.kind !== 'dig') { scene.remove(mound); mound = null; }
+  if (!s) return null;
+  const zone = cfg.zones.findIndex((z) => z.id === (s.kind === 'game' ? GAMES[s.id].zone : s.id)), c = centre(zone), why = `Stop ${k + 1} of 3 on your trip`;
+  if (s.kind === 'chest') { const f = finds.find((v) => v.id === `chest-${zone}`), p = f.m.position; return { kind: 'chest', zone, text: stopName(s), why, at: { x: p.x, z: p.z, step: 1, run: () => { if (!f.done) ask(f); } } }; }
+  if (s.kind === 'game') { const [x, z] = ringOf(cfg.zones[zone].id); return { kind: 'game', zone, text: stopName(s), why, at: { x: c.x + x, z: c.z + z, step: 1, run: () => brief(s.id) } }; }
+  const [x, z, beside] = buriedOf(s.id, cfg.trip.count), at = { x: c.x + x, z: c.z + z };
+  if (!mound) {
+    mound = new THREE.Group();
+    add(new THREE.SphereGeometry(.75, 18, 8), clay(0xb98a5a), 0, 0, 0, mound).scale.y = .22;
+    for (const a of [-.8, .8]) add(new THREE.BoxGeometry(1, .06, .2).rotateY(a), clay(0xe8413c), 0, .19, 0, mound);
+    mound.position.set(at.x, 0, at.z);
+    scene.add(mound);
+  }
+  // Here, the child looks for it. The Go button still shows the way.
+  const search = here === zone && !asked;
+  return { kind: 'dig', zone, search, text: here === zone ? `Dig beside ${BESIDE[beside]}` : stopName(s), why, at: { ...at, step: .9, run: digUp } };
+}
+function digUp() {
+  const s = cfg.trip?.stops[heading()];
+  if (s?.kind !== 'dig' || !mound) return;
+  halt(); paused = true;
+  const { x, z } = mound.position, [name, icon, fact] = BURIED[cfg.trip.count % BURIED.length], still = cfg.reduceMotion;
+  facing = Math.atan2(x - pos.x, z - pos.z);
+  hero.cheer = 1.4;
+  for (let k = 0; k < 3; k++) setTimeout(() => { burst(x, .5, z, [0xb98a5a, 0x8a6038], 16, 5); sfx('popup'); if (mound) mound.scale.setScalar(1 - k * .3); }, still ? 0 : k * 420);
+  setTimeout(() => {
+    scene.remove(mound); mound = null; asked = false;
+    s.done = true;
+    celebrate(pos, 'unlock');
+    open(`${icon} You dug up ${name}!`, fact, [['Put it in my bag', () => { send('dug', { zone: s.id }); close(); }, 'go']], false);
+    $('say').hidden = !window.speechSynthesis;
+    $('say').onclick = () => speak(fact);
+  }, still ? 0 : 1400);
+}
+function showTrip() {
+  $('trip').hidden = !cfg.trip || atHome;
+  if (!cfg.trip) { going = false; return; }
+  const n = cfg.trip.stops.filter((s) => s.done).length;
+  $('tripn').textContent = n === 3 ? 'Done' : `${n}/3`;
+  $('trip').classList.toggle('new', !n && !going);
+  $('trip').setAttribute('aria-label', `Today's trip. ${n} of 3 stops done.`);
+}
+$('trip').onclick = () => {
+  $('trip').blur();
+  if (paused || titled || !cfg.trip) return;
+  sfx('popup');
+  const { stops, count } = cfg.trip, all = nextStop(cfg.trip) < 0, left = 3 - count % 3;
+  open(all ? 'Trip finished!' : 'Today\u2019s trip', all ? 'A new trip will be ready tomorrow.' : 'Three stops, about ten minutes.', [
+    ...(all ? [] : [[going ? 'Keep going' : 'Let\u2019s go!', () => { going = true; showTrip(); close(); }, 'go']]),
+    [all ? 'Keep exploring' : going ? 'Leave it for later' : 'Not now', () => { going = false; showTrip(); close(); }, all ? 'go' : '']]);
+  const made = (tag, more) => Object.assign(document.createElement(tag), more), list = made('ul', { className: 'stops' });
+  for (const s of stops) {
+    const li = made('li');
+    li.append(made('i', { textContent: s.done ? '\u2705' : { chest: '\u{1F9F0}', game: '\u{1F3AE}', dig: '\u{1F4CD}' }[s.kind], ariaHidden: 'true' }), made('span', { textContent: `${stopName(s)}${s.done ? ': done' : ''}` }));
+    list.append(li);
+  }
+  $('phint').replaceChildren(list, made('p', { textContent: `${left === 1 ? 'One more trip brings' : `${left} more trips bring`} something new for you.` }));
+};
+/** Flutter has marked a stop. */
+function tripped(d) {
+  cfg.trip = d.trip;
+  if (d.won) {
+    going = false;
+    purse(d.purse);
+    news = { title: 'Trip finished!', says: `+${money(d.won)} to spend${d.unlocks.length ? `. New for you: ${d.unlocks.join(', ')}` : ''}`, party: true };
+  } else if (going && cfg.trip) {
+    const s = cfg.trip.stops[nextStop(cfg.trip)];
+    if (s) news = { title: 'Stop done!', says: `Next: ${stopName(s)}` };
+  }
+  showTrip();
+  next();
+}
+
 const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; if (place) swimTo(goal.at, run); else goTo(x, z + step, run); } };
-$('goal').onclick = () => { walkToGoal(); $('goal').blur(); };
+$('goal').onclick = () => { if (goal?.search) asked = true; walkToGoal(); $('goal').blur(); };
 function pointTheWay(t, dt) {
-  const g = !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
-  const at = g && goalSpot(g), key = g && `${g.text} ${at.x} ${at.z} ${cfg.stars}`;
+  const g = !atHome && tripGoal() || !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
+  const at = g && (g.at ?? goalSpot(g)), key = g && `${g.text} ${at.x} ${at.z} ${cfg.stars}`;
   if (key !== goal?.key) {
     goal = g && { ...g, at, key };
     way = []; thought = 0;
     $('goaltext').textContent = g?.text ?? '';
-    $('goalwhy').textContent = g && g.kind !== 'pad' && !quest?.trail ? starLine(cfg) : '';
+    $('goalwhy').textContent = g?.why ?? (g && g.kind !== 'pad' && !quest?.trail ? starLine(cfg) : '');
     $('goal').setAttribute('aria-label', `Next: ${g?.text}. ${$('goalwhy').textContent}. Take me there.`);
   }
   const far = at ? Math.hypot(at.x - pos.x, at.z - pos.z) : 0, on = far > 3.2 && !paused && !mending && !battle && !talking;
   $('goal').style.display = on ? '' : 'none';
-  dots.visible = guide.visible = on;
-  marker.visible = light.visible = !!g && g.kind !== 'letter' && !battle && !talking && !titled;
+  if (g?.search) { const w = warmth(far); if ($('goalwhy').textContent !== w) $('goalwhy').textContent = w; }
+  dots.visible = guide.visible = on && !g.search;
+  marker.visible = light.visible = !!g && !g.search && g.kind !== 'letter' && !battle && !talking && !titled;
   if (marker.visible) {
     marker.position.set(at.x, 5.3 + (cfg.reduceMotion ? 0 : Math.abs(Math.sin(t * 3)) * .5), at.z);
     marker.rotation.y = cfg.reduceMotion ? 0 : t * 1.5;
@@ -2215,6 +2300,7 @@ function step(dt) {
     if (near < 1.5 && vel.y > 0 && pos.y + 2.5 > 4.25) { vel.y = 0; ask(b); }
     else if (near < 2.6) action = { text: 'Open the ? block', run: () => ask(b) };
   }
+  if (mound && heading() === 2 && Math.hypot(mound.position.x - pos.x, mound.position.z - pos.z) < 1.8) action = { text: 'Dig here', run: digUp };
   for (const f of finds) if (!f.done && Math.hypot(f.m.position.x - pos.x, f.m.position.z - pos.z) < 2.1) action = { text: f.text, run: () => ask(f) };
   for (const b of quest?.letters ?? []) {
     if (Math.hypot(b.m.position.x - pos.x, b.m.position.z - pos.z) < 1.25 && pos.y < 2) { halt(); ask(b); break; }
@@ -2641,6 +2727,7 @@ function settle(d) {
   const on = document.body.classList;
   on.toggle('still', !!cfg.reduceMotion); on.toggle('large', !!cfg.large); on.toggle('spaced', !!cfg.spaced);
   clocked.at = 0;
+  showTrip();
 }
 async function start(data) {
   if (started) return;
@@ -2694,6 +2781,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'pose') strike(d).catch((err) => send('failed', { why: String(err) }));
   if (d?.bb === 'awake') { awake = d.on; if (drawing) draw(); }
   if (d?.bb === 'settings') settle(d);
+  if (d?.bb === 'trip') tripped(d);
   if (d?.bb === 'question') question(d.q);
   if (d?.bb === 'me') book(d);
   if (d?.bb === 'game') wipe(() => begins(d));

@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - A trip each day
+
+**Three stops.** After their first quest, children find a compass button under the home button. Each day it offers one short trip around the islands they have open: a chest with a question lock, a mini game, and something buried. The arrow and the Go button lead from stop to stop.
+
+**Something to find.** A clue says what the find is buried beside, and words such as "Cold" and "Hot!" say how close the child is. Go still shows the way for anyone who would like help. There are twelve finds, each with a fact about Australia or its history. No teacher has reviewed them yet.
+
+**Made for each child.** Two stops in three lean towards what a parent chose, a skill that is due again, or the subject with the lowest level. The rest go anywhere.
+
+**Nothing to lose.** Trips are only ever added up. Every third one brings something new, and missing a day or a week changes nothing. In order: a big globe, a head torch, a telescope, a swag, a hot air balloon and some dinosaur bones.
+
+**Parents decide.** A switch on the parent page turns trips off.
+
 ## 2026-12-23 - Room to move, and stars that make sense
 
 **Bigger islands.** Every island is about a quarter wider and deeper. Friends, guardians, bosses, crystals and mini games stand further apart, and the islands themselves are spread out.

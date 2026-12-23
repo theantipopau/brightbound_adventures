@@ -775,10 +775,10 @@ def cricket_bat():
 def cuttlefish():
     """A shy cuttlefish, resting on top with its arms over the brow."""
     m, f, l = mat((.52, .30, .86)), mat((.98, .50, .72)), mat((.80, .66, .98))
-    orb("head", m, .36, -.12, 0, HEAD + .76, (1.25, .95, .72))
-    orb("head", f, .44, -.12, 0, HEAD + .70, (1.22, 1.08, .13))
+    orb("head", m, .36, -.12, 0, HEAD + .76, (.95, 1.25, .72))
+    orb("head", f, .44, -.12, 0, HEAD + .70, (1.08, 1.22, .13))
     for k in (-1, 0, 1):
-        orb("head", l, .10, -.16 + k * .22, 0, HEAD + 1.0 - abs(k) * .035, (.5, 1.9, .35))
+        orb("head", l, .10, -.16 + k * .22, 0, HEAD + 1.0 - abs(k) * .035, (1.9, .5, .35))
     orb("head", m, .25, .30, 0, HEAD + .68)
     for s in (-1, 1):
         orb("head", mat(WHITE), .115, .40, s * .16, HEAD + .80)
@@ -790,11 +790,30 @@ def cuttlefish():
 def shell():
     """A green turtle shell, worn like a backpack."""
     g, d, c = mat((.36, .54, .20), .55), mat((.20, .38, .14), .5), mat((.94, .85, .58), .7)
-    orb("body", c, .52, -.50, 0, .92, (.34, .92, 1.10))
-    orb("body", g, .50, -.56, 0, .92, (.62, .88, 1.06))
+    orb("body", c, .52, -.50, 0, .92, (.92, .34, 1.10))
+    orb("body", g, .50, -.56, 0, .92, (.88, .62, 1.06))
     for y, z, r in ((0, 0, .17), (0, .29, .14), (0, -.29, .14), (.25, .15, .13), (-.25, .15, .13), (.25, -.15, .13), (-.25, -.15, .13)):
-        orb("body", d, r, -.845 + (y * y + z * z) * .85, y, .92 + z, (.28, 1, 1))
+        orb("body", d, r, -.845 + (y * y + z * z) * .85, y, .92 + z, (1, .28, 1))
     straps(mat((.35, .22, .10), .8))
+
+
+def headlamp():
+    """A torch on a strap, for caves."""
+    b, y, s = mat((.12, .12, .16), .6), mat((1, .62, .05), .5), mat((.75, .78, .82), .3)
+    part("head", ring(y, .60, .065, at(0, 0, HEAD + .30)))
+    rod("head", b, .17, .17, (.52, 0, HEAD + .34), (.68, 0, HEAD + .34), .03)
+    rod("head", s, .15, .19, (.66, 0, HEAD + .34), (.76, 0, HEAD + .34), .01)
+    orb("head", mat((1, .96, .70), .2), .15, .75, 0, HEAD + .34, (1, .35, 1))
+
+
+def swag():
+    """A canvas bed roll with two leather belts."""
+    g, d, c = mat((.42, .46, .24), .9), mat((.36, .20, .09), .7), mat((.86, .78, .58), .9)
+    rod("body", g, .27, .27, (-.62, -.56, .98), (-.62, .56, .98), .06)
+    for s in (-1, 1):
+        rod("body", c, .19, .19, (-.62, s * .55, .98), (-.62, s * .59, .98), .01)
+        rod("body", d, .285, .285, (-.62, s * .28 - .04, .98), (-.62, s * .28 + .04, .98), .01)
+    straps(d)
 
 
 WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_hat": pirate_hat,
@@ -806,8 +825,8 @@ WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_ha
         "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack,
         "cork_hat": cork_hat, "surf_cap": surf_cap, "cricket_hat": cricket_hat, "galah": galah, "zinc": zinc,
         "towel": towel, "surfboard": surfboard, "joey": joey, "cricket_bat": cricket_bat,
-        "cuttlefish": cuttlefish, "shell": shell}
-BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat", "shell")
+        "cuttlefish": cuttlefish, "shell": shell, "headlamp": headlamp, "swag": swag}
+BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat", "shell", "swag")
 NECK = ("scarf", "bow_tie", "medal", "wattle", "towel", *BACK)
 
 # pivot: (axis, degrees); "side" swings limbs forwards and back

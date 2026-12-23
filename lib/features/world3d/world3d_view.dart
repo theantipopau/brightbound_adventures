@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show min;
+import 'dart:math' show Random, min;
 
 import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/data/zone_guardian_data.dart';
@@ -23,6 +23,7 @@ import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_reef.dart';
 import 'package:brightbound_adventures/features/world3d/world_stars.dart';
+import 'package:brightbound_adventures/features/world3d/world_trip.dart';
 import 'package:brightbound_adventures/features/world3d/world_visitor.dart';
 import 'package:brightbound_adventures/ui/widgets/player_picker.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
@@ -397,6 +398,11 @@ class _World3DViewState extends State<World3DView> {
         await prefs.setStringList(_solvedKey, [_today, ...done, block]);
         if (block == 'visitor') await helpVisitor(_today);
         reply('purse', await _pay(coinsForFind(block), findXp, reply));
+        for (final (i, z) in widget.zones.indexed) {
+          if (block == 'chest-$i') await _reach('chest:${z.id}', reply);
+        }
+      case 'dug':
+        await _reach('dig:${data['zone']}', reply);
       case 'rare':
         final zone = widget.zones.where((z) => z.id == data['zone']);
         if (zone.isEmpty || !await findRare(zone.first.id)) return;
@@ -436,6 +442,7 @@ class _World3DViewState extends State<World3DView> {
           'record': record,
           'best': best,
         });
+        await _reach('game:$id', reply);
     }
   }
 
@@ -627,6 +634,7 @@ class _World3DViewState extends State<World3DView> {
         'garden': garden,
       });
       reply('progress', _progress());
+      reply('trip', {'trip': await _trip()});
       await _sendWardrobe(reply);
       reply('powers', await powersMessage(_level));
     } catch (e) {
@@ -678,6 +686,7 @@ class _World3DViewState extends State<World3DView> {
       'spaced': look.easySpacing,
       'read': (await QuizPreferencesService.load()).autoReadQuestions,
       'rest': await restMinutes(),
+      'trip': await _trip(),
       'focus': [
         if (levels.focus case final focus?)
           for (final zone in widget.zones)
@@ -686,6 +695,88 @@ class _World3DViewState extends State<World3DView> {
               zone.id,
       ],
     };
+  }
+
+  /// Today's trip, or null before the first quest is finished and when a parent
+  /// has turned trips off.
+  Future<Map<String, Object?>?> _trip() async {
+    final levels = context.read<AdaptiveDifficultyService>();
+    final due = context.read<SpacedRepetitionService>().dueSkillIds.toSet();
+    if (!await tripsOn() || (await crystalShards()).isEmpty) return null;
+    final solved = await _solvedToday();
+    if (!mounted) return null;
+    final open = [
+      for (final z in widget.zones)
+        if (widget.totalStars >= z.requiredStars) z.id,
+    ];
+    // Lower is a better time to practise: what a parent chose, then skills
+    // due again, then the subject with the lowest level.
+    int ready(String what) {
+      final zone = widget.zones.where((z) => z.id == what).firstOrNull;
+      if (zone == null) return what == levels.focus ? -2 : levels.levelOf(what);
+      final skills = SkillDatabase.getZoneSkills(zone.skillZoneId);
+      if (skills.isEmpty) return 99;
+      if (skills.any((s) => subjectOfSkill(s.id) == levels.focus)) return -2;
+      if (skills.any((s) => due.contains(s.id))) return -1;
+      return skills
+          .map((s) => levels.levelOf(subjectOfSkill(s.id)))
+          .reduce(min);
+    }
+
+    final trip = await tripFor(
+        _today,
+        () => planTrip(
+              open,
+              {
+                for (final (i, z) in widget.zones.indexed)
+                  if (solved.contains('chest-$i')) z.id,
+              },
+              ready,
+              Random(),
+            ));
+    // A chest opened before the trip was made counts.
+    final chest = trip.stops.first;
+    final i = widget.zones.indexWhere((z) => 'chest:${z.id}' == chest);
+    if (solved.contains('chest-$i') && await reachStop(_today, chest) != null) {
+      trip.done.add(chest);
+    }
+    return {
+      'stops': [
+        for (final stop in trip.stops)
+          {
+            'kind': stop.split(':').first,
+            'id': stop.split(':').last,
+            'done': trip.done.contains(stop),
+          },
+      ],
+      'count': await tripsDone(),
+    };
+  }
+
+  /// Marks one stop, and pays when it was the last.
+  Future<void> _reach(String stop, World3DSend reply) async {
+    if (!await tripsOn()) return;
+    final finished = await reachStop(_today, stop);
+    if (finished == null || !mounted) return;
+    final paid = finished ? await _pay(tripPrize, tripPrize, reply) : null;
+    final count = await tripsDone();
+    final items = finished
+        ? ShopDatabase.earned(Challenge.trips, count - 1, count)
+        : const <ShopItem>[];
+    final trip = await _trip();
+    if (!mounted) return;
+    reply('trip', {
+      'trip': trip,
+      if (paid != null) ...{
+        ...paid,
+        'won': tripPrize,
+        'unlocks': [
+          ...paid['unlocks'] as List,
+          for (final item in items) item.name,
+        ],
+      },
+    });
+    if (items.isNotEmpty) await _sendWardrobe(reply);
   }
 
   Map<String, Object?> _progress() {

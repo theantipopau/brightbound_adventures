@@ -40,6 +40,8 @@ A buoy in Story Springs leads under the water to a coral reef. Children swim whe
 
 Every finished quest, every boss who becomes a friend and every part of the reef gives a star. Stars open the next island, and the star button shows what is left to do.
 
+Each day brings one short trip with three stops: a question, a mini game and something buried to find. Every third trip brings something new, missing a day loses nothing, and parents can turn trips off.
+
 Each child also has an island of their own. They fill it with things they buy with pretend money or earn as trophies, and its writing desk gives ideas to write about on paper. A book at the cottage door shows the skills they have learned, the friends they have made and the trophies they have earned.
 
 The islands follow the real clock and Australian seasons, with rain, wind and rainbows. Finished quests plant gardens that grow over a few days, and each day an animal from a real place in Australia visits with a puzzle. Missing a day costs nothing.

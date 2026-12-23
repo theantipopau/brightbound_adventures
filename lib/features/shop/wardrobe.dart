@@ -3,6 +3,7 @@ import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_reef.dart';
+import 'package:brightbound_adventures/features/world3d/world_trip.dart';
 import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
 import 'package:flutter/widgets.dart';
@@ -21,6 +22,7 @@ Future<ChallengeProgress> challengeProgress(BuildContext context) async {
     Challenge.crystals: wholeCrystals(await crystalShards()),
     Challenge.reef: (reef['parts'] as int) + (bosses.contains('reef') ? 1 : 0),
     Challenge.reefAnimals: (reef['seen'] as List).length,
+    Challenge.trips: await tripsDone(),
   };
 }
 
