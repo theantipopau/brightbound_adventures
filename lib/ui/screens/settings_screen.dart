@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -286,6 +287,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _buildInfoTile(
                 title: 'Created By',
                 value: 'Matt Hurley',
+              ),
+              ExpansionTile(
+                title: const Text('Question Credits'),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                children: [
+                  const Text('Our questions are original practice. They are '
+                      'not official NAPLAN questions, and no result here '
+                      'predicts a NAPLAN score. A teacher has not reviewed '
+                      'them yet.\n\n'
+                      'Four maths questions are adapted from open lessons:'),
+                  for (final c in packCredits)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: SelectableText(
+                          '${c['attribution']}\n${c['location']}\n${c['url']}\n'
+                          'Licence: ${c['licence_url']}\n'
+                          'Changes: ${c['changes']}'),
+                    ),
+                ],
               ),
             ],
           ),

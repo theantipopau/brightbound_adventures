@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/language_forms.dart';
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
+import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:brightbound_adventures/core/utils/science_question_bank.dart';
 
@@ -245,7 +246,7 @@ Item? _item(String topic, int level, String skillId, Random r) {
   if (topic == 'facts') return _fact(level, skillId, r);
   final make =
       numeracyTopics[topic] ?? languageTopics[topic] ?? readingTopics[topic]!;
-  return make(level, r);
+  return fromPack(topic, level, r) ?? make(level, r);
 }
 
 /// Science knowledge for the primary years. NAPLAN has no science test, so

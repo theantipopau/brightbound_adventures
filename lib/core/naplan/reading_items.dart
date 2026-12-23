@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart'
     show Item;
+import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/naplan/reading_primary.dart';
 import 'package:brightbound_adventures/core/naplan/reading_primary_more.dart';
 import 'package:brightbound_adventures/core/naplan/reading_senior.dart';
@@ -651,6 +652,7 @@ final Map<int, List<_Text>> _parsed = {
           more[e.key] ?? ''
       ].join().split(RegExp(r'^# ', multiLine: true)))
         if (block.trim().isNotEmpty) _parse(block),
+      ...packTexts(e.key),
     ],
 };
 
