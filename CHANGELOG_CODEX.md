@@ -6,6 +6,14 @@ This document tracks the production improvements made during the Codex audit and
 
 **Our own music.** Thirteen pieces, written for the game and played by our own code: one for each island, plus the title, home, boss battles, the campfire and the loading screen. They replace the 12-second hums. The BrightBound tune opens the title piece and comes back, changed, in four others. Pieces fade into each other, loop without a gap, and go quiet when the page is hidden. `tool/generate_music.py` makes them all.
 
+**An Australian shop.** New things to wear: a cork hat, surf cap, cricket hat, galah, zinc cream and a beach towel. New for the hero's back: a surfboard, a joey and a cricket bat, as well as a backpack, wings, a cape and a jetpack. There are twelve new things for the home island, from a letterbox with a magpie to a clothes line, a water tank, a big mango and a ute with a dog in the tray. New moves, clothes colours, trails and skies join them, including a night sky with the Southern Cross. Everything is still bought with pretend money earned by playing.
+
+**Something to play with on every island.** Knock on a hollow log and see who lives there. Jump in moon gravity. Walk along giant xylophone keys. Ride a geyser. Pop bubbles. Step in paint and leave coloured footprints. Ring the crystals. Set off fireworks. There are no questions and nothing to lose.
+
+**A better looking world.** The sea has moving light, shallows and glints. Vines hang from the cliffs and small rocks float beside them. Each island has its own low scenery in place of the same grey rocks: banksias, star rocks, dice, reeds, flasks, paint tins, crystals and spinifex. The grass is fuller and curved, the flowers have petals, and Word Woods has gum trees.
+
+**Fixed.** Stars never showed at night, because the sky was painted over them.
+
 ## 2026-12-23 - Parents, safety and trust
 
 **For parents.** The start screen has a Grown-ups button. The Parent Dashboard now says what is going well in each subject, what to try next, and something to do away from the screen. It always says how many answers that is based on, and it waits for 10. Parents can set and hold levels, choose a subject to focus on, and switch on reading aloud, easier spacing, larger text, music and sounds.

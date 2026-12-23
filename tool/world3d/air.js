@@ -56,6 +56,8 @@ export function drift(air) {
   };
 }
 
+/** Points are square unless their corners are cut off. */
+const round = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_particle_fragment>', 'if (length(gl_PointCoord - .5) > .5) discard;'); };
 /** Stars that stay as far away as the sky. */
 export function stars() {
   const at = [];
@@ -67,6 +69,8 @@ export function stars() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
   const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff6d8, size: 2.2, sizeAttenuation: false, fog: false, depthWrite: false }));
   p.frustumCulled = false;
+  p.renderOrder = 1; // after the sky, which would paint over them
+  p.material.onBeforeCompile = round;
   return p;
 }
 
@@ -76,6 +80,8 @@ export function southernCross() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(([x, y]) => [x * 5 + 12, y * 5 + 42, -180]), 3));
   const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 6, sizeAttenuation: false, fog: false, depthWrite: false }));
   p.frustumCulled = false;
+  p.renderOrder = 1; // after the sky, which would paint over them
+  p.material.onBeforeCompile = round;
   p.onBeforeRender = (_, scene, camera) => p.position.copy(camera.position);
   return p;
 }

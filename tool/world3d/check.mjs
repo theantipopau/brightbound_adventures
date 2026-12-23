@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 import { FRIENDS } from './friends.js';
 import { clue, hiding, signs } from './clues.js';
-import { bushesOf, noteOf, DESK, SOLID, SPOTS, gardenOf, visitorOf, bossOf, bounceOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, ringOf, setHome, siteOf, standFor } from './layout.js';
+import { toyOf, bushesOf, noteOf, DESK, SOLID, SPOTS, gardenOf, visitorOf, bossOf, bounceOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, ringOf, setHome, siteOf, standFor } from './layout.js';
 
 const ids = Object.keys(SOLID);
 assert.equal(ids.length, 8);
@@ -25,6 +25,8 @@ ids.forEach((id, i) => {
   goals.visitor = visitorOf(id);
   assert(ringOf(id), `${id}: nowhere for a mini game`);
   goals['mini game'] = ringOf(id);
+  assert(toyOf(id), `${id}: no room for a toy`);
+  goals.toy = toyOf(id);
   assert.equal(gardenOf(id).length, 5, `${id}: ${gardenOf(id).length} places to plant`);
   bushesOf(id).forEach((p, k) => { goals[`bush ${k}`] = p; });
   goals.note = noteOf(id);

@@ -10,12 +10,13 @@ import { FRIENDS } from './friends.js';
 import { dotsAlong, nextGoal } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
-import { BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf } from './layout.js';
+import { BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
+import { toy } from './toys.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
 import { verb } from './verbs.js';
-import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
+import { beam, clock, edges, life, plants, sea, waterfall } from './scenery.js';
 import { clue } from './friend.js';
 import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
 import { airAt, drift, nightAir, southernCross, stars } from './air.js';
@@ -563,6 +564,7 @@ function addFinds(i) {
   if (siteOf(z.id)) z.site = new Site(z.id, [c.x + siteOf(z.id)[0], c.z + siteOf(z.id)[1]], scene, z.crystal ? 5 : 0);
   if (keepOf(z.id)) z.keep = place(keepsake(z.pick), keepOf(z.id));
   z.ring = place(gameRing(), ringOf(z.id));
+  z.toy = place(toy(z.id), toyOf(z.id));
   z.bushes = bushesOf(z.id).map((p) => place(bush(), p));
   z.note = place(scroll(), noteOf(z.id));
   if (cfg.rare?.includes(z.id)) z.rare = place(creature(z.id), beside(z));
@@ -602,7 +604,7 @@ function stepFinds(dt, t) {
     } else if (f.to) {
       const dx = f.to[0] - p.x, dz = f.to[1] - p.z, d = Math.hypot(dx, dz), go = dt * (f.done ? 2.4 : 1.4);
       const x = p.x + dx / d * go, z = p.z + dz / d * go;
-      if (d < .2 || !free(cfg.zones[f.zone].id, x - c.x, z - c.z, .7) || Math.hypot(x - springs[f.zone].position.x, z - springs[f.zone].position.z) < 1.9) { f.to = null; f.wait = 1 + Math.random() * 2; } else { p.x = x; p.z = z; }
+      if (d < .2 || !free(cfg.zones[f.zone].id, x - c.x, z - c.z, .7) || Math.hypot(x - springs[f.zone].position.x, z - springs[f.zone].position.z) < 1.9 || Math.hypot(x - cfg.zones[f.zone].toy.position.x, z - cfg.zones[f.zone].toy.position.z) < 3) { f.to = null; f.wait = 1 + Math.random() * 2; } else { p.x = x; p.z = z; }
       want = Math.atan2(dx, dz);
       hop = Math.abs(Math.sin(t * 7 + f.zone)) * (f.done ? .5 : .28);
     } else if ((f.wait -= dt) < 0 && !cfg.reduceMotion) {
@@ -880,13 +882,13 @@ function brief(id) {
   $('say').onclick = () => speak(how);
 }
 let notes = null;
-/** One of five soft notes, for the echo cave. */
+/** A soft note: one of five by number, or any pitch in hertz. */
 function tone(k) {
   if (!cfg.sound) return;
   try {
     notes ??= new AudioContext();
     const o = notes.createOscillator(), v = notes.createGain(), t = notes.currentTime;
-    o.frequency.value = [262, 330, 392, 523, 659][k];
+    o.frequency.value = [262, 330, 392, 523, 659][k] ?? k;
     v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.18, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .5);
     o.connect(v).connect(notes.destination); o.start(t); o.stop(t + .52);
   } catch (_) { /* no audio */ }
@@ -1888,6 +1890,10 @@ function pushOut(p, c, id) {
 }
 
 const prev = new THREE.Vector3(), look = new THREE.Vector3(), eye = new THREE.Vector3();
+let moon = 0; // seconds of moon gravity left
+/** What the toys can do in the world. */
+const playground = { pos, vel, burst, sfx, cry, tone, get ground() { return ground; }, get still() { return cfg.reduceMotion; },
+  fly(up, floaty = 0) { halt(); vel.y = up; ground = false; moon = floaty; if (!cfg.reduceMotion && !floaty) hero.act = { name: 'flip', at: 0, air: true }; } };
 let footT = 0, trailT = 0, wasMoving = false;
 function step(dt) {
   let x = stick.x, z = stick.y;
@@ -1914,7 +1920,8 @@ function step(dt) {
     vel.y = JUMP; ground = false; wantJump = 0; sfx('whoosh');
   }
   prev.copy(pos);
-  vel.y -= GRAVITY * dt;
+  moon = Math.max(0, moon - dt);
+  vel.y -= GRAVITY * (moon ? .3 : 1) * dt;
   pos.addScaledVector(vel, dt);
   if (pos.y <= 0) { if (!ground) burst(pos.x, .1, pos.z, [0xffffff], 5, 3); pos.y = 0; vel.y = 0; ground = true; }
   confine(pos, prev);
@@ -1958,7 +1965,11 @@ function step(dt) {
     here = i;
     const zone = cfg.zones[i];
     const n = npcs.find((v) => v !== pal && v.zone === i && Math.hypot(pos.x - v.at.x, pos.z - v.at.z) < v.range);
-    if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: 'Practise any skill', run: () => enter(i) };
+    // A toy wins over whoever has wandered up behind the hero, but not over somebody closer.
+    const gap = (p) => Math.hypot(pos.x - p.x, pos.z - p.z), toGo = zone.toy?.text ? gap(zone.toy.position) : 9;
+    const play = toGo < 1.9 && !(n && gap(n.at) < toGo) && !finds.some((f) => !f.done && gap(f.m.position) < toGo);
+    if (play) action = { text: zone.toy.text, run: () => zone.toy.go(playground) };
+    else if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: 'Practise any skill', run: () => enter(i) };
     else if (n) action = n;
     else if (!action && zone.note && Math.hypot(pos.x - zone.note.position.x, pos.z - zone.note.position.z) < 1.5) action = { text: 'Read the note', run: () => readNote(zone) };
     else if (!action && zone.bushes?.some((b) => Math.hypot(pos.x - b.position.x, pos.z - b.position.z) < 1.7)) { const k = zone.bushes.findIndex((b) => Math.hypot(pos.x - b.position.x, pos.z - b.position.z) < 1.7); action = { text: zone.rare && k === hiding(zone.id) ? `Look at the ${RARE[zone.id].name}` : 'Look in the bush', run: () => rustle(zone, k) }; }
@@ -2082,6 +2093,7 @@ function frame(now) {
   for (const c of [...coins, ...springs]) c.visible = !clear(c.position);
   cfg.zones.forEach((z, i) => {
     if (z.gem) z.gem.visible = !clear(z.gem.position);
+    if (z.toy) z.toy.visible = !clear(z.toy.position);
     for (const m of [...(z.bushes ?? []), z.note, ...(z.plants ?? [])]) if (m) m.visible = !clear(m.position);
     if (z.site) z.site.group.visible = !clear(z.site.group.position);
     if (z.sign) z.sign.visible = i !== here; // the banner has said where we are
@@ -2109,6 +2121,7 @@ function frame(now) {
   ring.visible = ringLife > 0;
   ring.material.opacity = Math.min(1, ringLife * 2);
   ring.scale.setScalar(1 + Math.sin(t * 8) * .1);
+  if (here >= 0 && !battle) cfg.zones[here].toy?.step(dt, t, playground);
   if (!paused) { gazing -= dt; walkPal(dt); stepFinds(dt, t); stepNose(); }
   quest?.animate(dt, t, yaw, pos, cfg.reduceMotion);
   for (const z of cfg.zones) z.site?.animate(dt, burst);
@@ -2341,7 +2354,7 @@ async function start(data) {
   await Promise.all([tick(dress(mine)), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
   for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
   buildHome();
-  scene.add(plants(cfg.zones), props(cfg.zones));
+  scene.add(plants(cfg.zones), props(cfg.zones), edges(cfg.zones));
   alive = life(scene, cfg.zones.length);
   alive(0);
   beyond = horizon(scene, cfg.zones.length);

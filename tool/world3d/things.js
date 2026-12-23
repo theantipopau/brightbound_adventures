@@ -21,7 +21,7 @@ export const paint = grain(new THREE.MeshStandardMaterial({ vertexColors: true, 
 
 const tree = (trunk, a, b, c) => () => [part(tube(.24, .38, 2), trunk, 0, 1), part(ball(1.15), a, 0, 2.9), part(ball(.85), b, .75, 2.5, .2), part(ball(.8), c, -.7, 2.4, .1), part(ball(.75), c, .1, 3.7)];
 const TALL = {
-  'word-woods': tree(0x7a4420, 0x4f9f3c, 0x7cc24a, 0x3b8a34),
+  'word-woods': tree(0xe9dfd0, 0x6fa35c, 0x9cc284, 0x558a4e), // gum trees, with pale bark
   'number-nebula': () => [part(tube(.12, .16, 2.2), 0xcfc6ff, 0, 1.1), part(ball(.95), 0xffa04d, 0, 3), part(new THREE.TorusGeometry(1.45, .13, 8, 40).rotateX(1.35), 0xffd23f, 0, 3)],
   'math-facts': () => [[0xffc21a, 0], [0x2bb5a0, 1], [0x4d7cff, 2]].map(([c, k]) => part(new THREE.BoxGeometry(1.35 - k * .25, 1.1, 1.35 - k * .25).rotateY(k * .5), c, 0, .55 + k * 1.1)),
   'story-springs': tree(0x8a5a3a, 0x5cc7a7, 0x8be0c0, 0x3fae93),
@@ -30,11 +30,32 @@ const TALL = {
   'puzzle-peaks': () => [part(tube(.2, .28, 1), 0x6b4a8a, 0, .5), ...[0, 1, 2].map((k) => part(tube(.06, 1.25 - k * .3, 1.4), [0x5c49b0, 0x7a63d6, 0x9c86ee][k], 0, 1.5 + k * .85))],
   'adventure-arena': () => [part(tube(.09, .11, 3.8), 0x8a5a2b, 0, 1.9), part(new THREE.BoxGeometry(1.5, .95, .08), 0xe8413c, .78, 3.2), part(ball(.17), 0xffd23f, 0, 3.9), part(tube(.55, .75, .4), 0xd9b57a, 0, .2)],
 };
-const LOW = () => [part(new THREE.DodecahedronGeometry(.62), 0xa79f98, 0, .3, 0, [1.1, .75, .9]), part(new THREE.DodecahedronGeometry(.36), 0xbdb5ad, .62, .2, .2, [1, .8, 1])];
+const stones = (a = 0xa79f98, b = 0xbdb5ad) => [part(new THREE.DodecahedronGeometry(.62), a, 0, .3, 0, [1.1, .75, .9]), part(new THREE.DodecahedronGeometry(.36), b, .62, .2, .2, [1, .8, 1])];
+
+const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cone = (r, h, n = 8) => new THREE.ConeGeometry(r, h, n);
+/** Low scenery that belongs to its island. All of it fits the same round space. */
+const LOW = {
+  // Banksia: grey-green leaves and upright golden brushes.
+  'word-woods': () => [part(ball(.62), 0x4c8a4a, 0, .5, 0, [1.1, .8, 1]), part(ball(.42), 0x6aa35c, .45, .4, .25), ...[[-.25, 1.05, .2], [.2, 1.2, -.1], [.5, .85, .35]].flatMap(([x, y, z], k) => [part(tube(.12, .14, .42, 9), [0xffc21a, 0xe88a2c, 0xffd86b][k], x, y, z), part(ball(.12), 0xc9742c, x, y + .22, z)])],
+  // Star rocks.
+  'number-nebula': () => [...stones(0x6d5fc4, 0x8f82e0), ...[[0, .75, .3, .34], [.35, .6, .35, .24], [-.35, .62, .1, .26]].map(([x, y, z, r]) => part(new THREE.OctahedronGeometry(r).scale(.6, 1.35, .6), 0xffe27a, x, y, z))],
+  // Dice.
+  'math-facts': () => [[0, .36, 0, .72, .3, 0xffffff], [.55, .24, .35, .48, .9, 0xffd23f], [-.1, .95, 0, .46, .7, 0x4d8cff]].flatMap(([x, y, z, s, turn, c]) => [part(box(s, s, s).rotateY(turn), c, x, y, z), ...[[0, 0], [-.24, .24], [.24, -.24]].map(([u, v]) => part(ball(s * .1).translate(u * s, v * s, s * .5).rotateY(turn), 0x2a1f3d, x, y, z)), ...[[-.2, 0], [.2, 0]].map(([u, v]) => part(ball(s * .1).translate(u * s, s * .5, v * s).rotateY(turn), 0x2a1f3d, x, y, z))]),
+  // Reeds and lily pads.
+  'story-springs': () => [part(tube(.72, .72, .06, 14), 0x4fb86a, 0, .05), part(ball(.17), 0xffb3d1, .3, .16, .3, [1.2, .7, 1.2]), ...Array.from({ length: 7 }, (_, k) => [Math.cos(k * 2.4) * .32, Math.sin(k * 2.4) * .32, 1 + (k % 3) * .28]).flatMap(([x, z, h]) => [part(tube(.025, .03, h, 5), 0x3f9a6a, x, h / 2, z), part(tube(.07, .07, .3, 7), 0x8a5a34, x, h, z)])],
+  // Flasks.
+  'science-explorers': () => [[0, 0, 1, 0xff6b9d], [.5, .35, .7, 0xffd23f], [-.45, .3, .62, 0x7c6cff]].flatMap(([x, z, s, c]) => [part(cone(.42 * s, .7 * s, 16), c, x, .35 * s, z), part(tube(.12 * s, .16 * s, .42 * s, 12), 0xe8fbff, x, .82 * s, z), part(tube(.17 * s, .17 * s, .07 * s, 12), 0xffffff, x, 1.04 * s, z), part(ball(.09 * s), 0xffffff, x + .16 * s, 1.25 * s, z)]),
+  // Paint tins.
+  'creative-corner': () => [[0, 0, 1, 0x4d8cff], [.55, .3, .7, 0xff5d5d], [-.48, .32, .62, 0x35c27a]].flatMap(([x, z, s, c]) => [part(tube(.4 * s, .4 * s, .75 * s, 18), 0xdfe6ea, x, .38 * s, z), part(tube(.415 * s, .415 * s, .34 * s, 18), c, x, .36 * s, z), part(tube(.35 * s, .35 * s, .05, 18), c, x, .76 * s, z), part(ball(.1 * s), c, x + .3 * s, .62 * s, z + .3 * s, [.8, 2, .6])]),
+  // Crystals growing from the rock.
+  'puzzle-peaks': () => [part(new THREE.DodecahedronGeometry(.5), 0x6a4fae, 0, .15, 0, [1.4, .7, 1.2]), ...[[0, .8, 0, .24, .1], [.35, .6, .1, .17, -.4], [-.35, .62, .05, .18, .4], [.1, .5, .4, .14, -.1]].map(([x, y, z, r, lean], k) => part(tube(r * .3, r, y * 1.7, 6), [0x8ff0ff, 0xff9ecb, 0xc79bff, 0xffe27a][k], x, y, z, undefined, lean))],
+  // Spinifex and red outback stones.
+  'adventure-arena': () => [...stones(0xc4683f, 0xd98a5a), ...Array.from({ length: 16 }, (_, k) => part(cone(.04, .75, 4).translate(0, .36, 0).rotateX(.35 + (k % 3) * .25).rotateY(k * 2.4), [0xe0c35a, 0xc9a93f][k % 2], -.45, .05, .4))],
+};
 
 /** Tall and low scenery round the edge of every island, one draw call a kind. */
 export function props(zones) {
-  const group = new THREE.Group(), spot = new THREE.Object3D(), rocks = [];
+  const group = new THREE.Group(), spot = new THREE.Object3D();
   const put = (geo, list) => {
     const mesh = new THREE.InstancedMesh(geo, paint, list.length);
     list.forEach(([x, z, size, turn], k) => {
@@ -45,11 +66,11 @@ export function props(zones) {
     group.add(mesh);
   };
   zones.forEach((z, i) => {
-    const [cx, , cz] = centreOf(i), tall = [];
+    const [cx, , cz] = centreOf(i), tall = [], rocks = [];
     propsOf(z.id).forEach((p, k) => (p.low ? rocks : tall).push([cx + p.x, cz + p.z, .85 + (k * 7 % 5) * .1, k * 2.1]));
     put(mergeGeometries(TALL[z.id]()), tall);
+    put(mergeGeometries(LOW[z.id]()), rocks);
   });
-  put(mergeGeometries(LOW()), rocks);
   return group;
 }
 

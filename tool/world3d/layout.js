@@ -35,7 +35,7 @@ const LANDMARK = {
       .map((a) => [Math.cos(a) * 1.75, Math.sin(a) * 1.75, .17])],
 };
 
-const IDS = Object.keys(LANDMARK);
+export const IDS = Object.keys(LANDMARK);
 const gapTo = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 /** Where the bridges on either side land. */
 export function doorsOf(id) {
@@ -175,6 +175,13 @@ export const bushesOf = once((id) => {
 });
 export const noteOf = once((id) => spread(id, 1, [...busyOf(id), ...bushesOf(id)])[0]);
 export const gardenOf = once((id) => spread(id, 5, [...bushesOf(id), noteOf(id), ...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ringOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)]));
+/** Something to play with. It is flat or small, and never blocks the way. */
+export const toyOf = once((id) => {
+  const busy = [...busyOf(id), ...bushesOf(id), noteOf(id), ...gardenOf(id)];
+  // The clearest grass (the bare earth in the middle is raised) that is not hidden behind the landmark.
+  const room = (p) => Math.min(...busy.map((q) => gapTo(p, q) - 1.2), ...SOLID[id].map(([x, z, r]) => gapTo(p, [x, z]) - r), RADIUS + .5 - Math.hypot(...p));
+  return openSpots(id).filter((p) => p[1] > -3 && Math.hypot(...p) > 7.4).reduce((a, b) => (room(b) > room(a) ? b : a));
+});
 /** The ring that opens the island's mini game. */
 export const ringOf = once((id) => (id === 'word-woods' ? [7.2, 9] : spread(id, 9, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
   .sort((p, q) => q[1] - p[1])[0]));

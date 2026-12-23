@@ -1,7 +1,10 @@
 // Decoration only: sea, plants, butterflies, balloons and light. Nothing here
 // affects where the hero can go. Repeated things are instanced (one draw each).
 import * as THREE from 'three';
-import { DESK, HOME, HOUSE, SPOTS, RADIUS, bossOf, centreOf, doorsOf, free, guardianOf, padOf } from './layout.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DESK, HOME, HOUSE, IDS, SPOTS, RADIUS, bossOf, centreOf, doorsOf, free, guardianOf, padOf, toyOf } from './layout.js';
+
+import { ball, paint as clay, part, tube } from './things.js';
 
 /** Seconds, shared by every moving shader. */
 export const clock = { value: 0 };
@@ -17,19 +20,28 @@ const PLANTS = {
 const paint = (vertexShader, fragmentShader, extra) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, ...extra });
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), V = new THREE.Vector3(), E = new THREE.Euler();
 
+const LAND = [...IDS.map((_, i) => centreOf(i)), HOME].map(([x, , z]) => new THREE.Vector2(x, z));
 export function sea(top, low) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(800, 460), paint(
     'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-    `varying vec3 w; uniform vec3 top, low; uniform float t;
+    // A net of light on the water, shallows round each island and a few glints.
+    `varying vec3 w; uniform vec3 top, low; uniform float t; uniform vec2 land[${LAND.length}];
+    float net(vec2 p, float s){
+      p += .7 * vec2(sin(p.y * 1.3 + s), sin(p.x * 1.1 - s * .8));
+      float a = abs(sin(p.x * 1.5 + 1.3 * sin(p.y * 1.2 + s * .4))), b = abs(sin(p.y * 1.6 + 1.3 * sin(p.x * 1.4 - s * .3)));
+      return pow(1. - min(a, b), 7.);
+    }
     void main(){
-      vec2 p = w.xz * .16;
-      float a = sin(p.x * 1.7 + t * .5 + sin(p.y * 1.3 + t * .3) * 1.6), b = sin(p.y * 2.1 - t * .45 + sin(p.x * 1.1 - t * .25) * 1.8);
-      float foam = smoothstep(.9, .985, a * b), wave = a * .5 + b * .5;
-      vec3 c = mix(top, low, .3 + wave * .1) + foam * .3;
-      float far = smoothstep(50., 170., distance(w, cameraPosition));
-      gl_FragColor = vec4(mix(c, low, far), 1.);
+      float away = distance(w, cameraPosition), far = smoothstep(50., 170., away), near = 1e3;
+      for (int i = 0; i < ${LAND.length}; i++) near = min(near, distance(w.xz, land[i]));
+      float swell = sin(w.x * .09 + t * .35 + sin(w.z * .07)) * .5 + .5, reef = 1. - smoothstep(9., 27., near + swell * 3.);
+      float shine = net(w.xz * .17, t * .55) * .6 + net(w.zx * .31 + 4., t * .7) * .3;
+      vec3 c = mix(top, low, .16 + swell * .16);
+      c = mix(c, mix(top, vec3(.36, .95, .84), .72), reef * .7) + shine * (.13 + reef * .2) * (1. - far);
+      vec2 g = w.xz * 1.7; float spark = pow(max(0., sin(g.x + t * 1.1) * sin(g.y - t * .9) * sin((g.x + g.y) * .37 + t * .6)), 26.);
+      gl_FragColor = vec4(mix(c + spark * .55 * smoothstep(120., 40., away), low, far), 1.);
       #include <colorspace_fragment>
-    }`, { uniforms: { top: { value: top }, low: { value: low }, t: clock } }));
+    }`, { uniforms: { top: { value: top }, low: { value: low }, t: clock, land: { value: LAND } } }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(130, -15, 0);
   return m;
@@ -39,14 +51,14 @@ export function sea(top, low) {
 export function plants(zones) {
   const tufts = [], flowers = [];
   zones.forEach((z, i) => {
-    const [cx, , cz] = centreOf(i), doors = doorsOf(z.id);
+    const [cx, , cz] = centreOf(i), doors = doorsOf(z.id), toy = toyOf(z.id);
     const keep = [padOf(z.id), guardianOf(z.id), bossOf(z.id), ...doors, ...doors.map((d) => d.map((v) => v * .85))];
     const [leaf, bloom] = PLANTS[z.id] ?? PLANTS['word-woods'];
-    for (let k = 0; k < 420; k++) {
-      const a = k * 2.39996, r = RADIUS * Math.sqrt((k + .5) / 420) * 1.02;
+    for (let k = 0; k < 640; k++) {
+      const a = k * 2.39996, r = RADIUS * Math.sqrt((k + .5) / 640) * 1.02;
       const x = Math.cos(a) * r, y = Math.sin(a) * r;
-      if (!free(z.id, x, y, .15) || z.id === 'story-springs' && y > 0 && Math.abs(x) < 1.7 || keep.some((p) => Math.hypot(x - p[0], y - p[1]) < 1.6)) continue;
-      (k % 4 ? tufts : flowers).push([cx + x, cz + y, k, z.unlocked ? (k % 4 ? leaf : bloom) : 0x9c96a3]);
+      if (!free(z.id, x, y, .15) || z.id === 'story-springs' && y > 0 && Math.abs(x) < 1.7 || keep.some((p) => Math.hypot(x - p[0], y - p[1]) < 1.6) || Math.hypot(x - toy[0], y - toy[1]) < 2.1) continue;
+      (k % 6 ? tufts : flowers).push([cx + x, cz + y, k, z.unlocked ? (k % 6 ? leaf : bloom) : 0x9c96a3]);
     }
   });
   for (let k = 0; k < 420; k++) { // the child's island, clear around the spots and the path
@@ -65,7 +77,7 @@ export function plants(zones) {
     return m;
   };
   const make = (geo, list, size) => {
-    const mesh = new THREE.InstancedMesh(geo, sway(new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide })), list.length);
+    const mesh = new THREE.InstancedMesh(geo, sway(new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide, vertexColors: true })), list.length);
     const c = new THREE.Color();
     list.forEach(([x, z, k, colour], n) => {
       const s = size * (.7 + (k * 37 % 10) / 14);
@@ -76,24 +88,68 @@ export function plants(zones) {
     mesh.renderOrder = 3; // after the hero, so grass never counts as hiding them
     return mesh;
   };
-  const blade = [];
-  for (let k = 0; k < 5; k++) {
-    const a = k * 1.256, x = Math.cos(a) * .13, z = Math.sin(a) * .13;
-    blade.push(x - .07, 0, z, x + .07, 0, z, x * 2.4, .55 + (k % 2) * .2, z * 2.4);
+  // Blades that curve over, dark at the root and bright at the tip.
+  const at = [], shade = [];
+  for (let k = 0; k < 6; k++) {
+    const a = k * 1.047, c = Math.cos(a), d = Math.sin(a), tall = .5 + (k % 3) * .13, out = (r, w, y) => [c * r - d * w, y, d * r + c * w];
+    const rows = [[.07, .055, 0], [.15, .045, tall * .55], [.34, 0, tall]], lit = [.62, .95, 1.3];
+    const [[l0, r0], [l1, r1], [tip]] = rows.map(([r, w, y]) => [out(r, w, y), out(r, -w, y)]);
+    at.push(...l0, ...r0, ...r1, ...l0, ...r1, ...l1, ...l1, ...r1, ...tip);
+    for (const v of [0, 0, 1, 0, 1, 1, 1, 1, 2]) shade.push(lit[v], lit[v], lit[v] * .9);
   }
   const tuft = new THREE.BufferGeometry();
-  tuft.setAttribute('position', new THREE.Float32BufferAttribute(blade, 3));
+  tuft.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  tuft.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3));
   // Point straight up so tufts take the ground's light, not dark sides.
-  tuft.setAttribute('normal', new THREE.Float32BufferAttribute(blade.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  // Five petals seen from above, lifted on their stem height.
-  const shape = new THREE.Shape();
-  for (let k = 0; k <= 20; k++) {
-    const a = k / 20 * Math.PI * 2, r = .17 + Math.abs(Math.cos(a * 2.5)) * .17;
-    shape[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
-  }
-  const flower = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2 + .45).translate(0, .34, 0);
+  tuft.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  // Five petals round a golden middle, on a stem.
+  const petal = new THREE.CircleGeometry(.12, 7).rotateX(-Math.PI / 2).scale(1.25, 1, .85).translate(.16, 0, 0).rotateZ(.28);
+  const bit = (g, y, tint) => {
+    const f = (g.index ? g.toNonIndexed() : g).translate(0, y, 0), n = f.attributes.position.count;
+    f.deleteAttribute('uv');
+    f.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    return f.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => tint).flat(), 3));
+  };
+  const flower = mergeGeometries([
+    ...[0, 1, 2, 3, 4].map((k) => bit(petal.clone().rotateY(k * 1.2566), .36, [1.05, 1.05, 1.05])),
+    bit(new THREE.SphereGeometry(.075, 6, 4), .4, [1.5, 1.1, .3]), bit(new THREE.CylinderGeometry(.018, .022, .36, 4), .18, [.35, .75, .3]),
+  ]);
   const group = new THREE.Group();
   group.add(make(tuft, tufts, 1), make(flower, flowers, 1));
+  return group;
+}
+
+// What hangs over the edge of each island, and the little rocks that float beside it.
+const EDGE = {
+  'word-woods': [0x4f9f3c, 0x7cc24a, 0x8a5a34], 'number-nebula': [0xa58bff, 0xffe066, 0x5b46a8],
+  'math-facts': [0xffc21a, 0x2bb5a0, 0xb5483f], 'story-springs': [0x3fae93, 0x8fd3ff, 0x7a6058],
+  'science-explorers': [0x35c2a5, 0xd9ff8a, 0x5c5a60], 'creative-corner': [0xff6b9d, 0x7c6cff, 0xb87a3a],
+  'puzzle-peaks': [0x8ff0ff, 0xc79bff, 0x5a3f94], 'adventure-arena': [0xc9a04a, 0xe8604c, 0xb98a48],
+};
+/** Vines, and rocks drifting round the island. Nothing here can be walked on. */
+export function edges(zones) {
+  const group = new THREE.Group();
+  zones.forEach((z, i) => {
+    const [cx, , cz] = centreOf(i), [leaf, bud, rock] = z.unlocked ? EDGE[z.id] : [0x9c96a3, 0xb5afbd, 0x77717f], bits = [], doors = doorsOf(z.id);
+    const clearOf = (a, gap) => doors.every(([x, y]) => Math.abs(Math.atan2(Math.sin(a - Math.atan2(y, x)), Math.cos(a - Math.atan2(y, x)))) > gap);
+    for (let k = 0; k < 22; k++) {
+      const a = k * .2856 + (k * 7 % 5) * .05, long = 3 + (k * 5 % 7) * .55;
+      if (!clearOf(a, .28) || z.id === 'story-springs' && Math.abs(Math.sin(a) - 1) < .06) continue;
+      for (let n = 0; n < long * 2; n++) {
+        const y = -.25 - n * .42, r = RADIUS + .78 - Math.max(0, n - 2) * .1, turn = a + Math.sin(n * .9 + k) * .018;
+        bits.push(part(new THREE.IcosahedronGeometry(.26 - n * .012, 0), n % 4 === 3 ? bud : leaf, Math.cos(turn) * r, y, Math.sin(turn) * r, [1, .8, 1]));
+      }
+    }
+    for (let k = 0; k < 9; k++) {
+      const a = k * .698 + .35, r = RADIUS + 3 + (k * 5 % 4) * 1.1, s = .45 + (k * 3 % 5) * .17, y = -2.2 - (k * 7 % 5) * .9;
+      if (!clearOf(a, .4)) continue;
+      bits.push(part(new THREE.DodecahedronGeometry(s), rock, Math.cos(a) * r, y - s * .8, Math.sin(a) * r, [1.1, 1.2, 1.1]), part(tube(s * 1.05, s * .9, s * .3, 9), leaf, Math.cos(a) * r, y + s * .45, Math.sin(a) * r));
+      if (k % 2) bits.push(part(ball(s * .4), bud, Math.cos(a) * r, y + s * .85, Math.sin(a) * r));
+    }
+    const m = new THREE.Mesh(mergeGeometries(bits), clay);
+    m.position.set(cx, 0, cz);
+    group.add(m);
+  });
   return group;
 }
 
