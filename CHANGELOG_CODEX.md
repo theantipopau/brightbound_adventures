@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - A better first five minutes, and a website that shows the game
+
+**Making a hero looks like the game.** The hero maker now has the 3D world's own look on all four steps: plum ink, yellow buttons and chunky edges. It was a plain form in four different colours. If the name or age is missing, the message appears beside it instead of over the button.
+
+**Quest rewards stand out.** The star, the money and the XP or new level are now three big prizes that pop in one at a time. Everything else is two short lines. Before, a first quest gave up to ten identical labels and had to be scrolled on a phone.
+
+**The website caught up.** A 25 second film of real play, the reef, the red centre and the high country, the mini games and fresh pictures of a quest. It says plainly what BrightBound is for: if children are going to be on a device, they may as well be reading and learning. The shop, the parent page and the features list now match the game.
+
 ## 2026-12-23 - A map inside the world
 
 **Map stays in the 3D world.** It used to swap to the old flat map, which then opened next time too. Now it shows a picture of every island, the stars won there and where the hero is. Tapping an open island goes straight there. The reef, the red centre, the high country and the child's own island are on it too.

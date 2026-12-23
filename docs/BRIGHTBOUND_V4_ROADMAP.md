@@ -75,6 +75,12 @@ Asked for after the daily trips.
 - [x] **Red centre.** Caves to explore, desert nights and stars. Anything about First Nations culture is made with the people it belongs to, or left out.
 - [x] **High country.** Snow, skiing and mountain animals.
 
+## Stage 6: First impressions
+
+- [x] **Hero maker in the world's own look,** with missing answers pointed out in place.
+- [x] **Quest rewards that feel like prizes** and fit a phone without scrolling.
+- [x] **Website shows the game as it is now,** with a film of real play.
+
 ## Alongside every stage
 
 - [ ] **Watch children play.** Five children, 20 minutes each. Note where they stop, ask for help or smile.

@@ -58,6 +58,15 @@ a { color: inherit; text-underline-offset: 4px; }
 .steps img { border: 5px solid var(--plum); border-radius: 28px; margin-bottom: 18px; }
 .steps p { margin-top: 6px; }
 
+/* Home: the film, the far places and the mini games */
+.film { display: grid; grid-template-columns: 1fr 1.5fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
+.film video { display: block; width: 100%; height: auto; border: 5px solid var(--plum); border-radius: 28px; background: var(--plum); }
+.places { background: var(--sea); }
+.places ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 40px 28px; margin: 44px 0 0; padding: 0; list-style: none; }
+.places img { border-radius: 24px; margin-bottom: 16px; }
+.places li p { margin-top: 6px; }
+.games { background: #bfe8a8; }
+
 .sun { background: var(--sun); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 88px); align-items: center; }
 table { border-collapse: collapse; margin-top: 26px; width: 100%; max-width: 420px; }
@@ -121,7 +130,7 @@ footer a { padding: 4px 0; }
   .hero h1 img { width: 270px; min-width: 0; margin: 0 auto; }
   .hero p { margin: 10px 0 18px; font-size: 1.2rem; }
   .strip li { flex-basis: 76vw; }
-  .split { grid-template-columns: 1fr; }
+  .split, .film { grid-template-columns: 1fr; }
   .steps { grid-template-columns: repeat(4, 66vw); overflow-x: auto; margin-inline: -20px; padding-inline: 20px; }
   .cast img { width: 210vw; max-width: none; margin-left: -55vw; }
   .go { padding-bottom: 145vw; background: #cfecfe url(../img/hero-tall.webp) 50% 100% / 100% auto no-repeat; }

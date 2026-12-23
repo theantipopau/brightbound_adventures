@@ -3,7 +3,7 @@
 
   # BrightBound Adventures
 
-  **A colourful, offline-first learning RPG for children aged 4-12.**
+  **A colourful 3D learning RPG for children aged 4-12.**
 
   [![Flutter](https://img.shields.io/badge/Flutter-3.x-54C5F8?logo=flutter&logoColor=white)](https://flutter.dev)
   [![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev)
@@ -21,7 +21,9 @@
 world map -> quest -> practise -> XP and stars -> visible rewards -> next quest
 ```
 
-Children create a companion, walk around a 3D world of floating islands, practise literacy, numeracy, science, logic, storytelling, and motor skills, then spend earned stars on cosmetic rewards.
+Children create a companion, walk around a 3D world of floating islands, practise literacy, numeracy, science, logic, storytelling, and motor skills, then spend pretend money on cosmetic rewards.
+
+The idea is simple: if children are going to be on a device, they may as well be reading, counting and working things out. NAPLAN-style questions are the way forward in the game, not a break from it.
 
 <div align="center">
   <img src="assets/images/questsandtasks.webp" alt="Quest scroll" width="120" />
