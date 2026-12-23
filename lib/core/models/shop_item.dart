@@ -117,6 +117,7 @@ enum ShopCategory {
   avatarAccessories,
   faces,
   neck,
+  back,
   outfits,
   fur,
   looks,
@@ -128,7 +129,11 @@ enum ShopCategory {
   home;
 
   /// One of each of these can be worn at once.
-  bool get isWorn => this == avatarAccessories || this == faces || this == neck;
+  bool get isWorn =>
+      this == avatarAccessories ||
+      this == faces ||
+      this == neck ||
+      this == back;
 
   /// Part of who the hero is. Always one of each, free for everyone.
   bool get isTrait => this == looks || this == voices || this == cheers;
@@ -224,6 +229,14 @@ class ShopDatabase {
       starCost: 220,
     ),
 
+    ShopItem(
+      id: 'bg_candy',
+      name: 'Fairy Floss Sky',
+      description: 'Pink, soft and sweet.',
+      emoji: '🍬',
+      category: ShopCategory.backgrounds,
+      starCost: 170,
+    ),
     // Effects
     ShopItem(
       id: 'effect_sparkles',
@@ -258,6 +271,22 @@ class ShopDatabase {
       starCost: 120,
     ),
 
+    ShopItem(
+      id: 'effect_bubbles',
+      name: 'Bubble Trail',
+      description: 'Pop, pop, pop.',
+      emoji: '🫧',
+      category: ShopCategory.effects,
+      starCost: 110,
+    ),
+    ShopItem(
+      id: 'effect_leaves',
+      name: 'Gum Leaf Trail',
+      description: 'Leaves that follow you home.',
+      emoji: '🍃',
+      category: ShopCategory.effects,
+      starCost: 90,
+    ),
     // Outfits
     ShopItem(
       id: 'outfit_superhero',
@@ -435,6 +464,78 @@ class ShopDatabase {
       starCost: 45,
     ),
 
+    ShopItem(
+      id: 'accessory_unicorn',
+      name: 'Unicorn Horn',
+      description: 'A little bit magic.',
+      emoji: '🦄',
+      category: ShopCategory.avatarAccessories,
+      starCost: 160,
+    ),
+    ShopItem(
+      id: 'accessory_frog_hat',
+      name: 'Frog Hat',
+      description: 'Ribbit! It is watching you too.',
+      emoji: '🐸',
+      category: ShopCategory.avatarAccessories,
+      starCost: 125,
+    ),
+    ShopItem(
+      id: 'accessory_propeller',
+      name: 'Propeller Cap',
+      description: 'Four colours and one good spin.',
+      emoji: '🚁',
+      category: ShopCategory.avatarAccessories,
+      starCost: 105,
+    ),
+    ShopItem(
+      id: 'accessory_snorkel',
+      name: 'Snorkel',
+      description: 'Ready for the reef.',
+      emoji: '🤿',
+      category: ShopCategory.faces,
+      starCost: 90,
+    ),
+    ShopItem(
+      id: 'accessory_wattle',
+      name: 'Wattle Garland',
+      description: 'Golden wattle, our national flower.',
+      emoji: '🌼',
+      category: ShopCategory.neck,
+      need: (Challenge.skills, 3),
+    ),
+    ShopItem(
+      id: 'back_backpack',
+      name: 'Backpack',
+      description: 'With a mat for camping out.',
+      emoji: '🎒',
+      category: ShopCategory.back,
+      starCost: 140,
+    ),
+    ShopItem(
+      id: 'back_wings',
+      name: 'Butterfly Wings',
+      description: 'Blue, pink and very pretty.',
+      emoji: '🦋',
+      category: ShopCategory.back,
+      starCost: 240,
+    ),
+    ShopItem(
+      id: 'back_cape',
+      name: 'Hero Cape',
+      description: 'For everyone who helps a friend.',
+      emoji: '🦸',
+      category: ShopCategory.back,
+      need: (Challenge.bosses, 2),
+    ),
+    ShopItem(
+      id: 'back_jetpack',
+      name: 'Jetpack',
+      description: 'Three, two, one, lift off!',
+      emoji: '🚀',
+      category: ShopCategory.back,
+      need: (Challenge.level, 12),
+    ),
     // Clothes colours
     ShopItem(
       id: 'outfit_adventure',
@@ -778,6 +879,30 @@ class ShopDatabase {
       need: (Challenge.level, 8),
     ),
 
+    ShopItem(
+      id: 'emote_guitar',
+      name: 'Air Guitar',
+      description: 'The best band has just one member.',
+      emoji: '🎸',
+      category: ShopCategory.emotes,
+      starCost: 75,
+    ),
+    ShopItem(
+      id: 'emote_swim',
+      name: 'Swim',
+      description: 'Freestyle, all the way.',
+      emoji: '🏊',
+      category: ShopCategory.emotes,
+      starCost: 85,
+    ),
+    ShopItem(
+      id: 'emote_roo',
+      name: 'Roo Boxing',
+      description: 'Left, right, boing!',
+      emoji: '🦘',
+      category: ShopCategory.emotes,
+      need: (Challenge.crystals, 2),
+    ),
     // Things for the child's own island
     ShopItem(
       id: 'home_bench',
@@ -972,6 +1097,7 @@ class ShopHelper {
         ShopCategory.avatarAccessories => 'Hats',
         ShopCategory.faces => 'Glasses',
         ShopCategory.neck => 'Neck',
+        ShopCategory.back => 'Back',
         ShopCategory.outfits => 'Clothes',
         ShopCategory.fur => 'Fur',
         ShopCategory.looks => 'Face',
@@ -987,6 +1113,7 @@ class ShopHelper {
         ShopCategory.avatarAccessories => Icons.face,
         ShopCategory.faces => Icons.visibility,
         ShopCategory.neck => Icons.military_tech,
+        ShopCategory.back => Icons.backpack,
         ShopCategory.outfits => Icons.checkroom,
         ShopCategory.fur => Icons.palette,
         ShopCategory.looks => Icons.mood,

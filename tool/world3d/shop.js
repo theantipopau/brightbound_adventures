@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 /** An amount in 5c coins, the way a shop writes it. */
 export const money = (coins) => (coins && coins < 20 ? `${coins * 5}c` : `$${(coins / 20).toFixed(2)}`);
 const dollars = (coins) => `$${(coins / 20).toFixed(2)}`;
-const WORN = ['avatarAccessories', 'faces', 'neck'];
+const WORN = ['avatarAccessories', 'faces', 'neck', 'back'];
 const STAYS = ['outfits', 'fur', 'looks', 'voices', 'cheers']; // swapped, never taken off
 const COINS = [[400, '$20'], [200, '$10'], [100, '$5'], [40, '$2'], [20, '$1'], [10, '50c'], [4, '20c'], [2, '10c'], [1, '5c']];
 
@@ -54,12 +54,13 @@ export function sum(item, year) {
 
 /** A small picture: the thing itself, its colour, or an emoji. */
 function picture({ model, color, emoji, kind }) {
+  if (kind === 'back') model = null; // its sprite is mostly behind the hero
   const p = el('span', 'thumb', color || model ? '' : emoji);
   p.setAttribute('aria-hidden', 'true');
   if (color) p.style.background = color;
   if (model) {
     // Where it sits on the 256-pixel sprite: how much to enlarge, then its middle.
-    const [size, y, x = 128] = { headphones: [130, 88], bow: [260, 86, 152], star: [260, 90, 154] }[model]
+    const [size, y, x = 128] = { headphones: [130, 88], bow: [260, 86, 152], star: [260, 90, 154], unicorn: [170, 76], snorkel: [130, 102], wattle: [200, 163] }[model]
       ?? { avatarAccessories: [170, 66], faces: [250, 92], neck: [250, 141] }[kind];
     p.style.background = `url(../assets/assets/images/heroes/${model}.webp) ${32 - x / 256 * size}px ${28 - y / 256 * size}px / ${size * 5}px ${size}px no-repeat, #dff1ff`;
   }

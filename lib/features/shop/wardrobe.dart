@@ -81,6 +81,7 @@ Future<void> wear(ShopItem item, AvatarProvider avatars, ShopService shop,
     case ShopCategory.avatarAccessories:
     case ShopCategory.faces:
     case ShopCategory.neck:
+    case ShopCategory.back:
     case ShopCategory.looks:
     case ShopCategory.voices:
     case ShopCategory.cheers:

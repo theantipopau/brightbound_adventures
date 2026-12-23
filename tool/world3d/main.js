@@ -39,11 +39,12 @@ const FRONT = new THREE.Vector3(Math.SQRT1_2, 0, Math.SQRT1_2);
 
 const SKIES = {
   '': [0x3f9df0, 0xd6f1ff], bg_space: [0x0d0b3a, 0x6b3fa0], bg_rainbow: [0x5bb8ff, 0xffe3f3],
-  bg_ocean: [0x0a7fc4, 0xa9f0ee], bg_forest: [0x2c8f6a, 0xe4f7c5], bg_castle: [0xf08a5d, 0xffe6b8],
+  bg_ocean: [0x0a7fc4, 0xa9f0ee], bg_forest: [0x2c8f6a, 0xe4f7c5], bg_castle: [0xf08a5d, 0xffe6b8], bg_candy: [0xff8fc4, 0xffeed6],
 };
 const TRAILS = {
   effect_sparkles: [0xffffff, 0xffe066], effect_fireworks: [0xff4d4d, 0xffc21a, 0x4dabff],
   effect_rainbow: [0xff5d5d, 0xffa63d, 0xffe14d, 0x5fd068, 0x4dabff, 0xb07cff], effect_stars: [0xffd23f],
+  effect_bubbles: [0x9fe0ff, 0xffffff, 0xd9c8ff], effect_leaves: [0x6fae5a, 0x9cc46a, 0xc98b5a],
 };
 
 let cfg = { sound: false, zones: [] };
@@ -304,6 +305,9 @@ const MOVES = {
   star_jump: [2.1, (w, u, t) => { const o = Math.abs(Math.sin(t * Math.PI / .7)); Object.assign(w, { liftL: -2 * o, liftR: 2 * o, split: .6 * o, swingL: 0, swingR: 0 }); return { up: o * .75 }; }],
   dance: [4.2, (w, u, t) => { const b = Math.sin(t * 7.5); Object.assign(w, { tip: b * .25, liftL: -.9 - b * .9, liftR: .9 - b * .9, legL: Math.max(0, b) * -.7, legR: Math.max(0, -b) * -.7, bob: Math.abs(b) * .14, squash: Math.abs(b) * .05 }); return { spin: Math.sin(t * 3.75) * .5 * Math.min(1, u * 9, (1 - u) * 9) }; }],
   robot: [3.6, (w, u, t) => { const k = Math.floor(t / .45), odd = k % 2; Object.assign(w, { swingL: odd ? -1.57 : 0, swingR: odd ? 0 : -1.57, turn: [-.6, 0, .6, 0][k % 4], tip: 0, legL: odd ? -.4 : 0, legR: odd ? 0 : -.4, squash: 0, bob: 0 }); }],
+  guitar: [3.8, (w, u, t) => { const k = swell(u), b = Math.sin(t * 9); Object.assign(w, { swingL: -1.1 * k, liftL: -.75 * k, swingR: (-.95 + Math.sin(t * 18) * .3) * k, liftR: .3 * k, nod: Math.max(0, b) * .32 * k, tip: b * .1, legR: -Math.max(0, b) * .4, open: .5 * k, wide: 1.2, brow: .7, squash: Math.abs(b) * .05 }); return { spin: .35 * k }; }],
+  swim: [3.6, (w, u, t) => { const k = swell(u), b = Math.sin(t * 6); Object.assign(w, { lean: .95 * k, nod: -.5 * k, swingL: (-1.9 + b * 1.1) * k, swingR: (-1.9 - b * 1.1) * k, legL: Math.sin(t * 15) * .5 * k, legR: -Math.sin(t * 15) * .5 * k, tip: b * .12, open: Math.max(0, b) * .6 }); return { up: (.55 + Math.sin(t * 3) * .1) * k }; }],
+  roo: [3, (w, u, t) => { const k = swell(u), b = Math.sin(t * 10); Object.assign(w, { swingL: (-.9 - Math.max(0, b) * .8) * k, swingR: (-.9 - Math.max(0, -b) * .8) * k, turn: b * .2 * k, frown: .35 * k, legL: -.15 * k, legR: -.15 * k, squash: Math.abs(b) * .07 }); return { up: Math.abs(Math.sin(t * 5)) * .4 * k }; }],
   flip: [.95, (w, u) => { Object.assign(w, { legL: -1.2, legR: -1.2, swingL: -.8, swingR: -.8 }); return { up: wavy(u) * 2, flip: -(u * u * (3 - 2 * u)) * Math.PI * 2 }; }],
 };
 const tmpF = new THREE.Vector3();
@@ -2205,6 +2209,7 @@ function shop(d) {
     foe = talking = { mid: pos.clone(), yaw: clear, at: pos, shop: true };
     turned = 0;
     openShop(d, { send, sfx, pose, done: close, move: act, look: async (pick) => {
+      if (pick) turned = pick.kind === 'back' ? 2.5 : 0;
       await dress(lookOf(cfg.shop, pick, cfg.skin));
       if (pick?.kind === 'voices') hero.say(HELLO);
       if (pick?.kind === 'cheers') hero.cheer = 2;

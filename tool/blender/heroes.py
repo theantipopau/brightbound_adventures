@@ -550,12 +550,138 @@ def medal():
     part("body", star(g, .19, at(.48, 0, .84), (math.pi / 2, 0, YAW), .07))
 
 
+def unicorn():
+    g, w = mat((1, .70, .22), .25, 0, 1, .4), mat((.95, .45, .70), .4)
+    part("head", ring(w, .54, .05, at(0, 0, HEAD + .42)))
+    rod("head", g, .15, .015, (.44, 0, HEAD + .50), (.66, 0, HEAD + 1.22), .01)
+    for k in range(5):  # the twist
+        h = k / 5
+        part("head", ring(w, .145 * (1 - h), .022, at(.47 + h * .20, 0, HEAD + .58 + h * .64), (0, .30, YAW)))
+    for s in (-1, 1):
+        orb("head", w, .10, .50, s * .20, HEAD + .50, (1, .7, 1))
+
+
+def frog_hat():
+    m, w = mat((.22, .62, .16), .8), mat(WHITE)
+    orb("head", m, .64, 0, 0, HEAD + .36, (1.03, 1, .84))
+    for s in (-1, 1):
+        orb("head", m, .20, .26, s * .32, HEAD + .84)
+        orb("head", w, .15, .36, s * .33, HEAD + .87)
+        orb("head", mat(DARK), .08, .48, s * .33, HEAD + .88)
+        orb("head", mat((.95, .45, .50)), .07, .57, s * .32, HEAD + .56, (1.2, .4, .8))
+    pts = [(.60, s / 10, HEAD + .55 + abs(s / 10) ** 2 * 1.2) for s in range(-2, 3)]
+    for a, b in zip(pts, pts[1:]):
+        rod("head", mat(DARK), .02, .02, a, b, 0)
+
+
+def propeller():
+    colours = [mat(c, .6) for c in ((.88, .10, .12), (1, .68, .05), (.06, .34, .80), (.10, .58, .24))]
+    orb("head", colours[2], .60, 0, 0, HEAD + .37, (1.02, 1, .84))
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        orb("head", colours[(k * 3) % 4], .42, math.cos(a) * .24, math.sin(a) * .24, HEAD + .50, (.98, .98, .95))
+    orb("head", colours[0], .44, .54, 0, HEAD + .42, (1.05, .95, .09), (-.16, 0, YAW))
+    rod("head", mat(WHITE), .04, .04, (0, 0, HEAD + .84), (0, 0, HEAD + 1.08), 0)
+    for s in (-1, 1):
+        orb("head", colours[1 if s < 0 else 0], .22, 0, s * .22, HEAD + 1.08, (1, .42, .12), (.25 * s, 0, YAW))
+    orb("head", mat(WHITE), .07, 0, 0, HEAD + 1.10)
+
+
+def snorkel():
+    m, g = mat((.05, .55, .75), .35), mat((.45, .80, .95), .08)
+    orb("head", m, .30, .56, 0, HEAD + .07, (1.72, .42, .92))
+    for s in (-1, 1):
+        orb("head", g, .19, .665, s * .235, HEAD + .08, (1.08, .30, .96), (0, 0, YAW + s * .22))
+        rod("head", m, .035, .035, (.50, s * .46, HEAD + .08), (0, s * .70, HEAD + .10), 0)
+    o = mat((1, .45, .05), .4)
+    rod("head", o, .055, .055, (.30, .72, HEAD - .22), (.02, .78, HEAD + .74), 0)
+    orb("head", mat(WHITE), .075, .02, .78, HEAD + .78)
+
+
+def wattle():
+    """A garland of golden wattle, Australia's floral emblem."""
+    leaf, puff = mat((.14, .40, .16)), mat((1, .74, .06), .9)
+    for i in range(15):
+        a = i * 2 * math.pi / 15
+        f, s = math.cos(a) * .37 + .04, math.sin(a) * .39
+        orb("body", puff, .085 + .02 * (i % 2), f, s, 1.05 - .06 * math.cos(a))
+        if i % 2:
+            orb("body", leaf, .10, f * 1.18, s * 1.18, .97 - .06 * math.cos(a), (.45, .3, 1.1), (0, 0, YAW + a))
+
+
+def cloth(m, point, across=14, down=12):
+    """A thin curved sheet. point(u, v) takes -1..1 across and 0..1 down, and gives (front, side, up)."""
+    verts = [at(*point(2 * i / across - 1, j / down)) for j in range(down + 1) for i in range(across + 1)]
+    w = across + 1
+    faces = [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(down) for i in range(across)]
+    mesh = bpy.data.meshes.new("cloth")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(m)
+    for p in mesh.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new("cloth", mesh)
+    bpy.context.scene.collection.objects.link(o)
+    o.modifiers.new("thick", "SOLIDIFY").thickness = .035
+    return part("body", o)
+
+
+def cape():
+    # Hangs over the satchel every hero carries.
+    m = mat((.78, .05, .10), .7)
+    cloth(m, lambda u, v: (-.36 - .33 * min(1, v * 13) - .13 * v + .20 * u * u * (1 - .4 * v) + .035 * math.cos(u * 9) * v,
+                           u * (.46 + .24 * v ** .7), 1.13 - .92 * v))
+    g = mat(GOLD, .3, 0, 1, .4)
+    part("body", ring(m, .30, .06, at(.02, 0, 1.12)))
+    part("body", star(g, .10, at(.38, 0, 1.06), (math.pi / 2, 0, YAW), .05))
+
+
+def straps(m):
+    for s in (-1, 1):
+        rod("body", m, .045, .045, (-.24, s * .25, 1.12), (.30, s * .27, 1.04), .01)
+        rod("body", m, .045, .045, (.30, s * .27, 1.04), (.40, s * .27, .66), .01)
+
+
+def backpack():
+    m, d, g = mat((.10, .48, .40), .8), mat((.95, .62, .12), .8), mat(GOLD, .3)
+    part("body", box(m, (.62, .34, .68), at(-.56, 0, .82), (0, 0, YAW), .12))
+    part("body", box(d, (.44, .14, .30), at(-.76, 0, .68), (0, 0, YAW), .06))
+    part("body", box(d, (.64, .37, .16), at(-.56, 0, 1.12), (0, 0, YAW), .07))
+    orb("body", g, .05, -.84, 0, .74)
+    rod("body", mat((.80, .25, .22), .9), .13, .13, (-.56, -.36, 1.28), (-.56, .36, 1.28), .04)  # a rolled mat
+    straps(d)
+
+
+def wings():
+    a, b, w = mat((.20, .52, .95), .4), mat((.95, .42, .75), .4), mat(WHITE, .4)
+    for s in (-1, 1):
+        orb("body", a, .44, -.66, s * .56, 1.22, (1.15, .10, .92), (0, -s * .55, YAW + s * .30))
+        orb("body", b, .30, -.64, s * .44, .66, (1.10, .13, 1), (0, s * .45, YAW + s * .30))
+        orb("body", w, .13, -.685, s * .72, 1.34, (1, .36, 1), (0, 0, YAW + s * .30))
+        orb("body", w, .08, -.675, s * .52, .60, (1, .5, 1), (0, 0, YAW + s * .30))
+    rod("body", mat(DARK), .06, .04, (-.62, 0, 1.14), (-.62, 0, .52), .02)
+
+
+def jetpack():
+    m, r, d = mat((.72, .76, .84), .25, 0, 1, .6), mat((.88, .14, .12), .35), mat((.12, .12, .18), .5)
+    for s in (-1, 1):
+        rod("body", m, .19, .19, (-.60, s * .22, .56), (-.60, s * .22, 1.10), .03)
+        orb("body", r, .19, -.60, s * .22, 1.10, (1, 1, 1.15))
+        rod("body", d, .17, .10, (-.60, s * .22, .42), (-.60, s * .22, .56), .01)
+        rod("body", mat((1, .50, .05), .5, 1.6), .015, .13, (-.60, s * .22, .06), (-.60, s * .22, .42), .01)
+        orb("body", mat((1, .85, .25), .5, 1.6), .09, -.60, s * .22, .34, (1, 1, 1.5))
+    part("body", box(d, (.34, .16, .30), at(-.52, 0, .84), (0, 0, YAW), .04))
+    straps(d)
+
+
 WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_hat": pirate_hat,
         "headphones": headphones, "bow": bow, "explorer_hat": explorer_hat, "star": star_clip,
         "cap": cap, "beanie": beanie, "bush_hat": bush_hat, "sun_hat": sun_hat, "chef_hat": chef_hat,
         "party_hat": party_hat, "flower_crown": flower_crown, "helmet": helmet, "grad_cap": grad_cap,
-        "sunnies": sunnies, "star_glasses": star_glasses, "scarf": scarf, "bow_tie": bow_tie, "medal": medal}
-NECK = ("scarf", "bow_tie", "medal")
+        "sunnies": sunnies, "star_glasses": star_glasses, "scarf": scarf, "bow_tie": bow_tie, "medal": medal,
+        "unicorn": unicorn, "frog_hat": frog_hat, "propeller": propeller, "snorkel": snorkel, "wattle": wattle,
+        "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack}
+BACK = ("cape", "backpack", "wings", "jetpack")
+NECK = ("scarf", "bow_tie", "medal", "wattle", *BACK)
 
 # pivot: (axis, degrees); "side" swings limbs forwards and back
 POSES = {
@@ -599,6 +725,10 @@ def sprites(out, name):
         if name in NECK:  # arms and tunic hide what is behind them
             for o in (orb("body", mat(WHITE), .43, 0, 0, .80, (1, .88, 1.08)), orb("body", mat(WHITE), .27, 0, 0, 1.08)):
                 o.is_holdout = True
+            if name in BACK:  # so do legs and shoulders
+                for k in (-1, 1):
+                    for o in (rod("body", mat(WHITE), .13, .15, (0, k * .33, 1.02), (.04, k * .56, .66)), orb("body", mat(WHITE), .20, 0, k * .20, .26, (1, 1, 1.5))):
+                        o.is_holdout = True
         WEAR[name]()
         layers = {"base": None}
     else:
