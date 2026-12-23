@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - A map inside the world
+
+**Map stays in the 3D world.** It used to swap to the old flat map, which then opened next time too. Now it shows a picture of every island, the stars won there and where the hero is. Tapping an open island goes straight there. The reef, the red centre, the high country and the child's own island are on it too.
+
+**Shut islands say what opens them.** Tapping one shows how to win the stars.
+
+The flat map is still there, from the bottom of the new one.
+
 ## 2026-12-23 - A smaller first download
 
 **A third less to wait for.** The code a child downloads before anything appears is 963 KB zipped, down from 1,501 KB. The questions now come down quietly once the world is up. The practice screens, parent pages, settings and the old map download only when somebody opens them.

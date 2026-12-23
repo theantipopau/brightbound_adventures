@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { dotsAlong, nextGoal, starLine, starRows } from './goal.js';
+import { dotsAlong, mapLine, nextGoal, starLine, starRows } from './goal.js';
 
 const zone = (name, more = {}) => ({ name, unlocked: true, required: 0, crystal: 0, guardian: { name: `${name} guide`, quests: true }, boss: { name: `${name} boss`, beaten: false }, ...more });
 const ask = (zones, more = {}) => nextGoal({ zones, at: 0, stars: 0, place: false, letters: false, ...more });
@@ -27,3 +27,8 @@ const dots = dotsAlong([0, 0], [[3, 0], [3, 4]], 1, 2, 9);
 assert.deepEqual(dots.map((d) => d.map(Math.round)), [[1, 0], [3, 0], [3, 2], [3, 4]]);
 assert.equal(dotsAlong([0, 0], [[90, 0]], 1, 1, 5).length, 5);
 console.log('always something to do next');
+
+// What the map says under each island.
+assert.equal(mapLine({ unlocked: false, required: 8 }, { stars: 7 }), 'Opens with 1 more star');
+assert.equal(mapLine({ unlocked: true, guardian: { quests: true }, crystal: 5, boss: { beaten: true } }, { stars: 9 }), '4 of 4 stars');
+assert.equal(mapLine({ unlocked: true }, { stars: 9, here: true }), 'You are here');

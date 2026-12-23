@@ -57,6 +57,7 @@ Asked for after the daily trips.
 
 ## Stage 3c: More reasons to come back
 
+- [x] **A map inside the world.** Every island with its stars, what opens the shut ones, and a tap to go there.
 - [x] **Medals.** Bronze, silver and gold in every mini game, worked out from best scores, with prizes along the way.
 - [x] **A home that plays back.** Nineteen things on the child's own island can be used.
 - [x] **More to wear and do.** Eight wearables, three moves and four things for home.

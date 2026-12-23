@@ -194,6 +194,13 @@ body:has(#banner.on) #hint { visibility: hidden; }
 .opts button.go { background: #ffd23f; }
 .pairs { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .opts button small { display: block; font-size: 15px; font-weight: 500; }
+.chart { grid-template-columns: repeat(auto-fill, minmax(min(118px, calc(50% - 5px)), 1fr)); gap: 10px; }
+.chart button:not(.skip) { display: grid; grid-template-rows: 72px auto 1fr; justify-items: center; padding: 8px 6px 10px; font-size: 16px; line-height: 1.2; background: linear-gradient(#c9efff, #8fd6f5 72px, #fff 72px); }
+.chart button.on { background: linear-gradient(#ffe58a, #ffd23f 72px, #fff 72px); }
+.chart button.next { outline: 4px solid #b3246b; outline-offset: -8px; }
+.chart button.shut img { filter: grayscale(1) opacity(.55); }
+.chart button small { font-size: 14px; margin-top: 2px; }
+.chart img, .chart .pic { width: 96px; height: 72px; object-fit: contain; display: grid; place-items: center; font-size: 46px; }
 #popts .skip { min-height: 48px; background: #efe9ff; font-size: 18px; } .opts .skip { grid-column: 1 / -1; }
 .opts button.yes { background: #a5e8a0; }
 .opts button.no { background: #ffd0c9; }

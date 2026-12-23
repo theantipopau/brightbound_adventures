@@ -24,6 +24,13 @@ export function starLine({ zones, stars }) {
   const shut = zones.find((z) => !z.unlocked), n = shut && shut.required - stars;
   return shut ? `${n} more star${n === 1 ? ' opens' : 's open'} ${shut.name}` : 'Every island is open!';
 }
+/** What the map says under an island. */
+export function mapLine(z, { stars, here }) {
+  if (!z.unlocked) { const n = z.required - stars; return `Opens with ${n} more star${n === 1 ? '' : 's'}`; }
+  if (here) return 'You are here';
+  const of = (z.guardian?.quests ? 3 : 0) + (z.boss ? 1 : 0), won = (z.guardian?.quests ? Math.min(3, z.crystal ?? 0) : 0) + (z.boss?.beaten ? 1 : 0);
+  return of ? `${won} of ${of} stars` : 'Open';
+}
 /** For each open island: [name, stars from quests or null where there are none, 1 when the boss is a friend]. */
 export const starRows = (zones) => zones.filter((z) => z.unlocked).map((z) => [z.name, z.guardian?.quests ? Math.min(3, z.crystal ?? 0) : null, +!!z.boss?.beaten]);
 

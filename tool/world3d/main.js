@@ -8,7 +8,7 @@ import { Speech } from './speech.js';
 import { addFace, setFace } from './face.js';
 import { FRIENDS, GIFTS, TIES, favourOf, greeting, heartsOf, topics } from './friends.js';
 import { aloud, choices, hardWord, pieces, stress } from './wording.js';
-import { dotsAlong, nextGoal, starLine, starRows } from './goal.js';
+import { dotsAlong, mapLine, nextGoal, starLine, starRows } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
 import { BACK, BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, buriedOf, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
@@ -1574,7 +1574,40 @@ for (const [id, code] of [['jump', 'Space'], ['down', 'KeyC']]) {
   for (const end of ['pointerup', 'pointercancel']) $(id).addEventListener(end, () => rise.delete(code));
 }
 $('act').onclick = () => { action?.run(); $('act').blur(); };
-$('map').onclick = () => send('map');
+$('map').onclick = () => {
+  $('map').blur();
+  if (paused || titled || ride) return;
+  sfx('popup');
+  const to = (run) => () => { close(); if (!paused) wipe(run); };
+  const spots = cfg.zones.flatMap((z, i) => [
+    { name: z.name, line: mapLine(z, { stars: cfg.stars, here: here === i }), pic: `../assets/assets/images/zones/${z.id}/island.webp`, on: here === i, shut: !z.unlocked, next: goal?.zone === i && here !== i,
+      run: here === i ? close : z.unlocked ? to(() => arriveAt(centre(i).x + 1.3, centre(i).z + 5)) : () => { close(); $('mystars').click(); } },
+    ...(z.gate ? [{ name: PLACES[z.gate.id].SAY.title, line: `${saved(z.gate.id).parts + +!!saved(z.gate.id).boss?.beaten} of 4 stars`, icon: z.gate.id === 'reef' ? '🐠' : z.gate.id === 'snow' ? '❄️' : '🦘', run: to(() => arriveAt(z.gate.at.x, z.gate.at.z)) }] : []),
+  ]);
+  spots.push({ name: 'My island', line: atHome ? 'You are here' : 'Your own place', icon: '🏠', on: atHome, run: atHome ? close : to(travel) });
+  open('Where to?', '', [...spots.map((s) => [s.name, s.run]), ['Use the flat map', () => send('map'), 'skip']]);
+  $('popts').className = 'opts chart';
+  $('popts').removeAttribute('data-pairs');
+  const made = (tag, more) => Object.assign(document.createElement(tag), more);
+  spots.forEach((s, k) => {
+    const b = $('popts').children[k];
+    b.classList.toggle('on', s.on === true); b.classList.toggle('shut', !!s.shut); b.classList.toggle('next', !!s.next);
+    b.prepend(s.pic ? made('img', { src: s.pic, alt: '', width: 96, height: 72 }) : made('span', { className: 'pic', textContent: s.icon, ariaHidden: 'true' }));
+    b.append(made('small', { textContent: s.next ? `Go here next. ${s.line}` : s.line }));
+  });
+  ($('popts').querySelector('.on') ?? $('popts').firstChild).focus();
+};
+/** Puts the hero down somewhere on the islands. */
+function arriveAt(x, z) {
+  if (atHome) travel();
+  halt(); keys.clear();
+  pos.set(x, 0, z); vel.set(0, 0, 0); look.copy(pos); facing = yaw = 0; again = null;
+  crumbs.length = 0;
+  if (pal) pal.at.set(x - 1.6, 0, z + .6);
+  burst(x, 1.6, z, [0xffffff, 0xffd23f, 0x4dabff], 40, 8);
+  sfx('whoosh');
+  next();
+}
 $('shop').onclick = () => { if (!paused) send('shop'); };
 
 // Tap to walk or to use something, drag to look around, pinch or scroll to zoom.
