@@ -1,8 +1,8 @@
-import 'dart:io';
-
 import 'package:brightbound_adventures/features/world3d/world_pals.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/world_code.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -26,7 +26,7 @@ void main() {
   });
 
   test('the world has the same friends and the same steps', () {
-    final js = File('web/world3d/world.js').readAsStringSync();
+    final js = worldCode();
     for (final name in palNames) {
       expect(js, contains('["$name","'));
     }

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:brightbound_adventures/core/models/shop_item.dart';
@@ -6,6 +5,8 @@ import 'package:brightbound_adventures/features/world3d/world_games.dart';
 import 'package:brightbound_adventures/features/world3d/world_trip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/world_code.dart';
 
 void main() {
   test('a trip only goes where the child can, and leans to what they need', () {
@@ -56,7 +57,7 @@ void main() {
           hasLength(1));
     }
     expect(gameZones.keys, gameSubjects.keys);
-    final js = File('web/world3d/world.js').readAsStringSync();
+    final js = worldCode();
     for (final MapEntry(key: id, value: zone) in gameZones.entries) {
       expect(js, contains(RegExp('$id:\\{name:"[^"]+",zone:"$zone"')));
     }

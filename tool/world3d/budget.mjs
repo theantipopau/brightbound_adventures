@@ -15,7 +15,9 @@ const LIMIT = { calls: 160, triangles: 215_000, shadowCalls: 225, shadowTriangle
 const PORT = 9771, web = fileURLToPath(new URL('../../web', import.meta.url));
 const wrong = [], check = (what, value, most) => { if (value > most) wrong.push(`${what}: ${value}, at most ${most}`); };
 
-check('world.js, KB to download', Math.round(gzipSync(fs.readFileSync(`${web}/world3d/world.js`)).length / 1024), LIMIT.codeKb);
+const zipped = (f) => gzipSync(fs.readFileSync(`${web}/world3d/${f}`)).length / 1024; // games.js waits until a game is opened
+check('world.js and chunk.js, KB to download', Math.round(zipped('world.js') + zipped('chunk.js')), LIMIT.codeKb);
+check('games.js, KB to download', Math.round(zipped('games.js')), 40);
 for (const f of fs.readdirSync(`${web}/world3d/models`)) check(`${f}, KB`, Math.round(fs.statSync(`${web}/world3d/models/${f}`).size / 1024), LIMIT.modelKb);
 
 const type = { '.html': 'text/html', '.js': 'text/javascript' };

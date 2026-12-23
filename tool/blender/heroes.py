@@ -816,6 +816,110 @@ def swag():
     straps(d)
 
 
+def pavlova():
+    """Meringue, cream and fruit. It would never last a whole party."""
+    m, c = mat((.94, .84, .68), .7), mat(WHITE, .45)
+    part("head", cone(m, .60, .54, .26, at(0, 0, HEAD + .52), bevel=.09))
+    for i in range(9):
+        a = i * 2 * math.pi / 9
+        orb("head", m, .13, math.cos(a) * .52, math.sin(a) * .52, HEAD + .54, (1, 1, 1.25))
+        orb("head", c, .14, math.cos(a) * .32, math.sin(a) * .32, HEAD + .70, (1.1, 1.1, .75))
+    orb("head", c, .34, 0, 0, HEAD + .70, (1, 1, .5))
+    for i, (f, s) in enumerate(((.24, .12), (.02, .27), (-.22, .10), (-.16, -.20), (.10, -.25), (.02, .0))):
+        if i % 2:
+            orb("head", mat((.36, .62, .10), .4), .14, f, s, HEAD + .85, (1, 1, .4))
+            orb("head", mat((.92, .95, .72), .4), .05, f, s, HEAD + .90, (1, 1, .4))
+        else:
+            orb("head", mat((.86, .05, .10), .3), .13, f, s, HEAD + .89, (.9, .9, 1.15))
+            orb("head", mat((.12, .42, .12)), .07, f, s, HEAD + 1.03, (1, 1, .35))
+
+
+def bee():
+    y, d = mat((1, .70, .05), .6), mat((.03, .03, .05), .4)
+    part("head", ring(d, .60, .05, at(0, 0, HEAD + .30)))
+    for s in (-1, 1):
+        rod("head", d, .032, .028, (.10, s * .22, HEAD + .54), (.22, s * .36, HEAD + 1.00), 0)
+        orb("head", y, .13, .23, s * .37, HEAD + 1.08)
+
+
+def space_helmet():
+    """Open at the front, so every face still shows."""
+    w, r, g = mat(WHITE, .3), mat((.90, .20, .12), .35), mat((.70, .74, .80), .25, 0, 1, .5)
+    orb("head", w, .74, -.16, 0, HEAD + .22, (1.03, .92, .96))
+    part("head", ring(g, .60, .06, at(.16, 0, HEAD + .10), (math.pi / 2, 0, YAW)))
+    for s in (-1, 1):
+        rod("head", r, .20, .20, (-.05, s * .70, HEAD + .10), (-.05, s * .86, HEAD + .10), .04)
+    rod("head", g, .025, .025, (-.05, .82, HEAD + .16), (-.05, .92, HEAD + .92), 0)
+    orb("head", mat((1, .75, .10), .3, 1.2), .08, -.05, .92, HEAD + .96)
+    orb("head", r, .20, .10, 0, HEAD + .90, (.55, 1.8, .22), (-.18, 0, YAW))
+
+
+def laurel():
+    """Golden leaves for a champion."""
+    g, l = mat((1, .55, .06), .25, 0, 1, .4), mat((1, .72, .18), .3, 0, 1, .4)
+    part("head", ring(g, .60, .035, at(0, 0, HEAD + .34)))
+    for s in (-1, 1):
+        for k in range(8):
+            a = s * (.16 + k * .36)
+            orb("head", (g, l)[k % 2], .17, math.cos(a) * .62, math.sin(a) * .62, HEAD + .42 + .03 * (k % 2), (.42, .22, 1.05), (-.25, s * .5, YAW + a))
+    orb("head", mat((.80, .06, .16), .15), .09, .63, 0, HEAD + .40)
+
+
+def heart_glasses():
+    m = mat((.92, .08, .22), .25)
+
+    def one(s):
+        for k in (-1, 1):
+            orb("head", m, .115, .655, s * .245 + k * .075, HEAD + .10, (1, .35, 1), (0, 0, YAW + s * .2))
+        orb("head", m, .125, .655, s * .245, HEAD + .015, (1.12, .35, 1.12), (0, 0, YAW + s * .2))
+        orb("head", mat((1, .72, .80), .2), .035, .70, s * .245 - .07, HEAD + .13, (1, .4, 1))
+    lenses(m, one)
+
+
+def goggles():
+    m, g = mat((.05, .70, .62), .4), mat((.30, .62, .95), .08)
+    part("head", ring(mat((.06, .16, .34), .7), .625, .05, at(0, 0, HEAD + .10)))
+    for s in (-1, 1):
+        orb("head", m, .20, .62, s * .235, HEAD + .07, (1.08, .42, .88), (0, 0, YAW + s * .25))
+        orb("head", g, .155, .675, s * .245, HEAD + .07, (1.05, .35, .85), (0, 0, YAW + s * .25))
+    rod("head", m, .035, .035, (.69, -.09, HEAD + .09), (.69, .09, HEAD + .09), 0)
+
+
+def shark():
+    """A friendly shark, biting your head very gently."""
+    b, w, r = mat((.20, .40, .58), .5), mat(WHITE, .5), mat((.72, .12, .18), .6)
+    orb("head", b, .66, -.04, 0, HEAD + .44, (1.04, 1.10, .80))
+    part("head", ring(r, .60, .06, at(.02, 0, HEAD + .36)))
+    for i in range(11):  # teeth over the brow
+        a = (i - 5) * .26
+        rod("head", w, .075, .012, (.02 + math.cos(a) * .62, math.sin(a) * .62, HEAD + .39), (.02 + math.cos(a) * .64, math.sin(a) * .64, HEAD + .23), 0)
+    for k, (f, z, size) in enumerate(((-.10, .98, .24), (-.20, 1.12, .19), (-.29, 1.25, .13))):
+        orb("head", b, size, f, 0, HEAD + z, (.34, 1.15, 1.05), (-.5, 0, YAW))
+    for s in (-1, 1):
+        orb("head", w, .12, .44, s * .36, HEAD + .74)
+        orb("head", mat(DARK), .07, .53, s * .40, HEAD + .76)
+        orb("head", b, .22, -.12, s * .70, HEAD + .42, (1.25, .75, .24), (0, s * .5, YAW))
+
+
+def guitar():
+    b, d, h = mat((.86, .40, .10), .3), mat((.16, .07, .04), .5), mat((.96, .84, .62), .5)
+    tilt = .55
+    def along(t):
+        return -.66, -math.sin(tilt) * t, .74 + math.cos(tilt) * t
+    for t, r in ((0, .34), (.42, .26)):
+        rod("body", d, r + .02, r + .02, (-.55, *along(t)[1:]), (-.70, *along(t)[1:]), .02)
+        rod("body", b, r, r, (-.70, *along(t)[1:]), (-.74, *along(t)[1:]), .01)
+    rod("body", d, .11, .11, (-.74, *along(.26)[1:]), (-.755, *along(.26)[1:]), 0)
+    rod("body", d, .055, .05, along(.55), along(1.18), .01)
+    rod("body", h, .10, .08, along(1.18), along(1.42), .02)
+    for t in (1.24, 1.36):
+        for s in (-1, 1):
+            f, y, z = along(t)
+            orb("body", mat((.85, .87, .90), .2), .035, f, y + s * math.cos(tilt) * .12, z + s * math.sin(tilt) * .12)
+    rod("body", h, .07, .07, (-.76, *along(-.10)[1:]), (-.76, *along(-.06)[1:]), 0)
+    straps(mat((.12, .35, .60), .8))
+
+
 WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_hat": pirate_hat,
         "headphones": headphones, "bow": bow, "explorer_hat": explorer_hat, "star": star_clip,
         "cap": cap, "beanie": beanie, "bush_hat": bush_hat, "sun_hat": sun_hat, "chef_hat": chef_hat,
@@ -825,8 +929,10 @@ WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_ha
         "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack,
         "cork_hat": cork_hat, "surf_cap": surf_cap, "cricket_hat": cricket_hat, "galah": galah, "zinc": zinc,
         "towel": towel, "surfboard": surfboard, "joey": joey, "cricket_bat": cricket_bat,
-        "cuttlefish": cuttlefish, "shell": shell, "headlamp": headlamp, "swag": swag}
-BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat", "shell", "swag")
+        "cuttlefish": cuttlefish, "shell": shell, "headlamp": headlamp, "swag": swag,
+        "pavlova": pavlova, "bee": bee, "space_helmet": space_helmet, "laurel": laurel,
+        "heart_glasses": heart_glasses, "goggles": goggles, "shark": shark, "guitar": guitar}
+BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat", "shell", "swag", "guitar")
 NECK = ("scarf", "bow_tie", "medal", "wattle", "towel", *BACK)
 
 # pivot: (axis, degrees); "side" swings limbs forwards and back

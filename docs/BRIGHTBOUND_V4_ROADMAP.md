@@ -55,10 +55,19 @@ Asked for after the daily trips.
 - [x] **Friends who help.** At two hearts a friend who walks along gives clues, as the bosses do.
 - [x] **Clearer questions.** What to find stands apart, hints fit the question, hard words have a meaning and choices are read aloud.
 
+## Stage 3c: More reasons to come back
+
+- [x] **Medals.** Bronze, silver and gold in every mini game, worked out from best scores, with prizes along the way.
+- [x] **A home that plays back.** Nineteen things on the child's own island can be used.
+- [x] **More to wear and do.** Eight wearables, three moves and four things for home.
+- [x] **Sky.** A sun, a moon and thin cloud that follow the time of day.
+- [x] **Thin topics filled.** More sequencing, grammar, shape, chance, multiplication and division questions.
+- [x] **Mini games fetched when opened,** so the first download stays inside its budget as more are added.
+
 ## Stage 4: More mini games
 
 - [ ] **Reef dive:** fractions. **Market stall:** money and change. **Scoreboard:** adding up a backyard cricket match. **Treasure map:** grid references and compass directions. **Word surf:** word meanings.
-- [ ] **Two players, one screen.** Taking turns, each at their own level, and working together rather than against each other.
+- [ ] **Two players, one screen (on hold).** Taking turns, each at their own level, and working together rather than against each other.
 
 ## Stage 5: The outback and the high country
 

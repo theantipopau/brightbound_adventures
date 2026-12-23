@@ -134,6 +134,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
 #atop { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; width: min(720px, 100%); margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 12px 0; }
 #atop > .card:first-child { grid-row: span 2; padding: 10px 14px; }
 #atop p { margin: 0; font-size: 21px; line-height: 1.25; font-weight: 600; }
+.medals { display: flex; justify-content: center; gap: 10px; margin: 2px 0 8px; } .medals i { font-style: normal; font-weight: 600; padding: 5px 12px; border-radius: 99px; background: #efe9ff; color: #2b1c50; } .medals i.on { background: #ffe7a0; }
 #atop #aline { font-size: 16px; font-weight: 500; min-height: 20px; }
 #aclock { height: 8px; margin-bottom: 8px; border-radius: 4px; background: #e6defa; overflow: hidden; }
 #aclock i { display: block; height: 100%; background: #6b3fd4; transform-origin: left; }
@@ -322,6 +323,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
 @media (max-width: 420px) { #starbar { width: 34px; } }
 @media (max-width: 340px) { #top .pill { padding: 6px 8px; font-size: 16px; } }
 @media (max-width: 360px) { .base { gap: 3px; } .column .nudge button { min-width: 46px; } .column .count { font-size: 12.5px; } .stack { min-height: 78px; } .stack i { width: 11px; height: 11px; } .stack.b10 i { height: 34px; width: 9px; } .stack.b100 i, .stack.b1000 i { width: 16px; height: 16px; } .array { padding: 6px 2px; } .array div { gap: 4px; } .array i { width: 12px; height: 12px; } #sheet:has(.base, .array, .scales) p { margin-bottom: 6px; font-size: 18px; } .scales svg { width: 200px; } .does:has(.base, .array, .scales) { gap: 7px; } .working #popts .bank button { min-height: 48px; padding: 4px 10px; font-size: 19px; } .working .bank { gap: 7px; } .water { height: 80px; } .pathway { grid-template-columns: 18px repeat(3, 62px) 18px; gap: 4px; } #sheet:has(.pic, .compass, .drawn) p { font-size: 18px; margin-bottom: 6px; } #sheet:has(.pic) .does > p { display: none; } #sheet:has(.pic, .compass, .drawn) h2 { font-size: 17px; } .opts:has(.drawn), #sheet:has(.pic) .opts { gap: 8px; } #sheet:has(.pic) .opts button { min-height: 48px; } .compass + .time { font-size: 24px; line-height: 1; } .graph .row { grid-template-columns: 5.3em 1fr; font-size: 16px; } .signs { letter-spacing: 0; } #sheet:has(.squares) p { margin-bottom: 6px; font-size: 18px; } }
+@media (min-width: 561px) { #hint { max-width: calc(50vw - 170px); } }
 @media (max-width: 560px) { #act { bottom: 96px; } .touch #act { bottom: 216px; } }
 @media (prefers-reduced-motion: reduce) { .arrow, .tile svg, .scales .beam { transition: none; } .stack i, .array div { animation: none; } .water span { animation: none !important; } #walk, #sheet { animation: none; } }
 @media (max-width: 560px) { #phead h2 { font-size: 20px; } #phead button { padding: 6px 10px; } #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .dot { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
@@ -352,6 +354,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
 <div id="wipe" aria-hidden="true"></div>
 <div id="arcade" hidden><div id="atop"><div class="card"><div id="aclock" aria-hidden="true"><i></i></div><p id="aask" role="status"></p><p id="aline" role="status"></p></div><div class="card pill"><span class="star" aria-hidden="true"></span><span id="ascore" aria-label="Score">0</span></div><button id="aleave" class="card">Stop</button></div><div id="apicks"></div></div>
 <div id="load" role="status"><div id="walk"></div><div id="loadtext">Packing your backpack</div><div id="bar" class="card"><div id="fill"></div></div></div>
-<script src="world.js"></script>
+<link rel="modulepreload" href="chunk.js">
+<script type="module" src="world.js"></script>
 </body>
 </html>

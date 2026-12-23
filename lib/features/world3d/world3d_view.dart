@@ -444,20 +444,30 @@ class _World3DViewState extends State<World3DView> {
         final id = '${data['id']}';
         final right = (data['right'] as num?)?.toInt() ?? 0;
         if (!gameSubjects.containsKey(id)) return;
+        final had = medalCount(await gameBests());
         final record = await keepBest(id, right);
-        final best = (await gameBests())[id] ?? 0;
+        final bests = await gameBests();
+        final best = bests[id] ?? 0;
+        final prizes =
+            ShopDatabase.earned(Challenge.medals, had, medalCount(bests));
         final done = await _solvedToday();
         final coins = done.contains('game-$id') ? 0 : coinsForGame(right);
         if (coins > 0) {
           await (await SharedPreferences.getInstance())
               .setStringList(_solvedKey, [_today, ...done, 'game-$id']);
         }
+        final paid = coins > 0 ? await _pay(coins, coins, reply) : null;
         reply('played', {
-          if (coins > 0) ...await _pay(coins, coins, reply),
+          ...?paid,
           'coins': coins,
           'record': record,
           'best': best,
+          'unlocks': [
+            ...?paid?['unlocks'] as List?,
+            for (final item in prizes) item.name,
+          ],
         });
+        if (prizes.isNotEmpty && mounted) await _sendWardrobe(reply);
         await _reach('game:$id', reply);
     }
   }

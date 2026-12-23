@@ -896,6 +896,16 @@ Ava found a tiny caterpillar.|It ate leaves until it was fat.|Next, it made a ha
 Theo built a tall sandcastle.|He put a flag on the top.|A big wave rolled up the beach.|It washed the castle and the flag away.|"It" is the wave, which washed both things away.
 Mum cracked two eggs into a bowl.|She mixed in flour and milk.|Then she cooked the mix in a hot pan.|We ate the pancakes with jam.|The mix is made first, then cooked, then eaten.
 Noah heard a tap at the window.|He opened the curtain to look.|A possum was sitting on the ledge.|It saw him and ran up the tree.|The sound comes first. "It" is the possum he saw.
+Leo planted a row of peas.|Tiny green leaves poked out of the soil.|The leaves grew into tall plants.|Leo picked the fat green pods.|Seeds sprout, then grow tall, then make pods.
+Mia could not find her shoe.|She looked under her bed.|There it was, next to a dusty sock.|She put it on and ran to the bus.|She has to find the shoe before she can put it on.
+The baker mixed the dough.|He shaped it into little balls.|He put the balls in a hot oven.|Soon they were warm bread rolls.|The dough is shaped before it is baked.
+It was too dark to read.|Amira turned on her lamp.|She read three pages of her book.|Then she turned the lamp off and slept.|The lamp goes on before it can go off.
+Pop blew up a red balloon.|He tied a string to it.|Ruby let go of the string by mistake.|The balloon floated over the trees.|It floats away only after Ruby lets go.
+Jack was very thirsty.|He filled a glass with water.|He drank it all in one go.|He put the empty glass in the sink.|The glass is full first, then empty.
+A magpie found a long stick.|She carried it up to a tall tree.|She added it to her nest.|Later, she laid three eggs there.|The nest is built before the eggs are laid.
+Priya drew a big cat.|She coloured it orange.|She cut it out with scissors.|She stuck it on her bedroom door.|She must cut the cat out before she can stick it up.
+The bell rang for lunch.|We washed our hands.|We ate our sandwiches under the tree.|After lunch, we played chasey.|The words lunch and after lunch show the order.
+Max fell off his scooter.|His knee was sore and dirty.|Dad washed it with warm water.|Then he put a bandage on the clean knee.|The knee is dirty, then washed, then clean.
 ''',
   2: r'''
 Priya wanted to raise money for the animal shelter.|She decided to hold a cake stall.|On Friday, every cake was sold by noon.|The shelter spent the money on warm blankets.|The plan comes before the sale, and the sale before the spending.
@@ -910,6 +920,16 @@ The baby turtle hatches under the sand.|It digs its way up to the surface.|Once 
 Omar had never spoken to a large crowd.|He practised his speech in front of a mirror.|On the day, his voice shook at first.|By the end, everyone was clapping.|"At first" and "by the end" show the order on the day.
 We noticed that the classroom fish looked ill.|Our teacher tested the water in the tank.|The test showed that it was too warm.|We added cooler water, and the fish recovered.|The test has to happen before it can show anything.
 Jack planned to surprise Nan with breakfast.|He burnt the first two pieces of toast.|The smoke alarm woke the whole house.|"What a surprise!" laughed Nan from the doorway.|The burnt toast sets off the alarm, which wakes Nan.
+A joey is smaller than a jellybean when it is born.|It crawls up into its mother's pouch.|There, it drinks milk for many months.|When it is strong enough, it hops out for a look.|"There" means the pouch, so it must crawl in first.
+Zara found a wallet on the footpath.|A name and phone number were inside it.|Mum rang the number that night.|The next day, a grateful man collected it.|They need the number from the wallet before they can ring.
+The potter presses a lump of clay onto the wheel.|She shapes it as the wheel spins.|The wet bowl is left to dry for two days.|Once it is dry, she fires it in a kiln.|"The wet bowl" is what she shaped, and it dries before it is fired.
+Our team was losing at half-time.|The coach told us to pass more often.|We tried it, and scored twice.|That was enough to win by one goal.|"It" is passing more often, which the coach suggests first.
+Theo wanted to buy a skateboard.|He washed cars every Saturday to earn money.|By December he had saved enough.|He rode his new board all summer.|He wants it, saves for it, then rides it.
+A drop of rain lands high in the mountains.|It trickles into a small creek.|The creek joins a wide river.|At last, the river carries it to the sea.|The water moves from the creek to the river to the sea.
+The librarian showed us a very old map.|One island on it had no name.|We searched for that island in an atlas.|It turned out to be a drawing mistake!|"That island" is the one with no name on the map.
+Ava's tent leaked on the first night of camp.|Her sleeping bag was soaked by morning.|She hung it in the sun to dry.|That night, she slept in a friend's tent instead.|The bag gets wet before it is hung out to dry.
+Grapes are picked when they are sweet.|They are spread on racks in the sun.|Over a few weeks, they shrink and turn brown.|These wrinkled fruits are called sultanas.|"These wrinkled fruits" are the grapes after they shrink.
+Kai heard a strange noise in the shed.|He opened the door a crack and peeped in.|Two green eyes stared back at him.|It was only the neighbour's cat, stuck inside.|He must open the door before he can see the eyes.
 ''',
   3: r'''
 Many towns once burned their rubbish.|The smoke made the air unhealthy.|As a result, most councils banned the practice.|Rubbish is now buried, recycled or composted.|"The practice" is burning, which was banned because of the smoke.
@@ -924,6 +944,16 @@ Bread dough is mixed with yeast.|The yeast feeds on sugars in the flour.|As it f
 The council plans to close the library on Sundays.|It says that few people visit on that day.|Yet our survey counted ninety visitors last Sunday.|We therefore ask the council to think again.|The plan and its reason come before the reply to them.
 Lani entered the cave with a small torch.|Halfway in, the light flickered and died.|She put one hand on the wall and turned around.|Step by step, she felt her way back out.|She feels her way out because the torch has died.
 The first bridge was made of timber.|Termites weakened it within twenty years.|Its steel replacement opened in 1932.|That bridge still carries traffic today.|"Its replacement" can only follow the first bridge.
+Mosquitoes lay their eggs in still water.|The eggs hatch into wriggling larvae.|Each larva later becomes a pupa.|After a few days, an adult climbs out and flies off.|The text follows the life cycle: egg, larva, pupa, adult.
+The town had no doctor for three years.|Residents wrote to dozens of clinics.|One of those letters reached Dr Okafor.|She moved there the following spring.|"Those letters" are the ones the residents wrote.
+A tiny grain of sand gets inside an oyster.|The oyster coats it with a smooth layer.|It adds thousands more of these layers.|The result is a pearl.|"These layers" follow the first smooth layer.
+Noah's first bridge of paddle-pop sticks collapsed.|He studied photos of real bridges.|Most of them were built from triangles.|His second bridge used that shape and held ten books.|"That shape" is the triangle he saw in the photos.
+Gold was found near Bathurst in 1851.|Thousands of people rushed to the diggings.|They needed food, tools and beds.|Some shopkeepers grew richer than the miners.|"They" are the people who rushed there, and shops met their needs.
+Light enters the eye through the pupil.|A lens bends it onto the back of the eye.|Cells there turn the light into signals.|The brain reads those signals as a picture.|Each step starts with what the last step made.
+The orchestra had lost its conductor to the flu.|A nervous student offered to take his place.|Her hands shook as she raised the baton.|By the final note, the crowd was on its feet.|"His place" is the conductor's, so his illness comes first.
+Cane toads were brought to Queensland in 1935.|Farmers hoped they would eat beetles.|The beetles, however, lived too high on the cane.|The toads ate almost everything else instead.|The hope comes before the reason it failed.
+Isla dropped her phone in the creek.|She dried it with a towel straight away.|Even so, the screen stayed black.|A repair shop saved her photos, but not the phone.|"Even so" follows the thing that should have helped.
+Wombats dig long burrows with their claws.|A burrow stays cool on the hottest days.|During bushfires, it is also safe from the flames.|For this reason, other animals shelter there too.|"This reason" is the safety of the burrow.
 ''',
   4: r'''
 Critics predicted that the scheme would fail.|Within a year, it had doubled the number of cyclists.|Even so, those same critics refused to concede.|Their silence since then speaks for itself.|"Those same critics" refers back to the first sentence.
@@ -938,5 +968,15 @@ The company promised to cut its emissions by half.|Its own report shows that the
 Languages are always borrowing from one another.|English, for example, took "kangaroo" from Guugu Yimithirr.|The word was written down in 1770.|Since then, it has spread around the world.|The example follows the general idea, and "the word" is kangaroo.
 At first the two scientists were bitter rivals.|A shared laboratory forced them to talk.|Those conversations grew into a joint theory.|It won them a prize they accepted together.|"Those conversations" are the talks the laboratory forced.
 The drought emptied the river by March.|Farmers turned to water stored underground.|They pumped it faster than rain could replace it.|Now even the deepest wells are failing.|The wells fail because of the pumping, not before it.
+The inventor applied for a patent in March.|Her claim was rejected as too vague.|She spent the winter rewriting it.|The revised version was accepted without question.|"The revised version" is the claim she rewrote.
+Cities absorb heat during the day.|Concrete and bitumen release it slowly after dark.|As a result, city nights stay warmer than those in the country.|Planting trees is one way to reduce this effect.|"This effect" is the warmer nights, which must be explained first.
+Few readers noticed the novel when it appeared.|A film version changed that overnight.|Suddenly, bookshops could not keep up with demand.|The author, who had died years before, never knew.|"That" is the lack of readers, and the demand follows the film.
+Early maps showed a great southern land.|No European had actually seen it.|Its shape was simply guessed.|Later voyages replaced those guesses with coastlines.|"Those guesses" are the invented shapes on early maps.
+The committee asked the public for ideas.|More than four hundred were submitted.|Only three of these were ever discussed.|It is little wonder that residents feel ignored.|"These" are the ideas, and the feeling follows from how few were discussed.
+When a star runs out of fuel, its core collapses.|The outer layers are blasted into space.|This debris drifts for millions of years.|Some of it eventually forms new stars and planets.|"This debris" is what was blasted into space.
+Many people believe that goldfish forget within seconds.|Researchers trained some to push a lever for food.|Months later, the fish still remembered how.|The popular belief, it seems, is simply wrong.|The belief comes first, then the test, then what it shows.
+Harriet had rehearsed the apology for days.|When the door opened, every word deserted her.|She held out the broken violin instead.|Her grandmother looked at it, and began to laugh.|"Instead" means instead of the words she forgot.
+Some argue that homework builds discipline.|There is some evidence for this in older students.|For younger children, however, the benefit is tiny.|Schools should set homework with that difference in mind.|"That difference" is between older and younger students.
+The first submarine cables carried only telegraph messages.|A single word could cost a day's wages.|Prices fell as more cables were laid.|Today, similar cables carry almost all internet traffic.|The text moves from the first cables to today.
 ''',
 };

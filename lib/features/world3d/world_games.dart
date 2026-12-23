@@ -88,6 +88,23 @@ Future<bool> keepBest(String id, int right) async {
   return true;
 }
 
+/// Right answers needed for bronze, silver and gold. A quick game gives more
+/// goes in two minutes, so it asks for more. The world shows the same numbers.
+const gameMedals = {
+  'dig': [3, 6, 9],
+  'rocket': [6, 12, 18],
+  'bridge': [3, 6, 9],
+  'kite': [8, 16, 24],
+  'cave': [3, 6, 9],
+  'shadow': [5, 10, 15],
+  'stars': [5, 10, 15],
+};
+
+/// Medals won so far: up to three for each game. They follow from the best
+/// scores, so nothing more is saved and none can be lost.
+int medalCount(Map<String, int> bests) => gameMedals.entries.fold(0,
+    (n, e) => n + e.value.where((goal) => (bests[e.key] ?? 0) >= goal).length);
+
 /// 5c coins for a game: one for each right answer, up to ten, for the first
 /// go each day. Later goes are for fun.
 int coinsForGame(int right) => right.clamp(0, 10);

@@ -404,10 +404,206 @@ Item _grammar(int level, Random r) {
     3 =>
       _pick(r, [_verbHas, _compare, _meOrI, (Random r) => _wordClass(3, r)])(r),
     4 => _pick(r, [_verbHas, _meOrI, (Random r) => _wordClass(4, r)])(r),
-    5 => _pick(r, [_farSubject, _meOrI, _verbHas])(r),
-    6 => _pick(r, [_farSubject, _passive])(r),
-    _ =>
-      _pick(r, [_passive, (Random r) => _written(grammarLines[level]!, r)])(r),
+    5 => _pick(r, [_farSubject, _meOrI, _verbHas, _linked])(r),
+    6 => _pick(r, [_farSubject, _passive, _linked, _clauses, _eachOf])(r),
+    7 =>
+      _pick(r, [_passive, _linked, _clauses, _eachOf, _sameForm, _nounOf])(r),
+    _ => _pick(r, [_passive, _clauses, _eachOf, _sameForm, _nounOf])(r),
+  };
+}
+
+/// Who, whose or which, joining two ideas about one person or thing.
+Item _linked(Random r) {
+  final people = _pick(r, [
+    'student', 'neighbour', 'pilot', 'nurse', 'farmer', 'actor', 'coach', //
+    'dentist', 'baker', 'artist',
+  ]);
+  final (gap, right, why) = _pick(r, [
+    for (final did in [
+      'won the prize',
+      'found my wallet',
+      'lives next door',
+      'wrote this letter',
+      'painted the mural',
+      'called for help',
+    ])
+      (
+        'The $people ___ $did is my cousin.',
+        'who',
+        'Who stands in for the $people, the one doing the action.'
+      ),
+    for (final has in ['dog', 'car', 'garden', 'violin', 'bike', 'phone'])
+      (
+        'The $people ___ $has was stolen rang the police.',
+        'whose',
+        'Whose shows that the $has belongs to the $people.'
+      ),
+    for (final (thing, was) in [
+      ('bridge', 'opened in 1932'),
+      ('museum', 'has free entry'),
+      ('storm', 'lasted all night'),
+      ('path', 'leads to the lake'),
+      ('ferry', 'leaves at noon'),
+      ('old theatre', 'was once a bank'),
+    ])
+      (
+        'The $thing, ___ $was, is on the front page today.',
+        'which',
+        'Which adds a fact about a thing. Who is for people.'
+      ),
+  ]);
+  return (
+    text: 'Which word completes the sentence?\n$gap',
+    right: right,
+    wrong: _some(r,
+        ['who', 'whose', 'which', 'where', 'when'].where((w) => w != right), 3),
+    why: why,
+  );
+}
+
+/// opening of the subordinate clause, the rest of it, the main clause
+const _joined = [
+  ['although', 'the track was steep', 'we reached the lookout by noon'],
+  ['because', 'the bus was late', 'Kim missed the first act'],
+  ['when', 'the siren sounded', 'everyone left the pool'],
+  ['if', 'the wind drops', 'the race will go ahead'],
+  ['while', 'the soup simmered', 'Omar set the table'],
+  ['after', 'the storm passed', 'the crew repaired the roof'],
+  ['before', 'the sun rose', 'the fishing boats left the harbour'],
+  ['unless', 'it rains soon', 'the dam will be empty by May'],
+  ['until', 'the paint dries', 'nobody can use the front door'],
+  ['since', 'the shop closed', 'the street has been quiet'],
+  ['as', 'the curtain fell', 'the audience rose to its feet'],
+  ['even though', 'she was nervous', 'Lani sang every note perfectly'],
+  ['whenever', 'the phone rings', 'the parrot says hello'],
+  ['once', 'the votes were counted', 'the mayor thanked her rivals'],
+];
+
+Item _clauses(Random r) {
+  final [word, rest, main] = _pick(r, _joined);
+  final under = '$word $rest', first = r.nextBool(), wantMain = r.nextBool();
+  final sentence = first ? '${_cap(under)}, $main.' : '${_cap(main)} $under.';
+  return (
+    text: 'Which part is the ${wantMain ? 'main' : 'subordinate'} clause?\n'
+        '$sentence',
+    right: wantMain ? main : under,
+    wrong: [
+      wantMain ? under : main,
+      word,
+      main.split(' ').take(2).join(' '),
+    ],
+    why: wantMain
+        ? 'It makes sense by itself. The part with "$word" does not.'
+        : 'It starts with "$word" and cannot stand alone.',
+  );
+}
+
+/// The number word decides the verb, not the noun beside it.
+Item _eachOf(Random r) {
+  final one = r.nextBool();
+  final start = _pick(
+      r,
+      one
+          ? ['Each', 'One', 'Every one', 'Only one']
+          : ['Both', 'Several', 'Many', 'A few']);
+  final things = _pick(r, [
+    'paintings', 'players', 'windows', 'reports', 'boats', 'dancers', //
+    'bridges', 'recipes', 'students', 'machines',
+  ]);
+  final (verb, other, end) = _pick(r, [
+    ('is', 'are', 'ready for the inspection'),
+    ('has', 'have', 'a number on the back'),
+    ('was', 'were', 'chosen by the judges'),
+    ('needs', 'need', 'a second look'),
+  ]);
+  return (
+    text: 'Which sentence is correct?\n'
+        'Look closely at the verb.',
+    right: '$start of the $things ${one ? verb : other} $end.',
+    wrong: [
+      '$start of the $things ${one ? other : verb} $end.',
+      '$start of the $things ${one ? 'be' : 'been'} $end.',
+      '$start of the $things being $end.',
+    ],
+    why: one
+        ? '"$start" means a single one, so the verb is "$verb".'
+        : '"$start" means more than one, so the verb is "$other".',
+  );
+}
+
+/// Every item in a list takes the same form.
+Item _list(Random r) {
+  final [a, b, c] = _some(
+      r,
+      const [
+        ('swimming', 'to swim'),
+        ('painting', 'to paint'),
+        ('cooking', 'to cook'),
+        ('hiking', 'to hike'),
+        ('reading', 'to read'),
+        ('dancing', 'to dance'),
+        ('gardening', 'to garden'),
+        ('fishing', 'to fish'),
+        ('cycling', 'to cycle'),
+        ('singing', 'to sing'),
+      ],
+      3);
+  final who = '${_pick(r, _people)} ${_pick(r, ['enjoys', 'loves'])}';
+  return (
+    text: 'Which sentence keeps every item in the list in the same form?',
+    right: '$who ${a.$1}, ${b.$1} and ${c.$1}.',
+    wrong: [
+      '$who ${a.$1}, ${b.$1} and ${c.$2}.',
+      '$who ${a.$1}, ${b.$2} and ${c.$1}.',
+      '$who ${a.$2}, ${b.$1} and ${c.$1}.',
+    ],
+    why: 'All three words end in "ing", so the list matches.',
+  );
+}
+
+/// noun, verb, adjective, adverb, past tense
+const _families = [
+  ['decision', 'decide', 'decisive', 'decisively', 'decided'],
+  ['creation', 'create', 'creative', 'creatively', 'created'],
+  ['persuasion', 'persuade', 'persuasive', 'persuasively', 'persuaded'],
+  ['destruction', 'destroy', 'destructive', 'destructively', 'destroyed'],
+  ['explanation', 'explain', 'explanatory', 'explainable', 'explained'],
+  ['success', 'succeed', 'successful', 'successfully', 'succeeded'],
+  ['belief', 'believe', 'believable', 'believably', 'believed'],
+  ['attraction', 'attract', 'attractive', 'attractively', 'attracted'],
+  ['protection', 'protect', 'protective', 'protectively', 'protected'],
+  ['competition', 'compete', 'competitive', 'competitively', 'competed'],
+  ['enjoyment', 'enjoy', 'enjoyable', 'enjoyably', 'enjoyed'],
+  ['imagination', 'imagine', 'imaginative', 'imaginatively', 'imagined'],
+  ['division', 'divide', 'divisive', 'divisively', 'divided'],
+  ['suspicion', 'suspect', 'suspicious', 'suspiciously', 'suspected'],
+  ['repetition', 'repeat', 'repetitive', 'repetitively', 'repeated'],
+  ['response', 'respond', 'responsive', 'responsively', 'responded'],
+  ['comparison', 'compare', 'comparable', 'comparably', 'compared'],
+  ['defence', 'defend', 'defensive', 'defensively', 'defended'],
+];
+
+Item _nounOf(Random r) {
+  final [noun, verb, adjective, adverb, past] = _pick(r, _families);
+  return switch (r.nextInt(3)) {
+    0 => (
+        text: 'Which noun comes from the verb "$verb"?',
+        right: noun,
+        wrong: [adjective, adverb, past],
+        why: 'You can say "the $noun", so it is a noun.',
+      ),
+    1 => (
+        text: 'What kind of word is "$adjective"?',
+        right: 'adjective',
+        wrong: ['noun', 'verb', 'preposition'],
+        why: 'It describes what something is like.',
+      ),
+    _ => (
+        text: 'What kind of word is "$noun"?',
+        right: 'noun',
+        wrong: ['adjective', 'verb', 'adverb'],
+        why: 'You can put "the" in front of it: the $noun.',
+      ),
   };
 }
 
@@ -470,7 +666,7 @@ Item _capitals(Random r) {
   );
 }
 
-Item _list(Random r) {
+Item _sameForm(Random r) {
   final who = _pick(r, _people), t = _some(r, _things, 4);
   final verb = _pick(r, ['packed', 'found', 'bought', 'carried', 'lost']);
   return _which(

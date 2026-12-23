@@ -136,6 +136,16 @@ final _numbers = _patterns(const [
   (r'altogether', 'Put all the parts together.'),
   (r'impossible', 'Impossible means it can never happen.'),
   (r'certain\?', 'Certain means it must happen.'),
+  (
+    r'chance that they do',
+    'Those who do both are counted in each group. Count them once.'
+  ),
+  (
+    r'chance that .* About how many',
+    'Multiply the chance by how many there are.'
+  ),
+  (r'ends of a prism', 'Picture the two ends. Then join their corners.'),
+  (r'make a straight line', 'The angles on a straight line add to 180°.'),
   (r'likely', 'The more there are, the more likely you take one.'),
   (r'both are', 'Find the chance of one, then multiply.'),
   (r'What is the chance', 'How many do you want? How many are there in all?'),
@@ -169,7 +179,7 @@ final _numbers = _patterns(const [
 final _words = _patterns(const [
   (
     r'closest in meaning|same as "|nearly the same',
-    'Swap it into a sentence. Does it still mean the same?'
+    'Swap it into a sentence. Does the meaning change?'
   ),
   (r'opposite', 'Think of what the word means, then turn it around.'),
   (r'simile', 'Look for "like" or "as".'),
@@ -192,6 +202,12 @@ final _words = _patterns(const [
   (r'joins these', 'Say both facts in one sentence of your own.'),
   (r'(is|word) a verb', 'Which word is something you can do?'),
   (r'abstract noun', 'Look for something you cannot see or touch.'),
+  (
+    r'comes from the verb|kind of word is',
+    'Try putting "the" or "very" in front.'
+  ),
+  (r'same form', 'Do all the words in the list end the same way?'),
+  (r'closely at the verb', 'Is the sentence about one, or more than one?'),
   (r'\bnoun', 'Look for the name of a person, place or thing.'),
   (r'pronoun|can replace', 'Look for a word that stands in for a name.'),
   (r'does the verb have to match', 'Who or what is the sentence about?'),

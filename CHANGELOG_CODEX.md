@@ -2,6 +2,22 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Medals, a home that plays back, and fresh questions
+
+**Medals.** Every mini game now has a bronze, a silver and a gold to win. The start panel shows what each needs, and the end panel says how far off the next one is. Medals come from the best scores children already have, so nobody starts again from nothing. They unlock a space helmet, a guitar, a laurel wreath, a champion move and a winners podium.
+
+**A home that does something.** The things children buy for their island used to stand there. Now they can bounce on the trampoline, splash in the pool, ride the slide and the swing, play a tune, nap in the tent, spin the globe or look through the telescope. Nineteen things can be used, and some share a fact.
+
+**More to wear and do.** Eight things to wear: a pavlova hat, a bee hat, a shark hat, a space helmet, a laurel wreath, heart glasses, flying goggles and a guitar. Three moves: a cartwheel, juggling and a champion pose. Four things for home: a trampoline, a paddling pool, a marimba and a podium.
+
+**A sky worth looking at.** The sun hangs low and glows at dawn and dusk, the moon comes up at night, and thin cloud drifts across.
+
+**Fresh questions.** Some topics ran short of variety, so children could see the same question again soon. There are ten more stories to put in order in each year band, five new kinds of grammar question and nine new kinds of number question on shape, chance, multiplication and division. Each has a hint of its own. No teacher has reviewed them yet.
+
+**Smaller download.** The mini games are now fetched when a child opens one, not at the start.
+
+**Fixed.** About one path puzzle in ten thousand started already solved. The tip about walking was partly hidden by the yellow button on wide screens.
+
 ## 2026-12-23 - Friends who know you, and clearer questions
 
 **Real conversations.** The eleven islanders used to say one of three lines. Now each has things to ask, and what the child picks changes the answer. They also tell jokes, share tips and notice things: the hero's hat, their stars, or the rare animal they found.

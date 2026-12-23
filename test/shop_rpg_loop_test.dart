@@ -11,6 +11,8 @@ import 'package:brightbound_adventures/features/world3d/world_home.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/world_code.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -47,7 +49,7 @@ void main() {
     expect(await homeThings(), {4: 'home_bench'});
 
     // Each one has a shape in 3D.
-    final js = File('web/world3d/world.js').readAsStringSync();
+    final js = worldCode();
     for (final i in ShopDatabase.getByCategory(ShopCategory.home)) {
       expect(js, contains(RegExp('[,{]${i.id}:')));
     }
@@ -92,7 +94,7 @@ void main() {
     expect([look['face'], look['voice'], look['joy']],
         ['sleepy', 'robot', 'hooray']);
     // Every choice but the first of its kind changes something in 3D.
-    final js = File('web/world3d/world.js').readAsStringSync();
+    final js = worldCode();
     for (final kind in ShopCategory.values.where((k) => k.isTrait)) {
       for (final item in ShopDatabase.getByCategory(kind).skip(1)) {
         expect(js, contains(RegExp('[,{]${item.id.split('_').last}:')),

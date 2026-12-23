@@ -94,7 +94,7 @@
           fetch('world3d/' + f, { priority: 'low' }).catch(function () { /* the world asks again */ });
         });
       }
-      fetchAll(['index.html', 'world.js', 'models/' + hero + '.glb']);
+      fetchAll(['index.html', 'chunk.js', 'world.js', 'models/' + hero + '.glb']);
       var islands = ['word-woods', 'number-nebula', 'math-facts', 'story-springs',
         'science-explorers', 'creative-corner', 'puzzle-peaks', 'adventure-arena'
       ].map(function (m) { return 'models/' + m + '.glb'; });

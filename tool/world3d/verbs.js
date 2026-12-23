@@ -107,7 +107,8 @@ export function tilesFor() {
     const [a, b] = right[k] ?? any([[0, 1], [0, 2]]), by = right[k] ? between(1, (b - a + 4) % 4 === 2 ? 1 : 3) : between(0, 3);
     return [(a + by) % 4, (b + by) % 4];
   });
-  return { from, to, open, right };
+  const made = { from, to, open, right };
+  return trace(made).joined ? tilesFor() : made; // once in a while the turns undo themselves
 }
 /** The tiles joined up from the start, and whether the last one reaches the end. */
 export function trace({ from, to, open }) {

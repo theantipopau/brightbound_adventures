@@ -1,8 +1,11 @@
 import 'dart:math';
 
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/features/world3d/world_games.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/world_code.dart';
 
 void main() {
   test('the bank fills two minutes of every game at every level', () {
@@ -31,5 +34,22 @@ void main() {
     expect(await keepBest('dig', 0), isFalse);
     expect(await gameBests(), {'cave': 4});
     expect([coinsForGame(-3), coinsForGame(4), coinsForGame(99)], [0, 4, 10]);
+  });
+
+  test('medals follow from best scores, the same in the world', () {
+    expect(gameMedals.keys, gameSubjects.keys);
+    expect(medalCount({}), 0);
+    expect(medalCount({'rocket': 12, 'dig': 2, 'cave': 40, 'old': 9}), 5);
+    final js = worldCode();
+    for (final MapEntry(key: id, value: goals) in gameMedals.entries) {
+      expect(js, contains('$id:[${goals.join(',')}]'));
+    }
+    // Every medal prize can be won.
+    final most = gameMedals.length * 3;
+    for (final i in ShopDatabase.allItems) {
+      if (i.need case (Challenge.medals, final goal)) {
+        expect(goal, lessThanOrEqualTo(most), reason: i.id);
+      }
+    }
   });
 }

@@ -22,11 +22,13 @@ import { clue } from './friend.js';
 import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
 import { airAt, drift, nightAir, southernCross, stars } from './air.js';
 import { openBook } from './book.js';
-import { GAMES, Game } from './games.js';
+import { GAMES } from './gamelist.js';
 import { plantMesh } from './garden.js';
 import { clue as bushClue, hiding } from './clues.js';
 import { RARE, an, bush, creature, scroll } from './secrets.js';
 import { homeLand, onSpot } from './home.js';
+import { USES } from './homeplay.js';
+import { MEDALS, medalsFor } from './rounds.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
 import { chest, crystal, muddlet, props } from './things.js';
@@ -261,12 +263,21 @@ class Actor {
       this.fidget = 6 + Math.random() * 8;
       this.act = { name: this.habit && Math.random() < .4 ? this.habit : WAITING[Math.floor(Math.random() * WAITING.length)], at: 0, idle: true };
     }
-    let { spin = 0, flip = 0, up = 0, nap = false } = glee ?? {};
+    let { spin = 0, flip = 0, up = 0, nap = false, roll = 0, balls = 0 } = glee ?? {};
     if (this.act && ((run > .05 || airborne) && !this.act.air || (this.act.at += dt) >= MOVES[this.act.name][0])) this.act = null;
     if (this.act) {
       const [long, move] = MOVES[this.act.name];
-      ({ spin = 0, flip = 0, up = 0, nap = false } = move(w, this.act.at / long, this.act.at) ?? {});
+      ({ spin = 0, flip = 0, up = 0, nap = false, roll = 0, balls = 0 } = move(w, this.act.at / long, this.act.at) ?? {});
     }
+    if (balls && !this.balls) {
+      this.balls = [0xff5d5d, 0xffc21a, 0x4dabff].map((c) => new THREE.Mesh(new THREE.IcosahedronGeometry(.17, 1), clay(c)));
+      this.root.add(...this.balls);
+    }
+    this.balls?.forEach((b, k) => { // each goes up from one paw and down to the other
+      const a = (t * .75 + k / 3) % 1, right = a < .5, v = a * 2 % 1;
+      b.visible = balls > 0; b.scale.setScalar(balls || .01);
+      b.position.set((right ? 1 : -1) * (.5 - v), .95 + Math.sin(v * Math.PI) * 1.75, .85);
+    });
     if (this.land && !airborne) { w.squash -= Math.sin(this.land / .28 * Math.PI) * .2; quick = 30; }
     const p = this.pose, k = 1 - Math.exp(-dt * quick);
     for (const key in w) p[key] += (w[key] - p[key]) * k;
@@ -280,10 +291,10 @@ class Actor {
     set('earL', QA.setFromAxisAngle(SIDE, -p.ears * .5).multiply(QB.setFromAxisAngle(FRONT, -p.ears * .35)));
     set('earR', QA.setFromAxisAngle(SIDE, -p.ears * .5).multiply(QB.setFromAxisAngle(FRONT, p.ears * .35)));
     setFace(this.face, p.open, p.wide, p.brow, p.frown);
-    this.body.quaternion.setFromAxisAngle(UP, spin).multiply(this.rest).multiply(QB.setFromAxisAngle(SIDE, p.lean + flip));
+    this.body.quaternion.setFromAxisAngle(UP, spin).multiply(this.rest).multiply(QB.setFromAxisAngle(SIDE, p.lean + flip)).multiply(QC.setFromAxisAngle(FRONT, roll));
     // A flip goes round the hero's middle, not their feet.
-    this.body.position.set(0, flip ? 1.1 : 0, 0);
-    if (flip) this.body.position.sub(tmpF.set(0, 1.1, 0).applyQuaternion(this.body.quaternion));
+    this.body.position.set(0, flip || roll ? 1.1 : 0, 0);
+    if (flip || roll) this.body.position.sub(tmpF.set(0, 1.1, 0).applyQuaternion(this.body.quaternion));
     this.body.position.y += up;
     this.body.scale.set(1 - p.squash * .5, 1 + p.squash, 1 - p.squash * .5);
     if (this.part.body) this.part.body.position.y = this.base + p.bob;
@@ -326,6 +337,10 @@ const MOVES = {
   surf: [4, (w, u, t) => { const k = swell(u), b = Math.sin(t * 3.2); Object.assign(w, { liftL: -1.35 * k, liftR: 1.35 * k, split: .5 * k, tip: b * .3 * k, lean: .18 * k, squash: (.1 + Math.abs(b) * .05) * k, open: .3 * k, wide: 1.2, brow: .5 }); return { spin: 1.2 * k, up: (.25 + Math.sin(t * 3.2 + 1) * .2) * k }; }],
   bowl: [2.2, (w, u, t) => { const run = u < .5, a = run ? 0 : Math.min(1, (u - .5) * 4), s = Math.sin(t * 16); Object.assign(w, run ? { legL: s * .8, legR: -s * .8, swingL: -s * .7, swingR: s * .7, lean: .15 } : { swingR: -Math.PI * (1 - a) - .7 * a, swingL: .6 * a, legL: -.7 * (1 - a), legR: .5 * a, lean: .45 * a, open: .7, wide: 1.2 }); return { up: run ? Math.abs(s) * .12 : (1 - a) * .5 }; }],
   swoop: [3, (w, u, t) => { const k = swell(u), s = Math.sin(t * 17); Object.assign(w, { liftL: -2.55 * k, liftR: 2.55 * k, legL: s * .7 * k, legR: -s * .7 * k, nod: .25 * k, squash: .1 * k, open: .8 * k, wide: .8, brow: k, turn: Math.sin(t * 4) * .4 * k }); return { spin: u * Math.PI * 4 }; }],
+  sit: [99, (w, u, t) => { Object.assign(w, { legL: -1.4, legR: -1.4, liftL: -.5, liftR: .5, swingL: -.5, swingR: -.5, lean: Math.sin(t * 3) * .12, open: .5, wide: 1.25, brow: .8 }); }],
+  cartwheel: [1.7, (w, u) => { const k = swell(u); Object.assign(w, { liftL: -2.7 * k, liftR: 2.7 * k, split: .75 * k, open: .6, wide: 1.2 }); return { roll: (u * u * (3 - 2 * u)) * Math.PI * 2, up: wavy(u) * .7 }; }],
+  juggle: [4.5, (w, u, t) => { const k = swell(u), b = Math.sin(t * 9); Object.assign(w, { swingL: (-1.15 - b * .3) * k, swingR: (-1.15 + b * .3) * k, nod: -.28 * k, turn: Math.sin(t * 4.5) * .2 * k, open: .35, wide: .9, brow: .7 * k, bob: Math.abs(b) * .05 }); return { balls: k }; }],
+  champion: [4, (w, u, t) => { const k = swell(u), b = Math.sin(t * 8), flex = u > .5; Object.assign(w, flex ? { liftL: (-1.5 + b * .15) * k, liftR: (1.5 - b * .15) * k, swingL: -.9 * k, swingR: -.9 * k, squash: .06 * b, lean: -.1, wide: 1.3, open: .3 } : { liftL: (-2.5 + b * .2) * k, liftR: (2.5 + b * .2) * k, tip: b * .16, open: .8, wide: 1.2, ears: .5 }, { brow: .8 }); return { up: flex ? 0 : Math.abs(b) * .28 * k, spin: flex ? Math.sin((u - .5) * Math.PI * 2) * .7 : 0 }; }],
   flip: [.95, (w, u) => { Object.assign(w, { legL: -1.2, legR: -1.2, swingL: -.8, swingR: -.8 }); return { up: wavy(u) * 2, flip: -(u * u * (3 - 2 * u)) * Math.PI * 2 }; }],
 };
 const tmpF = new THREE.Vector3();
@@ -395,6 +410,34 @@ function label(text, colour = '#fff', bg = '#2b1c50', width = 7) {
   return s;
 }
 
+/** The sun or the moon, where it hangs, its light on the sky, and how much cloud streaks the sky. */
+function lights(id, now, dark) {
+  const hour = now?.hour ?? (dark ? 'night' : 'day'), low = hour === 'dawn' || hour === 'dusk' || id === 'bg_outback';
+  const shown = id === 'bg_space' || now?.weather === 'rain' ? 0 : 1;
+  return {
+    orb: { value: new THREE.Vector3(...(low ? [.3, .17, -.94] : [.36, .2, -.91])).normalize() },
+    hue: { value: new THREE.Color(hour === 'night' ? 0xe8efff : low ? 0xfff0b8 : 0xfffbe0) },
+    blush: { value: new THREE.Color(hour === 'night' ? 0x6f86d8 : hour === 'dawn' ? 0xffc0b0 : low ? 0xff8a6a : 0xffffff) },
+    kind: { value: new THREE.Vector4(shown, hour === 'night' ? 1 : 0, low ? 1 : .35, id === 'bg_space' ? 0 : hour === 'night' ? .3 : low ? .75 : .55) }, // shown, moon, glow, streaks
+  };
+}
+const HEAVENLY = `varying vec3 d; uniform vec3 top, low, orb, hue, blush; uniform vec4 kind; uniform float edge, t;
+  void main(){
+    vec3 v = normalize(d); float h = v.y;
+    vec3 c = mix(low, top, smoothstep(edge, .4, h));
+    float near = max(dot(v, orb), 0.), away = acos(min(near, 1.));
+    float rise = smoothstep(0., .09, h); // the sea fades to the plain colour of the horizon, so the sky must meet it
+    c = mix(c, blush, rise * kind.x * kind.z * .75 * pow(near, 7.) * (1. - smoothstep(0., .5, h)));
+    float a = atan(v.x, -v.z), s = sin(a * 5. + t * .008 + sin(h * 19. + a * 3.) * 1.2) * sin(h * 46. + sin(a * 8. - t * .012) * 1.6);
+    float streak = smoothstep(.25, .95, s) * smoothstep(.03, .12, h) * (1. - smoothstep(.3, .55, h));
+    c = mix(c, mix(vec3(1.), blush, .45), streak * kind.w * .55);
+    c += rise * hue * kind.x * (.34 * exp(-away * 9.) + .16 * exp(-away * 28.));
+    float disc = 1. - smoothstep(.062, .066, away);
+    float shade = kind.y * smoothstep(.02, .06, distance(v, normalize(orb + vec3(.03, .012, 0.))) ) ;
+    c = mix(c, kind.y > .5 ? mix(hue * .82, hue, shade) : hue, disc * kind.x);
+    gl_FragColor = vec4(c, 1.);
+    #include <colorspace_fragment>
+  }`;
 let heavens, air = null, floating = null; // air: the hour, season and weather, once the game has begun
 function sky(id) {
   if (heavens) { scene.remove(heavens); heavens.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
@@ -411,9 +454,10 @@ function sky(id) {
   if (dark) { const s = stars(); s.onBeforeRender = () => s.position.copy(camera.position); heavens.add(s); }
   if (id === 'bg_cross') heavens.add(southernCross());
   const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: top }, low: { value: low }, edge: { value: id === 'bg_space' ? -.6 : 0 } }, // space has no sea to meet
-    vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: 'varying float h; uniform vec3 top, low; uniform float edge; void main(){ gl_FragColor = vec4(mix(low, top, smoothstep(edge, .4, h)), 1.);\n#include <colorspace_fragment>\n}',
+    side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: top }, low: { value: low }, edge: { value: id === 'bg_space' ? -.6 : 0 }, // space has no sea to meet
+      ...lights(id, real ? air : null, dark), t: clock },
+    vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: HEAVENLY,
   }));
   dome.onBeforeRender = () => dome.position.copy(camera.position);
   dome.frustumCulled = false;
@@ -884,12 +928,25 @@ const gamesAt = (zone) => { const own = Object.keys(GAMES).filter((id) => GAMES[
 function offer(zone) {
   const ids = gamesAt(zone);
   if (ids.length === 1) return brief(ids[0]);
-  open('Mini games', 'Which one would you like to play?', [...ids.map((id) => [GAMES[id].name, () => brief(id)]), ['Not now', close, 'skip']]);
+  open('Mini games', 'Which one would you like to play?', [...ids.map((id) => [`${GAMES[id].name} ${CUPS.slice(0, medalsFor(id, cfg.games?.[id])).join('')}`.trim(), () => brief(id)]), ['Not now', close, 'skip']]);
 }
+const CUPS = ['\u{1F949}', '\u{1F948}', '\u{1F947}'];
+/** The three medals of a game, what each needs, and which are won. */
+function medals(id, best = 0) {
+  const row = document.createElement('span'), names = ['bronze', 'silver', 'gold'], won = medalsFor(id, best);
+  row.className = 'medals';
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', MEDALS[id].map((n, k) => `${names[k]} for ${n} right${k < won ? ', won' : ''}`).join('; '));
+  row.append(...MEDALS[id].map((n, k) => Object.assign(document.createElement('i'), { className: k < won ? 'on' : '', textContent: `${CUPS[k]} ${k < won ? '\u2713' : n}` })));
+  $('pread').replaceChildren(row);
+}
+const fetchGames = () => import('./games.js');
 function brief(id) {
+  fetchGames().catch(() => { /* asked for again on Play */ });
   const { name, how } = GAMES[id], best = cfg.games?.[id], paid = cfg.done.includes(`game-${id}`);
   open(name, `${how}\nIt takes two minutes.${best ? ` Your best is ${best}.` : ''}\n${paid ? 'You have earned today\u2019s coins here, so this one is just for fun.' : `Your first go today pays ${money(1)} for each right answer, up to ${money(10)}.`}`,
     [['Play', (b) => { b.disabled = true; send('game', { id }); }, 'go'], ['Not now', close]]);
+  medals(id, best);
   $('say').hidden = !window.speechSynthesis;
   $('say').onclick = () => speak(how);
 }
@@ -905,7 +962,15 @@ function tone(k) {
     o.connect(v).connect(notes.destination); o.start(t); o.stop(t + .52);
   } catch (_) { /* no audio */ }
 }
-function begins(d) {
+async function openGame(d) {
+  try {
+    const { Game } = await fetchGames();
+    wipe(() => begins(d, Game));
+  } catch (_) {
+    open('The game could not be fetched', 'Check the internet, then load the page again.', [['Done', close, 'go']]);
+  }
+}
+function begins(d, Game) {
   if (arcade) return;
   hush(); halt(); keys.clear();
   $('panel').classList.remove('on');
@@ -916,13 +981,14 @@ function begins(d) {
 }
 let played = null;
 function results(d) {
-  const { id, right, tried, extra } = played;
+  const { id, right, tried, extra } = played, had = medalsFor(id, cfg.games?.[id]), won = medalsFor(id, d.best), next = MEDALS[id][won];
   if (d.coins) { purse(d.purse); cfg.done.push(`game-${id}`); }
   (cfg.games ??= {})[id] = d.best;
   if (d.level || d.unlocks?.length) news ??= d;
   if (right) celebrate(pos); else sfx('popup');
-  open(right ? 'Well played!' : 'Good try!', [`You got ${right} right${tried > right ? ` out of ${tried}` : ''}.`, extra, d.record && right > 1 && 'That is your best so far!', d.coins && `+${money(d.coins)} to spend`].filter(Boolean).join('\n'),
+  open(right ? 'Well played!' : 'Good try!', [`You got ${right} right${tried > right ? ` out of ${tried}` : ''}.`, extra, won > had ? `You won ${['bronze', 'silver', 'gold'][won - 1]}!` : d.record && right > 1 && 'That is your best so far!', next && won < 3 && `${next - d.best} more than your best wins ${['bronze', 'silver', 'gold'][won]}.`, d.coins && `+${money(d.coins)} to spend`].filter(Boolean).join('\n'),
     [['Play again', (b) => { b.disabled = true; send('game', { id }); }], ['Done', close, 'go']], false);
+  medals(id, d.best);
 }
 
 // ---- the visitor -----------------------------------------------------------
@@ -967,7 +1033,8 @@ function stand(k) {
 }
 /** To the child's island, or back to where they were. */
 function travel() {
-  if (paused || battle || mending) return;
+  if (paused || battle || mending || ride) return;
+  again = null;
   halt(); keys.clear();
   burst(pos.x, 1.6, pos.z, [0xffffff, 0xffd23f, 0x4dabff], 40, 8);
   if (atHome) pos.copy(back); else { back = pos.clone().setY(0); pos.set(homeAt.x, 0, homeAt.z + 1); }
@@ -989,7 +1056,7 @@ const owned = (id) => cfg.shop.items.find((i) => i.id === id);
 const homeSpots = () => [
   [tmpHome.set(homeAt.x + DESK[0], 0, homeAt.z + DESK[1]), 'Sit at the writing desk', write],
   [tmpDoor.set(homeAt.x + HOUSE[0], 0, homeAt.z + HOUSE[1] + 3), 'Open my book', () => send('me')],
-  ...SPOTS.map((_, k) => [kept[k].position, cfg.home[k] ? `Look at the ${owned(cfg.home[k])?.name.toLowerCase()}` : 'Put something here', () => (cfg.home[k] ? lookAtThing(k) : fill(k))]),
+  ...SPOTS.map((_, k) => [kept[k].position, cfg.home[k] ? again === k ? USES[cfg.home[k]].text : `Look at the ${owned(cfg.home[k])?.name.toLowerCase()}` : 'Put something here', () => (cfg.home[k] ? again === k ? useThing(k) : lookAtThing(k) : fill(k))]),
 ];
 const tmpHome = new THREE.Vector3(), tmpDoor = new THREE.Vector3();
 function put(k, id) {
@@ -1039,8 +1106,49 @@ async function book(d) {
 }
 
 function lookAtThing(k) {
-  const i = owned(cfg.home[k]);
-  open(i.name, i.says, [['Swap it', () => fill(k)], ['Put it away', () => put(k, null)], ['Leave it here', close, 'go']]);
+  const i = owned(cfg.home[k]), use = USES[i.id];
+  open(i.name, i.says, [...(use ? [[use.text, () => { close(); useThing(k); }, 'go']] : []), ['Swap it', () => fill(k)], ['Put it away', () => put(k, null)], ['Leave it here', close, use ? '' : 'go']]);
+}
+/** Uses the thing on spot [k]. While the hero stays beside it, the button does it again. */
+let again = null, ride = null;
+const turned2 = {};
+function useThing(k) {
+  const id = cfg.home[k], u = USES[id], m = kept[k], { x, z } = m.position;
+  const soon = (s, run) => setTimeout(() => { if (atHome) run(); }, s * 1000);
+  const on = {
+    ...playground, sfx, tone, cry, later: soon,
+    puff: (hex, y, n = 8) => burst(x, y, z, [hex, 0xffffff], n, 5),
+    move: (name) => { hero.act = { name, at: 0, air: true }; },
+    say: (title, small) => banner(title, small, '#2f7fd6', 2600),
+    spin: (s) => { if (!cfg.reduceMotion) m.spin = s; },
+  };
+  again = k;
+  halt(); keys.clear();
+  if (u.spin) on.spin(u.spin);
+  if (u.read) {
+    const [title, fact] = u.read[(turned2[id] = (turned2[id] ?? Math.floor(Math.random() * u.read.length)) + 1) % u.read.length];
+    open(title, fact, [['Another one', () => { close(); useThing(k); }], ['Done', close, 'go']]);
+    $('say').hidden = !window.speechSynthesis;
+    $('say').onclick = () => speak(fact, hero);
+  } else if (u.go) u.go(on);
+  else if (cfg.reduceMotion) { hero.cheer = 1.6; for (const [, run] of u.at) run(on); }
+  else {
+    ride = { u, m, on, t: 0 };
+    facing = 0;
+    if (u.act) hero.act = { name: u.act, at: 0, air: true };
+  }
+}
+function stepRide(dt) {
+  const { u, m, on } = ride, was = ride.t;
+  ride.t = Math.min(1, was + dt / u.long);
+  for (const [at, run] of u.at) if (at > was && at <= ride.t) run(on);
+  const [x, y, z] = u.path(ride.t);
+  pos.set(m.position.x + x, y, m.position.z + z);
+  vel.set(0, 0, 0); ground = true; action = null;
+  if (m.seat) m.seat.rotation.x = -u.swing(ride.t);
+  if (ride.t < 1) return;
+  pos.y = 0; hero.act = null; ride = null;
+  confine(pos, pos);
 }
 /** Ideas for writing on real paper. Nobody marks it. */
 let idea = 0;
@@ -1680,6 +1788,7 @@ scene.add(ring);
 function tap(px, py) {
   if (posing) { hero.cheer = 1.6; sfx('popup'); }
   if (paused) return;
+  if (ride) return;
   if (place) return tapReef(px, py);
   // Everything useful gets a finger-sized target, however small it looks.
   const use = atHome ? [
@@ -2472,6 +2581,7 @@ function step(dt) {
   });
   if (atHome) {
     const far = ([p]) => Math.hypot(pos.x - p.x, pos.z - p.z), [p, text, run] = homeSpots().reduce((a, b) => (far(b) < far(a) ? b : a));
+    if (again !== null && far([kept[again].position]) > 3.4) again = null;
     action = far([p]) < 2.4 ? { text, run } : pal && Math.hypot(vel.x, vel.z) < .5 ? pal : null;
   }
 
@@ -2564,7 +2674,7 @@ function frame(now) {
   if (arcade) { stepBits(dt); arcade.frame(t, dt, renderer); tune(timer.getDelta()); return; }
   if (place) { under(t, dt); return; }
   opening(t, dt);
-  if (!paused) step(dt); else { vel.x = vel.z = 0; if (!ground) { pos.y = Math.max(0, pos.y - 9 * dt); ground = pos.y === 0; } }
+  if (ride) stepRide(dt); else if (!paused) step(dt); else { vel.x = vel.z = 0; if (!ground) { pos.y = Math.max(0, pos.y - 9 * dt); ground = pos.y === 0; } }
   hero.root.position.copy(pos);
   if (battle) {
     facing = battle.facing - .65; // both turn a little to the camera, so their faces show
@@ -2616,6 +2726,7 @@ function frame(now) {
     guest.n.l.position.y = 3.9 + guest.n.at.y;
     if (!guest.n.at.y) { burst(guest.n.at.x, .2, guest.n.at.z, [0xffffff, 0xffd23f], 24, 6); guest.n.a.wave = 2; }
   }
+  if (atHome) for (const m of kept) if (m.spin > 0) { m.spin = Math.max(0, m.spin - dt); m.rotation.y = m.spin * m.spin * 1.5 % (Math.PI * 2); }
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const s of springs) if (s.squash > 0) { s.squash = Math.max(0, s.squash - dt * 1.6); s.scale.y = 1 - Math.sin(s.squash * 14) * s.squash * .45; }
   for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
@@ -2931,7 +3042,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'pal') closer(d);
   if (d?.bb === 'question') question(d.q);
   if (d?.bb === 'me') book(d);
-  if (d?.bb === 'game') wipe(() => begins(d));
+  if (d?.bb === 'game') openGame(d);
   if (d?.bb === 'played') results(d);
   if (d?.bb === 'friend') grown(d);
   if (d?.bb === 'powers') gained(d);
@@ -2951,4 +3062,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { reef: () => place, dive, surface, talkPip, meet, swimTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { use: useThing, brief, move: (name) => { hero.act = { name, at: 0 }; }, reef: () => place, dive, surface, talkPip, meet, swimTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

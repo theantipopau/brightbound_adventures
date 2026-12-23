@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHAPES } from './keepsakes.js';
+import { SWING } from './homeplay.js';
 import { DESK, HOUSE, RADIUS, SPOTS } from './layout.js';
 import { ball, paint, part, tube } from './things.js';
 
@@ -21,7 +22,7 @@ const THINGS = {
   home_lantern: SHAPES.lantern,
   home_table: () => [part(box(1.8, .14, .9), PALE, 0, .95), ...[-.6, .6].map((x) => part(box(.14, .95, .7), WOOD, x, .47)), ...[-.8, .8].map((z) => part(box(1.7, .12, .35), PALE, 0, .5, z)), ...[-.6, .6].flatMap((x) => [-.8, .8].map((z) => part(box(.12, .5, .28), WOOD, x, .25, z))), part(tube(.2, .16, .22), RED, .4, 1.13), part(ball(.2), LEAF, -.35, 1.15)],
   home_tent: () => [part(cone(1.35, 2, 4).rotateY(Math.PI / 4), 0xffa04d, 0, 1), part(cone(.62, 1.25, 3).rotateY(Math.PI), DARK, 0, .62, .52), part(ball(.13), GOLD, 0, 2.05)],
-  home_swing: () => [...[-1.05, 1.05].flatMap((x) => [-.45, .45].map((z) => part(box(.12, 2.4, .12).rotateX(z * .75).translate(0, 0, z), RED, x, 1.17))), part(box(2.3, .14, .14), RED, 0, 2.33), ...[-.38, .38].map((x) => part(box(.05, 1.55, .05), DARK, x, 1.55)), part(box(.95, .1, .4), GOLD, 0, .76)],
+  home_swing: () => [...[-1.05, 1.05].flatMap((x) => [-.45, .45].map((z) => part(box(.12, 2.4, .12).rotateX(z * .75).translate(0, 0, z), RED, x, 1.17))), part(box(2.3, .14, .14), RED, 0, 2.33)],
   home_slide: () => [part(box(.8, .12, 2.1).rotateX(.72), BLUE, 0, .95, .35), ...[-.43, .43].flatMap((x) => [part(box(.08, .3, 2.1).rotateX(.72), RED, x, 1.02, .35), part(box(.1, 1.75, .1), RED, x, .87, -.85)]), ...[.35, .8, 1.25].map((y) => part(box(.8, .08, .12), GOLD, 0, y, -.85)), part(box(.95, .1, .4), RED, 0, 1.72, -.68)],
   home_flowers: () => [part(tube(1, 1.05, .3, 16), WOOD, 0, .15), part(tube(.9, .9, .08, 16), 0x6b4226, 0, .3), ...[[-.5, .2, RED], [.05, .5, GOLD], [.55, .15, 0xff8fb3], [-.15, -.4, 0x7c6cff], [.45, -.45, WHITE]].flatMap(([x, z, c]) => [part(tube(.03, .03, .5), LEAF, x, .55, z), part(ball(.2), c, x, .85, z), part(ball(.09), DARK, x, .87, z + .16)])],
   home_gum: () => [part(tube(.16, .28, 2.2), 0xe6ddd0, 0, 1.1), part(tube(.09, .12, 1).rotateZ(-.7), 0xe6ddd0, .35, 1.9), part(ball(.9), 0x7da36b, -.1, 2.8, 0, [1.1, .75, 1]), part(ball(.6), 0x93b87d, .75, 2.4, .1, [1.1, .8, 1]), part(ball(.55), 0x6a915a, -.75, 2.4, .15, [1, .8, 1])],
@@ -62,6 +63,10 @@ Object.assign(THINGS, {
   home_coral: () => [part(ball(1), STONE, 0, .12, 0, [1.25, .32, 1]), part(ball(.42), 0xffa94d, -.62, .5, .3, [1, .85, 1]), ...[-.7, -.35, 0, .35, .7].map((a) => part(tube(.05, .11, 1.3, 7).translate(0, .65, 0).rotateZ(-a), 0xff6f91, .1, .35, -.3)), ...[-.7, -.35, 0, .35, .7].map((a) => part(ball(.12), 0xffc0d0, .1 + Math.sin(a) * 1.3, .35 + Math.cos(a) * 1.3, -.3)), ...[[.6, .9, .35], [.85, .65, .1], [.42, .6, .6]].map(([x, h, z]) => part(tube(.17, .12, h), 0xb47cff, x, .25 + h / 2, z)), ...[[.6, .9, .35], [.85, .65, .1], [.42, .6, .6]].map(([x, h, z]) => part(tube(.11, .11, .04), 0x5a3a90, x, .27 + h, z))],
   home_anchor: () => [...plinth(), part(tube(.1, .12, 1.9), 0x55606e, 0, 1.65), part(new THREE.TorusGeometry(.22, .07, 8, 18), 0x55606e, 0, 2.78), part(tube(.08, .08, 1.1).rotateZ(Math.PI / 2), WOOD, 0, 2.3), part(new THREE.TorusGeometry(.8, .11, 8, 20, Math.PI).rotateZ(Math.PI), 0x55606e, 0, 1.6), ...[-1, 1].map((s) => part(cone(.2, .42, 4), 0x55606e, s * .8, 1.75)), part(ball(.12), 0xff8fb3, .35, 1.05, .1), part(ball(.09), 0xffa94d, -.12, 2.05, .08)],
   home_fish_tank: () => [part(box(1.9, .7, .95), WOOD, 0, .35), part(box(1.8, 1, .85), 0x7fdcf2, 0, 1.22), part(box(1.9, .1, .95), DARK, 0, 1.77), part(box(1.82, .14, .87), 0xf0dfa0, 0, .79), ...[[-.45, 1.4, 0xff7a1f], [.3, 1.15, GOLD], [.62, 1.5, 0xff6f91]].flatMap(([x, y, c]) => [part(ball(.17), c, x, y, .43, [1.3, .8, .35]), part(cone(.12, .18, 4).rotateZ(-Math.PI / 2), c, x - .27, y, .43, [1, 1, .4]), part(ball(.03), DARK, x + .12, y + .03, .5)]), ...[-.75, -.6, .05].map((x, k) => part(cone(.06, .5 + k * .08, 5), LEAF, x, 1.05, .43)), part(ball(.13), 0xb47cff, .45, .88, .43, [1.3, 1, .5])],
+  home_trampoline: () => [part(new THREE.TorusGeometry(1.3, .1, 8, 32).rotateX(Math.PI / 2), BLUE, 0, .75), part(tube(1.27, 1.27, .05, 32), DARK, 0, .74), part(tube(.45, .45, .06, 20), 0x5a4f86, 0, .75), ...Array.from({ length: 6 }, (_, k) => part(tube(.05, .05, .75), TIN, Math.cos(k * 1.047) * 1.3, .37, Math.sin(k * 1.047) * 1.3)), ...Array.from({ length: 6 }, (_, k) => part(ball(.13), k % 2 ? RED : GOLD, Math.cos(k * 1.047) * 1.3, .84, Math.sin(k * 1.047) * 1.3))],
+  home_pool: () => [part(new THREE.TorusGeometry(1.2, .2, 10, 32).rotateX(Math.PI / 2), 0xff8fb3, 0, .18), part(new THREE.TorusGeometry(1.18, .19, 10, 32).rotateX(Math.PI / 2), WHITE, 0, .45), part(tube(1.12, 1.12, .3, 32), 0x5fd3f5, 0, .3), ...[[.5, .3], [-.45, -.2], [.1, -.6]].map(([x, z]) => part(new THREE.TorusGeometry(.2, .025, 5, 18).rotateX(Math.PI / 2), WHITE, x, .46, z)), part(ball(.2), GOLD, -.35, .58, .45, [1.2, .85, 1]), part(ball(.13), GOLD, -.2, .78, .52), part(cone(.05, .14).rotateX(Math.PI / 2), 0xff8a2a, -.18, .77, .68)],
+  home_marimba: () => [...[-.42, .42].map((z) => part(box(3, .12, .12), WOOD, 0, .52, z)), ...[-1.35, 1.35].flatMap((x) => [-.42, .42].map((z) => part(box(.12, .55, .12), WOOD, x, .27, z))), ...Array.from({ length: 10 }, (_, k) => part(box(.23, .1, 1.35 - k * .06), [RED, 0xffa63d, GOLD, 0x35c27a, 0x35b8f0, BLUE, 0x9c6bff, 0xff6b9d, RED, 0xffa63d][k], -1.26 + k * .28, .66)), ...[-.2, .2].map((d) => part(tube(.03, .03, .8).rotateZ(1.2 + d), PALE, 1.75, .2 + d * .2, .75 + d)), ...[-.2, .2].map((d) => part(ball(.1), RED, 1.4, .3 + d * .5, .75 + d))],
+  home_podium: () => [part(box(1.05, 1.1, 1), GOLD, 0, .55), part(box(.95, .8, .95), 0xd5dbe6, -1, .4), part(box(.95, .55, .95), 0xd08a4a, 1, .27), part(star(.3), WHITE, 0, .62, .5), part(tube(.17, .17, .06, 18).rotateX(Math.PI / 2), WHITE, -1, .42, .5), part(tube(.13, .13, .06, 18).rotateX(Math.PI / 2), WHITE, 1, .3, .5), ...[-1, 1].flatMap((s) => [part(tube(.04, .04, 2.6), WOOD, s * 1.62, 1.3, -.4), part(box(.65, .42, .04), s > 0 ? BLUE : RED, s * 1.3, 2.35, -.4)])],
   home_ute: () => [part(box(2.3, .42, 1.05), 0x2f8fd0, 0, .55), part(box(.85, .55, .98), 0x2f8fd0, .25, 1), part(box(.7, .38, 1.02), 0xbfe8ff, .25, 1.05), part(box(1, .1, .85), 0x2a4a66, -.62, .78), ...[-.48, .48].map((z) => part(box(1.05, .26, .08), 0x2f8fd0, -.62, .86, z)), part(box(.08, .26, 1), 0x2f8fd0, -1.12, .86), ...[-.72, .72].flatMap((x) => [-.5, .5].flatMap((z) => [part(tube(.28, .28, .2, 18).rotateX(Math.PI / 2), DARK, x, .3, z), part(tube(.13, .13, .22, 12).rotateX(Math.PI / 2), TIN, x, .3, z)])), ...[-.33, .33].map((z) => part(ball(.11), 0xfff3b0, 1.15, .6, z)), part(box(.12, .3, 1.1), TIN, 1.2, .42), part(ball(.26), 0xc98b4a, -.6, 1.05), part(ball(.19), 0xc98b4a, -.42, 1.38), ...[-1, 1].map((s) => part(ball(.09), 0x5a3a20, -.46, 1.5, s * .15, [.7, 1.2, .6])), part(ball(.05), DARK, -.22, 1.38)],
 });
 
@@ -72,7 +77,15 @@ const mesh = (parts, [x, z]) => {
   return m;
 };
 /** What stands on spot [k]: a thing, or a patch of earth waiting for one. */
-export const onSpot = (id, k) => mesh(THINGS[id]?.() ?? [part(tube(.95, 1, .1, 20), 0xc99a6b, 0, 0), ...Array.from({ length: 8 }, (_, n) => part(ball(.15), STONE, Math.cos(n * .785) * .97, .05, Math.sin(n * .785) * .97))], SPOTS[k]);
+export function onSpot(id, k) {
+  const m = mesh(THINGS[id]?.() ?? [part(tube(.95, 1, .1, 20), 0xc99a6b, 0, 0), ...Array.from({ length: 8 }, (_, n) => part(ball(.15), STONE, Math.cos(n * .785) * .97, .05, Math.sin(n * .785) * .97))], SPOTS[k]);
+  if (id === 'home_swing') { // the seat hangs by itself, so it can move
+    m.seat = mesh([...[-.38, .38].map((x) => part(box(.05, SWING.rope, .05), DARK, x, -SWING.rope / 2)), part(box(.95, .1, .4), GOLD, 0, -SWING.rope)], [0, 0]);
+    m.seat.position.y = SWING.high;
+    m.add(m.seat);
+  }
+  return m;
+}
 
 export function homeLand() {
   const g = new THREE.Group();

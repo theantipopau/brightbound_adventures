@@ -35,7 +35,7 @@ export class Game {
     $('arcade').hidden = false;
     document.body.classList.add('arcade');
     $('aleave').onclick = () => this.end();
-    this.play = GAMES[d.id].make(this, d);
+    this.play = MAKE[d.id](this, d);
     this.fit();
     this.next();
   }
@@ -476,13 +476,5 @@ function shadows(g, d) {
   };
 }
 
-/** name, how to play, the island it lives on, and what makes it. */
-export const GAMES = {
-  dig: { name: 'Word Dig', zone: 'word-woods', how: 'A word shows for a moment, then hides in the sand. Dig up its letters in order.', make: dig },
-  rocket: { name: 'Rocket Race', zone: 'number-nebula', how: 'Fly through the ring with the right answer. Each one puts you further ahead of The Muddler.', make: race },
-  bridge: { name: 'Bridge Builder', zone: 'math-facts', how: 'Pick planks that add up to the gap exactly, then walk across.', make: bridge },
-  kite: { name: 'Kite Sort', zone: 'story-springs', how: 'Read each kite and send it to the cloud where it belongs.', make: kite },
-  cave: { name: 'Echo Cave', zone: 'science-explorers', how: 'Watch the crystals light up, then press them in the same order. It gets longer each time.', make: cave },
-  shadow: { name: 'Shape Shadows', zone: 'creative-corner', how: 'Work out what the solid shape looks like from one side.', make: shadows },
-  stars: { name: 'Star Maps', zone: 'puzzle-peaks', how: 'Use the numbers on the map to find each star and draw a constellation.', make: maps },
-};
+/** What makes each game in gamelist.js. */
+export const MAKE = { dig, rocket: race, bridge, kite, cave, shadow: shadows, stars: maps };

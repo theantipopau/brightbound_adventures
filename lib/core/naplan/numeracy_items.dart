@@ -1,5 +1,6 @@
 import 'dart:math';
 
+part 'numeracy_deep.dart';
 part 'numeracy_more.dart';
 
 /// One question before its options are shuffled; the right answer is separate.
@@ -20,6 +21,9 @@ final numeracyTopics = <String, Item Function(int level, Random r)>{
       if (r.nextInt(5) == 0) {
         if (topic == 'number' || topic == 'counting') return _numberLine(at, r);
         if (topic == 'fractions') return _fractionLine(at, r);
+      }
+      if (r.nextInt(5) < 2) {
+        if (_deep(topic, at, r) case final item?) return item;
       }
       return (r.nextBool() ? make : _more[topic]!)(at, r);
     },

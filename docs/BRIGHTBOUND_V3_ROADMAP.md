@@ -139,7 +139,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 | Part | Tool |
 |---|---|
 | Heroes, companions, islands, props | Our own Blender scripts in `tool/blender`, exported as GLB, one shared skeleton |
-| World, quests, battles, mini games | three.js in `tool/world3d`, bundled to `web/world3d/world.js` |
+| World, quests, battles, mini games | three.js in `tool/world3d`, bundled to `web/world3d/world.js` and `chunk.js`; `games.js` waits until a game is opened |
 | Questions, levels, rewards, saves, parent mode | Flutter in `lib/` |
 | Checks | Flutter tests, `tool/world3d/check.mjs` for paths, a browser run for start, quest, boss, sleep and restart |
 

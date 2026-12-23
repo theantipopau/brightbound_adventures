@@ -7,6 +7,10 @@ export const mix = (list) => { const out = [...list]; for (let i = out.length - 
 const signed = (n) => String(n).replace('-', '−');
 const spot = ([x, y]) => `(${signed(x)}, ${signed(y)})`;
 
+/** Right answers for bronze, silver and gold. Flutter holds the same numbers. */
+export const MEDALS = { dig: [3, 6, 9], rocket: [6, 12, 18], bridge: [3, 6, 9], kite: [8, 16, 24], cave: [3, 6, 9], shadow: [5, 10, 15], stars: [5, 10, 15] };
+export const medalsFor = (id, best = 0) => MEDALS[id].filter((n) => best >= n).length;
+
 // ---- kite sort -------------------------------------------------------------
 
 export const SORTS = {

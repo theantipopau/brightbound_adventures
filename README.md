@@ -48,7 +48,7 @@ Each child also has an island of their own. They fill it with things they buy wi
 
 The islands follow the real clock and Australian seasons, with rain, wind and rainbows. Finished quests plant gardens that grow over a few days, and each day an animal from a real place in Australia visits with a puzzle. Missing a day costs nothing.
 
-Each island also has a two-minute mini game at the child's year level: Word Dig, Rocket Race, Bridge Builder, Kite Sort, Echo Cave, Shape Shadows and Star Maps. Bosses who have become friends can be challenged to three harder rematches, and a hidden note on each island leads to a rare Australian animal.
+Each island also has a two-minute mini game at the child's year level: Word Dig, Rocket Race, Bridge Builder, Kite Sort, Echo Cave, Shape Shadows and Star Maps. Each has three medals to win, and medals unlock prizes. Bosses who have become friends can be challenged to three harder rematches, and a hidden note on each island leads to a rare Australian animal.
 
 After 30 minutes of play in a day, the hero gets sleepy and offers to sit by a campfire. Parents can change the time or turn it off, and the game never locks.
 
@@ -72,7 +72,7 @@ All questions are original and written in Australian English. They practise the 
 | Adventure | Walkable 3D world on the web, illustrated map everywhere, eight unlockable zones, quest board, and game shortcuts |
 | Learning | Literacy, numeracy, science, logic, storytelling, motor activities, and mini-games |
 | Interaction | Story Springs includes a structured drag-to-order activity with drag handles and keyboard-equivalent controls |
-| Character | Twenty-four modelled heroes, eleven of them Australian animals, made in 3D with fur and outfit colours, seven faces, four voices, four cheers, 22 things to wear, nine moves, and levels |
+| Character | Twenty-four modelled heroes, eleven of them Australian animals, made in 3D with fur and outfit colours, seven faces, four voices, four cheers, 49 things to wear, 18 moves, and levels |
 | Motivation | XP, stars, streaks, daily challenges, achievements, bosses, mastery, and a shop that takes pretend Australian money, paid by counting coins or working out change. No real money |
 | Questions | Original questions for NAPLAN Years 3, 5, 7 and 9, started from the child's age and adjusted to how they go in each subject |
 | Replayability | A very large question bank that deals unseen questions first, session history, and spaced-repetition foundations |

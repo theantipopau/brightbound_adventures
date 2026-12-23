@@ -85,6 +85,14 @@ class HeroSprite extends StatelessWidget {
     'back_shell': 'shell',
     'back_cricket_bat': 'cricket_bat',
     'back_joey': 'joey',
+    'accessory_pavlova': 'pavlova',
+    'accessory_bee': 'bee',
+    'accessory_space_helmet': 'space_helmet',
+    'accessory_laurel': 'laurel',
+    'accessory_shark': 'shark',
+    'accessory_heart_glasses': 'heart_glasses',
+    'accessory_goggles': 'goggles',
+    'back_guitar': 'guitar',
   };
 
   @override
