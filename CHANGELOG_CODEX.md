@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - The islands have a story
+
+**Follow the Muddle.** A purple storm has mixed up the islands, and nobody knows why. Each island is one chapter. Its guardian tells a new part before each of the three quests, and winning over the boss ends the chapter. Every boss remembers a clue, and the clues lead to the Adventure Arena.
+
+**Choices that stay.** In part two of each chapter the child chooses what to make for the island: a reading bench or a tall lantern, a telescope or a moon flag, and so on. There are 14 things, two for each island. The one they choose stands there for good, the guardian mentions it in part three, and the ending names them all.
+
+**What happens next?** After a quest that lights a shard, the hero walks back to the guardian to hear the next part. Children who had already finished quests start from the part they are up to, and still get every choice.
+
 ## 2026-12-23 - Every level gives a power
 
 **Choose one to keep.** Each new level offers three powers and the child picks one. There are five, and each can be picked twice:

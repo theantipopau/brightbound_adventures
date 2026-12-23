@@ -18,6 +18,27 @@ Future<int> lightShard(String zoneId) async {
   return lit + 1;
 }
 
+/// What the child chose in the story, one `zone:choice` for each island.
+const _storyKey = 'world3d_story';
+
+Future<Map<String, String>> storyPicks() async => {
+      for (final pick
+          in (await SharedPreferences.getInstance()).getStringList(_storyKey) ??
+              const <String>[])
+        pick.split(':').first: pick.split(':').last,
+    };
+
+/// Keeps a choice. The first one for an island stays.
+Future<void> pickStory(String zoneId, String choice) async {
+  final picks = await storyPicks();
+  if (picks.containsKey(zoneId) || !RegExp(r'^[a-z]+$').hasMatch(choice)) {
+    return;
+  }
+  picks[zoneId] = choice;
+  await (await SharedPreferences.getInstance()).setStringList(
+      _storyKey, [for (final e in picks.entries) '${e.key}:${e.value}']);
+}
+
 /// Islands whose crystal has all three shards.
 int wholeCrystals(List<String> shards) => {
       for (final id in shards)

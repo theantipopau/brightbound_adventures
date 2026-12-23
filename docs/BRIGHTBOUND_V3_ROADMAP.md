@@ -95,7 +95,7 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 - [x] **Companions.** Befriended bosses and new creatures can follow the hero. Each grows by practising a subject and helps by giving a hint. *All eight bosses, once won over. They grow with any right first answer given together, not one subject. New creatures are not made.* *Files:* `lib/features/world3d/world_friends.dart`, `tool/world3d/friend.js`.
 - [x] **Levels that mean something.** Each level gives a choice: more hearts, a new move, or a tool for finding secrets. No level is needed for school content. *Five powers with two ranks each, so the choices run out at level 11.* *Files:* `lib/features/world3d/world_powers.dart`, `tool/world3d/main.js`.
 - [x] **Characters that talk.** Mouths, brows and hands move with the words, ears twitch, and everyone has things to do while waiting. *Files:* `tool/world3d/face.js`, `speech.js`.
-- [ ] **Story.** The Muddle has mixed up the islands. Each island has a short chapter in three parts, and choices the child makes appear later.
+- [x] **Story.** The Muddle has mixed up the islands. Each island has a short chapter in three parts, and choices the child makes appear later. *Seven chapters and an ending. Told in the 3D world only.* *Files:* `tool/world3d/story.js`, `keepsakes.js`, `lib/features/world3d/world_finds.dart`.
 - [ ] **Shop and home island.** Furniture, plants, paths and trophies for the child's own island. Aim for 80 items, every one earned with play. Nothing sold for real money. *62 items are in, paid for by counting money or working out change. The home island is not.*
 - [ ] **Profile.** The hero standing with their trophies, companions and a plain record of skills learned.
 
@@ -160,4 +160,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** Release 3, with the story. The speed budget needs a real tablet to finish.
+**Start here:** Release 3, with the home island. The speed budget needs a real tablet to finish.

@@ -28,6 +28,14 @@ void main() {
     expect(await coinsLeft('2026-12-24'), dailyCoins - 1);
   });
 
+  test('the first choice in a chapter is the one that stays', () async {
+    SharedPreferences.setMockInitialValues({});
+    await pickStory('word-woods', 'bench');
+    await pickStory('word-woods', 'lantern');
+    await pickStory('math-facts', 'a:b');
+    expect(await storyPicks(), {'word-woods': 'bench'});
+  });
+
   test('only whole crystals count towards rewards', () {
     expect(wholeCrystals(['a', 'a', 'b', 'a', 'b']), 1);
   });

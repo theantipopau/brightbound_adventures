@@ -101,6 +101,7 @@ class _World3DViewState extends State<World3DView> {
         final done = await _solvedToday();
         final beaten = await BossBattleScreen.beaten();
         final shards = await crystalShards();
+        final picks = await storyPicks();
         final left = await coinsLeft(_today);
         final clothes = await _wardrobe();
         final along = await friendAlong();
@@ -108,7 +109,7 @@ class _World3DViewState extends State<World3DView> {
         final chosen = await powersMessage(_level);
         if (!mounted) return;
         reply('init', {
-          ..._initData(done, beaten, shards, sizes),
+          ..._initData(done, beaten, shards, sizes, picks),
           'friend': beaten.contains(along) ? along : null,
           'shop': clothes,
           'powers': chosen,
@@ -245,6 +246,10 @@ class _World3DViewState extends State<World3DView> {
               'trail': _trail!.more ? 1 : 2,
           },
         });
+      case 'story':
+        if (widget.zones.any((z) => z.id == data['zone'])) {
+          await pickStory('${data['zone']}', '${data['pick']}');
+        }
       case 'friend':
         final zone = data['zone'];
         final won = (await BossBattleScreen.beaten()).contains(zone);
@@ -492,8 +497,12 @@ class _World3DViewState extends State<World3DView> {
     };
   }
 
-  Map<String, Object?> _initData(List<String> done, List<String> beaten,
-      List<String> shards, Map<String, Map<String, Object?>> sizes) {
+  Map<String, Object?> _initData(
+      List<String> done,
+      List<String> beaten,
+      List<String> shards,
+      Map<String, Map<String, Object?>> sizes,
+      Map<String, String> picks) {
     final avatar = context.read<AvatarProvider>().avatar!;
     final skills = context.read<SkillProvider>();
     final hero = avatar.baseCharacter.toLowerCase();
@@ -521,6 +530,7 @@ class _World3DViewState extends State<World3DView> {
             'mastered': skills.getZoneStats(zone.skillZoneId).masteredSkills,
             'total': skills.getZoneStats(zone.skillZoneId).totalSkills,
             'crystal': shards.where((id) => id == zone.id).length,
+            'pick': picks[zone.id],
             'boss': {
               'name': bossForZone(zone.id).name,
               'model': bossForZone(zone.id).model,

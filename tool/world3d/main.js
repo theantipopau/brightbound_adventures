@@ -10,7 +10,7 @@ import { FRIENDS } from './friends.js';
 import { dotsAlong, nextGoal } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
-import { BODY, DOOR, RADIUS, S, SOLID, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, muddletsOf, padOf, pathOn, siteOf } from './layout.js';
+import { BODY, DOOR, RADIUS, S, SOLID, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, siteOf } from './layout.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
@@ -18,6 +18,8 @@ import { verb } from './verbs.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 import { clue } from './friend.js';
 import { closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
+import { keepsake } from './keepsakes.js';
+import { CHAPTERS, bare, tale } from './story.js';
 import { chest, crystal, muddlet, props } from './things.js';
 
 const $ = (id) => document.getElementById(id);
@@ -520,6 +522,7 @@ function addFinds(i) {
   z.gem = place(crystal(z.color, z.crystal ?? 0), crystalOf(z.id));
   springs.push(place(bouncer(0xff5c93), bounceOf(z.id)));
   if (siteOf(z.id)) z.site = new Site(z.id, [c.x + siteOf(z.id)[0], c.z + siteOf(z.id)[1]], scene, z.crystal ? 5 : 0);
+  if (keepOf(z.id)) z.keep = place(keepsake(z.pick), keepOf(z.id));
   muddletsOf(z.id).forEach((home, k) => {
     const id = `muddlet-${i}-${k}`, done = cfg.done.includes(id);
     finds.push({
@@ -573,6 +576,27 @@ function lookAtCrystal(i) {
       : 'This crystal sleeps for now.', [['Keep exploring', close, 'go']]);
 }
 
+function lookAtKeep(i) {
+  const z = cfg.zones[i], made = CHAPTERS[z.id].picks[z.pick];
+  open(made ? made[0] : 'An empty stone', made ? `You chose this for ${z.name}. ${made[1]}` : `Something belongs here. ${z.crystal ? `Ask ${z.guardian.name} what it could be.` : `Finish a quest for ${z.guardian.name}, and you can choose what.`}`, [['Keep exploring', close, 'go']]);
+}
+/** The child's choice in the story, there to stay. */
+function choose(i, pick) {
+  const z = cfg.zones[i];
+  z.pick = pick;
+  send('story', { zone: z.id, pick });
+  scene.remove(z.keep);
+  z.keep.geometry.dispose();
+  const m = z.keep = keepsake(pick), [x, , y] = centreOf(i);
+  m.position.set(x + keepOf(z.id)[0], 0, y + keepOf(z.id)[1]);
+  scene.add(m);
+  close();
+  if (!cfg.reduceMotion) { gaze.copy(m.position); gaze.y = 1.4; gazing = 2.6; }
+  hero.cheer = 2;
+  burst(m.position.x, 2, m.position.z, [z.color, 0xffffff, 0xffd23f], 60, 9);
+  sfx('unlock');
+  banner(CHAPTERS[z.id].picks[pick][0], `Made for ${z.name}, by you`, z.color, 3000);
+}
 function lookAtSite(i) {
   const z = cfg.zones[i], s = z.site, on = quest?.zone === z.id;
   open(`The ${s.thing}`, s.count === 5 ? s.mended : on ? `${s.count} of 5 ${s.pieces} are back. Look for the tall lights to find the rest.`
@@ -771,6 +795,7 @@ let news = null;
 // ---- powers ----------------------------------------------------------------
 
 const power = (id) => cfg.powers?.have[id] ?? 0;
+let tell = null; // the island whose next part of the story is waiting
 let putOff = 0; // picks the child has put off; a new level asks again
 /** Each new level: one power to keep, chosen by the child. */
 function choosePower() {
@@ -831,6 +856,12 @@ function next() {
     return;
   }
   if (cfg.powers?.left > putOff && !battle && !quest) { choosePower(); return; }
+  if (tell !== null && !battle && !quest) {
+    const n = npcs.find((v) => v.text === `Talk to ${cfg.zones[tell].guardian.name}`), i = tell;
+    tell = null;
+    if (n) goTo(n.at.x + 1, n.at.z + 1.6, () => talk(i));
+    return;
+  }
   const p = progress;
   progress = null;
   if (!p) return;
@@ -1209,9 +1240,15 @@ function talk(i) {
   sfx('popup');
   const on = quest?.zone === z.id, left = on ? quest.letters.length : 0;
   const fresh = cfg.place && z.guardian.quests && !on;
+  const story = !on && !fresh && tale(cfg.zones, i);
   const start = (trail) => (b) => { b.disabled = true; send('quest', { zone: z.id, trail }); };
-  const says = fresh ? 'Hello, explorer! Shall we find your trail first? Then I can pick quests that fit you just right.' : on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : z.guardian.says;
-  open(`${z.guardian.name}, ${z.guardian.title}`, says, [
+  const says = fresh ? 'Hello, explorer! Shall we find your trail first? Then I can pick quests that fit you just right.' : on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : story?.says ?? z.guardian.says;
+  if (story?.picks) {
+    open(`${z.guardian.name}: ${story.title}`, says, story.picks.map(([id, name]) => [name, () => choose(i, id), 'go']));
+    converse(who.a, says);
+    return;
+  }
+  open(story ? `${z.guardian.name}: ${story.title}` : `${z.guardian.name}, ${z.guardian.title}`, says, [
     ...(on ? [['Keep looking', close, 'go']] : z.guardian.quests ? [...(fresh ? [['Find my trail', start(true), 'go']] : []), ['Start a quest', start(false), fresh ? '' : 'go']] : []),
     ['Practise any skill', () => enter(i), on || z.guardian.quests ? '' : 'go'],
     ...(on ? [] : [['Keep exploring', close]]),
@@ -1253,7 +1290,8 @@ function reward(d) {
   npcs.forEach((n) => { if (n.zone === i) n.a.cheer = 3; });
   burst(pos.x, 3.5, pos.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 70, 12);
   sfx(d.level ? 'levelup' : 'perfect');
-  open(d.title, d.says, [['Another quest', (b) => { b.disabled = true; send('quest', { zone: d.zone }); }, 'go'], ['Keep exploring', close]]);
+  // A new shard is a new part of the story, and the trail leads to part one. Both come before the next quest.
+  open(d.title, d.says, [shine || d.trail ? ['What happens next?', () => { tell = i; close(); }, 'go'] : ['Another quest', (b) => { b.disabled = true; send('quest', { zone: d.zone }); }, 'go'], ['Keep exploring', close]]);
   const chip = (t) => Object.assign(document.createElement('span'), { className: 'chip', textContent: t });
   const chips = document.createElement('span');
   chips.className = 'chips';
@@ -1358,10 +1396,11 @@ async function victory(d, i) {
   purse(d.purse);
   for (const [k, p] of [b.home, b.stand, b.mid].entries()) later(k * 350, () => burst(p.x, 3, p.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 50, 12));
   sfx('levelup');
-  later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}"\n\n${d.prize}`, [
+  const clue = !was && CHAPTERS[z.id]?.clue;
+  later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}${clue ? ` ${clue}` : ''}"\n\n${d.prize}`, [
     ...(was ? [] : [['Come with me!', () => { const n = b.npc; leaveBattle(); bring(n); refill(); }, 'go']]),
     ['Back to the adventure', leaveBattle, was ? 'go' : ''],
-    ['Play again', (v) => { v.disabled = true; send('boss', { zone: z.id }); }]], false) ?? converse(b.npc.a, `${z.boss.name}: "${d.farewell}"`));
+    ['Play again', (v) => { v.disabled = true; send('boss', { zone: z.id }); }]], false) ?? converse(b.npc.a, `${z.boss.name}: "${d.farewell}${clue ? ` ${clue}` : ''}"`));
 }
 
 let asking = null;
@@ -1545,6 +1584,7 @@ function step(dt) {
     if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: 'Practise any skill', run: () => enter(i) };
     else if (n) action = n;
     else if (!action && zone.site && Math.hypot(pos.x - zone.site.x, pos.z - zone.site.z) < 2.9) action = { text: `Look at the ${zone.site.thing}`, run: () => lookAtSite(i) };
+    else if (!action && zone.keep && Math.hypot(pos.x - zone.keep.position.x, pos.z - zone.keep.position.z) < 2.3) action = { text: zone.pick ? `Look at your ${bare(CHAPTERS[zone.id].picks[zone.pick][0])}` : 'Look at the empty stone', run: () => lookAtKeep(i) };
     else if (!action && zone.gem && Math.hypot(pos.x - zone.gem.position.x, pos.z - zone.gem.position.z) < 2.9) action = { text: 'Look at the crystal', run: () => lookAtCrystal(i) };
     else if (pal && !action && Math.hypot(vel.x, vel.z) < .5) action = pal;
   });
