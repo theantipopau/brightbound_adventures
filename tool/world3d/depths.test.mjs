@@ -1,6 +1,6 @@
 // The reef can be swum: every clam and animal is in open water.
 import assert from 'node:assert/strict';
-import { ANIMALS, AREAS, ARRIVE, PIP, RING, SOLIDS, STORY, TOP, bed, keepIn, where } from './depths.js';
+import { ANIMALS, AREAS, ARRIVE, HIDE, INK, PIP, RING, SOLIDS, STAND, STORY, TOP, bed, keepIn, where } from './depths.js';
 
 const gap = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
 /** A swimmer beside [x, z] is not pushed away, so it can be reached. */
@@ -24,6 +24,8 @@ for (const [id, a] of Object.entries(ANIMALS)) {
     for (const [sx, sy, sz, r] of SOLIDS) assert(Math.hypot(x - sx, y - sy, z - sz) > r, `${id} swims through a rock`);
   }
 }
+for (const p of [HIDE, STAND, ...INK]) open(p[0], bed(...p) + .5, p[1], 'the ink trail');
+assert(Math.abs(bed(...HIDE) - bed(...STAND)) < .6, 'the battle is on a slope');
 // Nobody gets out, however hard they push.
 for (let k = 0; k < 400; k++) {
   const p = keepIn({ x: Math.cos(k) * 90, y: (k % 60) - 30, z: Math.sin(k * 1.7) * 90 - 20 });

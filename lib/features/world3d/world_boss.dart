@@ -1,8 +1,11 @@
+import 'dart:math';
+
 import 'package:brightbound_adventures/core/data/zone_boss_data.dart';
 import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 import 'package:brightbound_adventures/features/boss/boss_fight.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
+import 'package:brightbound_adventures/features/world3d/world_reef.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Rematches won against each boss, saved as `zone:count`, up to three.
@@ -33,7 +36,10 @@ Future<bool> winRank(String zoneId, int rank) async {
 
 BankQuestion _pick(
         String zoneId, AdaptiveDifficultyService levels, int harder) =>
-    pickWorldQuestion(zoneId, levels, harder: harder);
+    zoneId == 'reef'
+        ? levels.reefQuestion(clamKind('pearl-0-${Random().nextInt(5)}')!,
+            harder: harder)
+        : pickWorldQuestion(zoneId, levels, harder: harder);
 
 /// A boss battle inside the 3D world. [BossFight] keeps the rules; the world
 /// only shows what this sends and reports what the child chose.

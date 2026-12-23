@@ -11,7 +11,7 @@ class WorldMapViewModel {
   /// Calculate total stars from a SkillProvider snapshot.
   int calculateTotalStars(SkillProvider skillProvider) {
     final stats = skillProvider.getProgressionStats();
-    return stats.mastered * 3 + stats.practising;
+    return stats.mastered * 3 + stats.practising + skillProvider.worldStars;
   }
 
   /// Check if a zone is unlocked based on star requirement and skill prerequisites.

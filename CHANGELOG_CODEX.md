@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Room to move, and stars that make sense
+
+**Bigger islands.** Every island is about a quarter wider and deeper. Friends, guardians, bosses, crystals and mini games stand further apart, and the islands themselves are spread out.
+
+**Stars from what children do.** Until now stars came only from hidden skill scores, so it was hard to see how to earn one. Every finished quest now gives a star, up to three on an island, and so does each boss who becomes a friend and each part of the reef. These are added to the stars children already have. The islands a child has open always hold enough stars to open the next one, and a test checks it.
+
+**Seeing the way.** The star button shows a bar that fills towards the next island. Tapping it lists the quests and bosses still to do, with a button that goes to the next one. The goal says how many more stars open which island, gates count down, and each new star is announced.
+
+**Smudge.** The trail of ink on the reef leads to a shy cuttlefish, who can be won over in a battle of reef questions. Winning brings a star.
+
+**From the reef.** A pearl clam, a coral garden, an old anchor and a Smudge Hat for each step of the story, a rainbow ink trail for meeting all eight animals, and a turtle shell and a fish tank in the shop.
+
 ## 2026-12-23 - The reef
 
 **The first new place.** A buoy in the Story Springs pool leads down to a coral reef. Children swim up, down and along with a stick, keys, a tap or two big buttons, and there is no air to run out of. There is a coral garden, a sea grass meadow, and a wreck at the bottom of a drop-off.

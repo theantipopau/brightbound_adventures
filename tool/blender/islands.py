@@ -22,7 +22,7 @@ TEAL, ORANGE, GREEN, PINK = (.03, .42, .40), (.95, .30, .03), (.18, .50, .10), (
 # The 3D world has room to explore, so its land is wider than the picture's
 # and the landmark stands towards the back. Keep in step with GROW and BACK in
 # tool/world3d/layout.js.
-GROW, BACK = (1.7, 1.0) if os.environ.get("GLB") else (1.0, 0.0)
+GROW, BACK = (2.1, 1.35) if os.environ.get("GLB") else (1.0, 0.0)
 
 
 def base(top, soil=EARTH, rock=ROCK):

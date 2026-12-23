@@ -2,8 +2,9 @@
 // in and thrown away when they leave, so the islands never pay for it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ANIMALS, AREAS, PIP, RING, SOLIDS, TOP, WRECK, bed, keepIn, where } from './depths.js';
+import { ANIMALS, AREAS, HIDE, INK, PIP, RING, SOLIDS, TOP, WRECK, bed, keepIn, where } from './depths.js';
 import { NET } from './scenery.js';
+import { Speech } from './speech.js';
 import { ball, part, tube } from './things.js';
 
 const time = { value: 0 }, SHALLOW = new THREE.Color(0x35bfd6), DEEP = new THREE.Color(0x12579c), DARK = 0x1d1436;
@@ -187,10 +188,38 @@ function wreck() {
   return g;
 }
 
+/** The shy cuttlefish who left the ink. Dark with worry, until somebody stays. It faces +z. */
+class Smudge {
+  constructor(calm, still) {
+    Object.assign(this, { root: new THREE.Group(), cheer: 0, voice: 1.25, speech: null, age: 0, calm, still, life: { value: calm ? 1 : 0 } });
+    this.skin = wet();
+    const body = new THREE.Mesh(mergeGeometries([part(ball(.95).scale(.95, .72, 1.35).rotateX(.3), 0x8a5cf0, 0, 1.75, -.75), part(ball(1.1).scale(1.2, .09, 1.35).rotateX(.3), 0xff8fc0, 0, 1.6, -.72), part(ball(.68), 0x9a70f5, 0, 1.5, .55),
+      ...[-.45, -.05, .35].map((d) => part(ball(.3).scale(1.9, .3, .45).rotateX(.3), 0xc9b0ff, 0, 2.4 - d * .55 - d * d * .7, -.6 + d * 1.5)),
+      ...[-1, 1].flatMap((s) => [part(ball(.17), 0xff9fc8, s * .47, 1.36, .97, [1, .7, .5]), part(ball(.05), 0xffffff, s * .43, 1.93, 1.27)]), part(new THREE.TorusGeometry(.17, .035, 6, 14, Math.PI).rotateZ(Math.PI), DARK, 0, 1.42, 1.2, [1, .8, 1])]), this.skin);
+    // Eyes stay bright, however dark the rest is.
+    const eyes = new THREE.Mesh(mergeGeometries([-1, 1].flatMap((s) => [part(ball(.27), 0xffffff, s * .37, 1.8, .97), part(ball(.17), DARK, s * .41, 1.82, 1.12), part(ball(.055), 0xffffff, s * .37, 1.92, 1.27)])), wet());
+    const arm = mergeGeometries([0, 1, 2, 3, 4].map((j) => part(ball(.17 - j * .02), j % 2 ? 0xff8fc0 : 0x9a70f5, 0, -j * .15, .05 + j * j * .02)));
+    this.arms = [-.42, -.25, -.08, .08, .25, .42].map((x, k) => { const m = new THREE.Mesh(arm, this.skin); m.position.set(x, 1.12, .8 - Math.abs(x) * .4); m.rotation.y = x * 1.6; m.lag = k * .9; this.root.add(m); return m; });
+    this.root.add(body, eyes);
+    this.root.scale.setScalar(.95);
+  }
+  say(text, each) { this.speech = new Speech(text, each); return this.speech; }
+  animate(dt) {
+    this.age += dt; this.cheer = Math.max(0, this.cheer - dt);
+    this.life.value += ((this.calm ? 1 : 0) - this.life.value) * (1 - Math.exp(-dt * 1.5));
+    const t = this.still ? 0 : this.age, talk = this.speech ? this.speech.step(dt).open ?? .5 : 0;
+    if (this.speech?.done) this.speech = null;
+    // Cuttlefish change colour as they please, and more so when they are happy.
+    this.skin.color.setHSL(.72 + Math.sin(t * .9) * .16 * this.life.value, .55, .3).lerp(C.set(0xffffff), this.life.value * (.8 + Math.sin(t * 1.7) * .15));
+    for (const a of this.arms) a.rotation.x = Math.sin(t * 2 + a.lag) * .16 - talk * .35 - (this.cheer ? .9 + Math.sin(this.age * 14 + a.lag) * .3 : 0);
+    if (!this.still) this.root.rotation.z = Math.sin(t * 1.3) * .05;
+  }
+}
+
 /** The whole place. main.js swims the hero through it and shows the panels. */
 export class Reef {
   /** [parts] is how many parts have their colour back. */
-  constructor({ hero, bits, extras, pip, light, parts, still, share }) {
+  constructor({ hero, bits, extras, pip, light, parts, friend, still, share }) {
     Object.assign(this, { hero, bits, pip, still, home: hero.root.parent, scene: new THREE.Scene(), fog: new THREE.Color(), swimmers: [] });
     const { scene } = this;
     scene.environment = light; scene.environmentIntensity = .3;
@@ -202,9 +231,21 @@ export class Reef {
     if (this.gardens[1].grass) this.gardens[1].grass.count *= share;
     scene.add(floor(), ...this.gardens, wreck());
     pip.root.position.set(PIP[0], bed(...PIP), PIP[1]); pip.root.rotation.y = -.5;
+    this.smudge = new Smudge(friend, still);
+    this.smudge.root.position.set(HIDE[0], bed(...HIDE) + .2, HIDE[1]); this.smudge.root.rotation.y = 1.2;
+    this.ink = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshStandardMaterial({ color: 0x2c1a5c, transparent: true, opacity: .9, roughness: 1, depthWrite: false }), INK.length * 3);
+    this.ink.frustumCulled = false;
+    this.ink.material.onBeforeCompile = (s) => { // soft at the edges, like smoke
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(abs(dot(normal, normalize(vViewPosition))), 1.6);\n#include <opaque_fragment>');
+    };
+    scene.add(this.smudge.root, this.ink);
+    this.trail(parts);
     this.water(); this.animals(); this.fishes(); this.bubbling();
     this.step(0, 0, hero.root.position);
   }
+
+  /** Smudge can be found once every colour is back, and the ink fades with the worry. */
+  trail(parts) { this.smudge.root.visible = parts >= 3; }
 
   /** The surface from below, shafts of sun, and specks that drift past. */
   water() {
@@ -342,6 +383,16 @@ export class Reef {
     }
     this.bubbles.instanceMatrix.needsUpdate = true;
     this.pip.animate(dt, 0, false);
+    this.smudge.animate(dt);
+    this.ink.visible = this.smudge.root.visible && this.smudge.life.value < .98;
+    if (this.ink.visible) {
+      this.ink.material.opacity = .9 * (1 - this.smudge.life.value);
+      for (let i = 0; i < this.ink.count; i++) {
+        const [x, z] = INK[Math.floor(i / 3)], k = i % 3, r = .85 - k * .16;
+        this.ink.setMatrixAt(i, M.makeScale(r, r * .8, r).setPosition(x + Math.cos(i * 2.1) * k * .5, bed(x, z) + 1.3 + k * .3 + Math.sin(calm * .8 + i) * .16, z + Math.sin(i * 2.1) * k * .5));
+      }
+      this.ink.instanceMatrix.needsUpdate = true;
+    }
     this.pip.root.position.y = bed(...PIP) + .5 + (this.still ? 0 : Math.sin(t * 1.3) * .14);
     for (const c of this.clams ?? []) {
       const near = Math.hypot(c.m.position.x - pos.x, c.m.position.z - pos.z) < 4.5;

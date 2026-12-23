@@ -35,6 +35,14 @@ void main() {
         allOf(containsPair('lost', true), containsPair('hearts', 0)));
   });
 
+  test('Smudge asks about the reef', () {
+    final boss = WorldBoss('reef', level: 1);
+    while (!boss.fight.won) {
+      boss.answer(boss.ask(AdaptiveDifficultyService())!.correct);
+    }
+    expect('${boss.toMessage()['taunt']}', contains('ink'));
+  });
+
   test('a dare is harder and worth two stars', () {
     final harder = <int>[];
     final boss =

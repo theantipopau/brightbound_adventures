@@ -113,6 +113,15 @@ class SkillProvider extends ChangeNotifier {
     return ProgressionEngine.selectNextSkill(available);
   }
 
+  /// Stars for quests, bosses and the reef. Counted by `countWorldStars`.
+  int get worldStars => _worldStars;
+  int _worldStars = 0;
+  set worldStars(int count) {
+    if (count == _worldStars) return;
+    _worldStars = count;
+    notifyListeners();
+  }
+
   /// Get skill progression stats
   SkillProgressionStats getProgressionStats() {
     final allSkills = _skills.values.toList();

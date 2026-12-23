@@ -19,6 +19,14 @@ export function nextGoal({ zones, at, stars, place, letters, trail, focus = [] }
   return { kind: 'pad', zone: at, text: `Win ${n} more star${n === 1 ? '' : 's'} to open ${shut.name}` };
 }
 
+/** What the next star is for. */
+export function starLine({ zones, stars }) {
+  const shut = zones.find((z) => !z.unlocked), n = shut && shut.required - stars;
+  return shut ? `${n} more star${n === 1 ? ' opens' : 's open'} ${shut.name}` : 'Every island is open!';
+}
+/** For each open island: [name, stars from quests or null where there are none, 1 when the boss is a friend]. */
+export const starRows = (zones) => zones.filter((z) => z.unlocked).map((z) => [z.name, z.guardian?.quests ? Math.min(3, z.crystal ?? 0) : null, +!!z.boss?.beaten]);
+
 /** Points every [gap] along [path] from [from], the first at [start]. At most [count]. */
 export function dotsAlong(from, path, start, gap, count) {
   const out = [];

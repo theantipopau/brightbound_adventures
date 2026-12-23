@@ -17,6 +17,7 @@ import 'package:brightbound_adventures/core/utils/world_map_isometric_helper.dar
 import 'package:brightbound_adventures/features/world_map/models/world_map_view_model.dart';
 import 'package:brightbound_adventures/features/world_map/services/recommendation_service.dart';
 import 'package:brightbound_adventures/features/world3d/world3d_view.dart';
+import 'package:brightbound_adventures/features/world3d/world_stars.dart';
 import 'package:brightbound_adventures/ui/widgets/grown_up_check.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:brightbound_adventures/ui/widgets/visual_effects/animated_cloud_background.dart';
@@ -126,6 +127,7 @@ class _WorldMapScreenState extends State<WorldMapScreen>
     if (!skillProvider.isInitialized && !skillProvider.isInitializing) {
       await skillProvider.initializeSkills();
     }
+    await countWorldStars(skillProvider);
   }
 
   @override
@@ -161,6 +163,8 @@ class _WorldMapScreenState extends State<WorldMapScreen>
 
   Future<void> _loadViewChoice() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    await countWorldStars(context.read<SkillProvider>());
     if (!mounted) return;
     final screenReader = MediaQuery.of(context).accessibleNavigation;
     setState(() =>

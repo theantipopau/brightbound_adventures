@@ -1,25 +1,26 @@
 // Where things stand on each island. Run `npm test` after changing it.
 export const S = 3; // Blender units to world units
-const GROW = 1.7, BACK = 1; // as in tool/blender/islands.py: wide land, landmark towards the back
+const GROW = 2.1;
+export const BACK = 1.35; // as in tool/blender/islands.py: wide land, landmark towards the back
 export const RADIUS = 2.4 * GROW * S - .6; // edge of the walkable top
 export const DOOR = RADIUS - .15; // where paths step between island and bridge
 export const BODY = .45; // hero's collision radius
 
-export const centreOf = (i) => [i * 37, 0, i % 2 ? -12 : 0];
+export const centreOf = (i) => [i * 43, 0, i % 2 ? -14 : 0];
 /** [x, z] from the island's centre. */
-export const guardianOf = () => [-4.4, 3.6];
+export const guardianOf = () => [-5.8, 4.2];
 /** Where the boss waits, on the other side. */
-export const bossOf = () => [7, 3.8];
+export const bossOf = () => [9.4, 4.4];
 /** The golden step that opens a zone, beside the pool in Story Springs. */
-export const padOf = (id) => (id === 'story-springs' ? [-6, 0] : [0, 3]);
+export const padOf = (id) => (id === 'story-springs' ? [-7, -.6] : [0, 3.2]);
 /** The crystal that finished quests light up. */
-export const crystalOf = () => [-7.6, 4.6];
+export const crystalOf = () => [-10.6, 4.4];
 
 /** The broken thing that quests mend, in the open grass at the front. */
-export const siteOf = (id) => (id === 'adventure-arena' ? null : [4.6, 7.6]); // no quests there
+export const siteOf = (id) => (id === 'adventure-arena' ? null : [5.4, 10]); // no quests there
 
 /** Where what the child chose in the story stands. */
-export const keepOf = (id) => (id === 'adventure-arena' ? null : [-3.6, 7.8]);
+export const keepOf = (id) => (id === 'adventure-arena' ? null : [-5, 10.2]);
 
 // Solid scenery as [front, side, radius] in Blender island units (see islands.py).
 const LANDMARK = {
@@ -49,11 +50,11 @@ export function doorsOf(id) {
 /** Scenery round the edge: tall behind, low in front, never on a path. */
 function placeProps(id) {
   const busy = [guardianOf(id), bossOf(id), padOf(id), crystalOf(id), siteOf(id), keepOf(id)].filter(Boolean), doors = doorsOf(id), out = [];
-  for (let k = 0; k < 300 && out.length < 15; k++) {
-    const a = k * 2.39996, d = 7.2 + (k * 5 % 9) * .45, x = Math.cos(a) * d, z = Math.sin(a) * d;
+  for (let k = 0; k < 400 && out.length < 19; k++) {
+    const a = k * 2.39996, d = 9.2 + (k * 5 % 9) * .5, x = Math.cos(a) * d, z = Math.sin(a) * d;
     const low = z > -1, p = [x, z];
-    if (z > -1 && (z < 6 || out.filter((q) => q.low).length > 4)) continue;
-    if (Math.abs(x) < 5 && z < -5) continue; // the camera comes in here, behind the landmark
+    if (z > -1 && (z < 7.5 || out.filter((q) => q.low).length > 4)) continue;
+    if (Math.abs(x) < 5.5 && z < -6) continue; // the camera comes in here, behind the landmark
     if (doors.some((q) => gapTo(p, q) < 4 || gapTo(p, [q[0] * .7, q[1] * .7]) < 3) || busy.some((q) => gapTo(p, q) < 2.6)) continue;
     if (id === 'story-springs' && z > 0 && Math.abs(x) < 3) continue; // the river
     if (out.some((q) => gapTo(p, [q.x, q.z]) < 2.7) || LANDMARK[id].some(([f, s, r]) => gapTo(p, [s * S, (f - BACK) * S]) < r * S + 2)) continue;
@@ -73,9 +74,9 @@ export const SOLID = Object.fromEntries(IDS.map((id) => [id, [
 ]]));
 
 // The child's own island, out past Word Woods. Not part of the row, so it has no number.
-export const HOME = [-38, 0, -10], HOUSE = [0, -6.4], DESK = [4.6, -3.4];
+export const HOME = [-44, 0, -12], HOUSE = [0, -8], DESK = [5.6, -4.4];
 /** Ten places to put things from the shop. The world saves them by position, so only add to the end. */
-export const SPOTS = [[-3.8, 3], [3.8, 3], [-7.6, 1.6], [7.6, 1.6], [-6.2, 6], [6.2, 6], [-2.2, 8], [2.2, 8], [-8.6, -2.8], [8.6, -2.8]];
+export const SPOTS = [[-4.6, 3.4], [4.6, 3.4], [-9.4, 1.6], [9.4, 1.6], [-7.8, 7], [7.8, 7], [-2.9, 9.8], [2.9, 9.8], [-10.8, -3.8], [10.8, -3.8]];
 /** [placed] says what is on each spot. Stepping stones are for walking on. */
 export function setHome(placed) {
   SOLID.home = [[...HOUSE, 2.7, false], [...DESK, 1.25, true], ...SPOTS.flatMap((p, k) => (placed[k] && placed[k] !== 'home_stones' ? [[...p, 1.05, true]] : []))];
@@ -137,7 +138,7 @@ function openSpots(id) {
 /** [count] spots as far from each other and from [busy] as they can be. */
 function spread(id, count, busy) {
   // Never straight behind the landmark, where nobody can see them.
-  const out = [], spots = openSpots(id).filter((p) => (p[1] > -4 || Math.abs(p[0]) > 5) && busy.every((b) => gapTo(b, p) > 1.8));
+  const out = [], spots = openSpots(id).filter((p) => (p[1] > -5 || Math.abs(p[0]) > 6) && busy.every((b) => gapTo(b, p) > 1.8));
   while (out.length < count && spots.length) {
     const room = (p) => Math.min(...[...busy, ...out].map((q) => gapTo(p, q)));
     out.push(spots.reduce((a, b) => (room(b) > room(a) ? b : a)));
@@ -146,21 +147,21 @@ function spread(id, count, busy) {
 }
 const taken = (id) => [guardianOf(id), bossOf(id), padOf(id), crystalOf(id), chestOf(id), ...doorsOf(id)];
 /** The treasure chest waits in a back corner, where it shows past the landmark. */
-export const chestOf = (id) => openSpots(id).filter((p) => Math.abs(p[0]) > 6 && doorsOf(id).every((d) => gapTo(d, p) > 4))
+export const chestOf = (id) => openSpots(id).filter((p) => Math.abs(p[0]) > 7.5 && doorsOf(id).every((d) => gapTo(d, p) > 4))
   .reduce((a, b) => (b[1] < a[1] ? b : a));
 const once = (make) => { const kept = {}; return (id, n) => (kept[`${id} ${n}`] ??= make(id, n)); };
 /** Where a quest's five lost letters hide. */
 export const lettersOf = once((id) => spread(id, 5, taken(id)));
 /** Where the island's friends stand, clear of the letters. */
 export const friendsOf = once((id, count) => (id === 'word-woods'
-  ? [[3.6, 4.4], [-8.4, .6], [8.2, .4]] // the first island: seen at once, not behind the tree
+  ? [[4.2, 5.2], [-10.8, -.4], [10.8, -.6]] // the first island: seen at once, not behind the tree
   : spread(id, count, [...taken(id), ...lettersOf(id)])));
 /** Where muddlets live. They wander, so they only need room to start. */
 export const muddletsOf = once((id) => spread(id, 3, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2), bounceOf(id)]));
 /** A toadstool to bounce on, clear of everything else. */
 export const bounceOf = once((id) => spread(id, 1, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2), ...(siteOf(id) ? [siteOf(id)] : [])])[0]);
 /** Where a travelling visitor lands, and where quests plant things. Neither blocks the way. */
-export const visitorOf = once((id) => (id === 'word-woods' ? [-1.8, 5.2] : spread(id, 8, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
+export const visitorOf = once((id) => (id === 'word-woods' ? [-1.4, 7.4] : spread(id, 8, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
   .filter((p) => p[1] > 2).sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]))[0])); // in front, where the child looks
 const busyOf = (id) => [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ringOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)];
 /** Three bushes that might hide somebody, and the note that says which. */
@@ -180,10 +181,10 @@ export const toyOf = once((id) => {
   const busy = [...busyOf(id), ...bushesOf(id), noteOf(id), ...gardenOf(id)];
   // The clearest grass (the bare earth in the middle is raised) that is not hidden behind the landmark.
   const room = (p) => Math.min(...busy.map((q) => gapTo(p, q) - 1.2), ...SOLID[id].map(([x, z, r]) => gapTo(p, [x, z]) - r), RADIUS + .5 - Math.hypot(...p));
-  return openSpots(id).filter((p) => p[1] > -3 && Math.hypot(...p) > 7.4).reduce((a, b) => (room(b) > room(a) ? b : a));
+  return openSpots(id).filter((p) => p[1] > -3 && Math.hypot(...p) > 8.8).reduce((a, b) => (room(b) > room(a) ? b : a));
 });
 /** The ring that opens the island's mini game. */
-export const ringOf = once((id) => (id === 'word-woods' ? [7.2, 9] : spread(id, 9, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
+export const ringOf = once((id) => (id === 'word-woods' ? [9, 9.8] : spread(id, 9, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
   .sort((p, q) => q[1] - p[1])[0]));
 const GAP = 4.4; // between the two in a battle
 /** In a battle, the clearest place to stand near the boss: to its left if possible. */

@@ -89,6 +89,15 @@ const _bosses = {
     farewell: 'You are the true champion. The crown suits you better.',
     bonus: 75,
   ),
+  // Not on an island: at the end of the ink trail on the reef.
+  'reef': ZoneBoss(
+    name: 'Smudge',
+    model: 'cuttlefish',
+    accessoryId: 'accessory_cuttlefish',
+    taunt: 'Stay back! I will squirt my ink! Everyone swims away when I do.',
+    farewell: 'You stayed! The storm gave me a fright, and all my ink came '
+        'out. I am sorry about your colours.',
+  ),
 };
 
 /// Accepts `word_woods` and `word-woods`.

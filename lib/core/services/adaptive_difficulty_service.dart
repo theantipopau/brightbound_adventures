@@ -187,8 +187,11 @@ class AdaptiveDifficultyService extends ChangeNotifier {
   }
 
   /// One question for a clam on the reef.
-  BankQuestion reefQuestion(String kind, {Random? random}) {
-    final q = drawReef(kind, levelOf: levelOf, seen: _seen, random: random);
+  BankQuestion reefQuestion(String kind, {Random? random, int harder = 0}) {
+    final q = drawReef(kind,
+        levelOf: (subject) => min(maxLevel, levelOf(subject) + harder),
+        seen: _seen,
+        random: random);
     _save();
     return q;
   }

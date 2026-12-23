@@ -7,10 +7,10 @@ import { Battle } from './battle.js';
 import { Speech } from './speech.js';
 import { addFace, setFace } from './face.js';
 import { FRIENDS } from './friends.js';
-import { dotsAlong, nextGoal } from './goal.js';
+import { dotsAlong, nextGoal, starLine, starRows } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
-import { BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
+import { BACK, BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
 import { toy } from './toys.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
@@ -29,7 +29,7 @@ import { homeLand, onSpot } from './home.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
 import { chest, crystal, muddlet, props } from './things.js';
-import { ANIMALS, AREAS, ARRIVE, PIP, RING, STORY, bed } from './depths.js';
+import { STAND, ANIMALS, AREAS, ARRIVE, PIP, RING, STORY, bed } from './depths.js';
 import { Reef } from './reef.js';
 
 const $ = (id) => document.getElementById(id);
@@ -49,6 +49,7 @@ const TRAILS = {
   effect_sparkles: [0xffffff, 0xffe066], effect_fireworks: [0xff4d4d, 0xffc21a, 0x4dabff],
   effect_rainbow: [0xff5d5d, 0xffa63d, 0xffe14d, 0x5fd068, 0x4dabff, 0xb07cff], effect_stars: [0xffd23f],
   effect_bubbles: [0x9fe0ff, 0xffffff, 0xd9c8ff], effect_leaves: [0x6fae5a, 0x9cc46a, 0xc98b5a],
+  effect_ink: [0x8a5cf0, 0xff8fc0, 0x58d6b4, 0x5aa9ff],
   effect_wattle: [0xffd84d, 0xffb800, 0xfff0a0], effect_dust: [0xc8643c, 0xe08a55, 0xb5502b],
 };
 
@@ -464,6 +465,7 @@ function questionBlock(x, z, i, done) {
 }
 const spend = (b) => { b.done = true; b.m.material = clay(0xb08a5a); };
 
+const gateText = (i, n = cfg.zones[i].required - cfg.stars) => `${n} more star${n === 1 ? '' : 's'}`;
 function bridge(i) {
   const a = centre(i), b = centre(i + 1), dir = b.clone().sub(a).normalize(), len = a.distanceTo(b);
   const open = cfg.zones[i + 1].unlocked, right = new THREE.Vector3(-dir.z, 0, dir.x);
@@ -500,8 +502,7 @@ function bridge(i) {
     const g = a.clone().addScaledVector(dir, from + 1.6);
     const gate = add(new THREE.BoxGeometry(.35, 1.9, 3.7), clay(0x8b5cf6), g.x, .95, g.z, group);
     gate.quaternion.copy(yaw);
-    const need = cfg.zones[i + 1].required;
-    const l = label(`Needs ${need} stars`, '#ffd23f', '#2b1c50', 6);
+    const l = bridges[i].sign = label(gateText(i + 1), '#ffd23f', '#2b1c50', 6);
     l.position.set(g.x, 5, g.z);
     group.add(l);
   }
@@ -526,7 +527,7 @@ async function buildIsland(i) {
   shade(g);
   g.rotation.y = -Math.PI / 4;
   g.scale.setScalar(S);
-  g.position.set(c.x, -.11 * S, c.z - S); // the landmark stands towards the back
+  g.position.set(c.x, -.11 * S, c.z - BACK * S); // the landmark stands towards the back
   scene.add(g);
   lands.push(g);
   if (z.id === 'story-springs') {
@@ -535,7 +536,7 @@ async function buildIsland(i) {
     scene.add(fall);
   }
   const l = label(z.name, '#fff', z.color, 9);
-  l.position.set(c.x, 14.6, c.z - S);
+  l.position.set(c.x, 14.6, c.z - BACK * S);
   scene.add(l);
   z.parts = [g, l];
   z.sign = l;
@@ -544,7 +545,7 @@ async function buildIsland(i) {
   pad.castShadow = false;
   z.pad = pad.position;
   for (let k = 0; k < 16; k++) {
-    const a = k * Math.PI / 8 + .2, x = Math.cos(a) * 9.6, y = Math.sin(a) * 9.6;
+    const a = k * Math.PI / 8 + .2, x = Math.cos(a) * 12, y = Math.sin(a) * 12;
     if (free(z.id, x, y)) coin(c.x + x, 1.2, c.z + y);
   }
   addFinds(i);
@@ -1142,6 +1143,29 @@ function walkPal(dt) {
 }
 
 let progress = null, prize = null, shine = null;
+
+/** The stars at the top fill a bar towards the next island. */
+function showStars() {
+  const shut = cfg.zones.findIndex((z) => !z.unlocked), from = shut > 0 ? cfg.zones[shut - 1].required : 0;
+  $('stars').textContent = shut < 0 ? cfg.stars : `${cfg.stars}/${cfg.zones[shut].required}`;
+  $('starbar').hidden = shut < 0;
+  $('starbar').firstChild.style.width = shut < 0 ? 0 : `${Math.max(6, Math.min(100, (cfg.stars - from) / (cfg.zones[shut].required - from) * 100))}%`;
+  $('mystars').setAttribute('aria-label', `${cfg.stars} star${cfg.stars === 1 ? '' : 's'}. ${starLine(cfg)}. How to win stars.`);
+}
+$('mystars').onclick = () => {
+  $('mystars').blur();
+  if (paused || titled) return;
+  sfx('popup');
+  open(`You have ${cfg.stars} star${cfg.stars === 1 ? '' : 's'}`, `${starLine(cfg)}\n\nFinish quests and win over bosses. Each one is a star. Getting better at a skill brings more.`,
+    [...(goal ? [[goal.text, () => { close(); walkToGoal(); }, 'go']] : []), ['Keep exploring', close, goal ? '' : 'go']]);
+  const made = (tag, more) => Object.assign(document.createElement(tag), more);
+  const row = (n, of) => { const s = made('span', { role: 'img', ariaLabel: `${n} of ${of}` }); s.append(...Array.from({ length: of }, (_, k) => made('i', { className: `star ${k < n ? '' : 'no'}` }))); return s; };
+  const grid = made('div', { className: 'starrows' });
+  grid.append(made('b', { textContent: 'Island' }), made('b', { textContent: 'Quests' }), made('b', { textContent: 'Boss' }));
+  for (const [name, quests, boss] of starRows(cfg.zones)) grid.append(made('span', { textContent: name }), quests === null ? made('span') : row(quests, 3), row(boss, 1));
+  if (cfg.zones.some((z) => z.buoy)) grid.append(made('span', { textContent: 'The reef' }), row(cfg.reef?.parts ?? 0, 3), row(+!!cfg.reef?.boss?.beaten, 1));
+  $('phint').replaceChildren(grid);
+};
 /** What Flutter sent while a panel was open waits its turn. */
 let news = null;
 // ---- powers ----------------------------------------------------------------
@@ -1218,7 +1242,19 @@ function next() {
   const p = progress;
   progress = null;
   if (!p) return;
-  $('stars').textContent = cfg.stars = p.stars;
+  const won = p.stars - cfg.stars;
+  cfg.stars = p.stars;
+  showStars();
+  bridges.forEach((b, i) => { // the gates count down
+    if (b.open || p.zones[i + 1].unlocked) return;
+    const { map } = label(gateText(i + 1), '#ffd23f', '#2b1c50', 6).material;
+    b.sign.material.map.dispose();
+    b.sign.material.map = map;
+  });
+  if (won > 0 && !p.zones.some((n, i) => n.unlocked && !cfg.zones[i].unlocked)) {
+    banner(`+${won} star${won === 1 ? '' : 's'}!`, starLine(cfg), '#b86e00', 3600);
+    sfx('correct');
+  }
   p.zones.forEach((n, i) => {
     cfg.zones[i].mastered = n.mastered;
     if (n.unlocked && !cfg.zones[i].unlocked) unlock(i).catch(() => {});
@@ -1385,12 +1421,13 @@ const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } 
 $('goal').onclick = () => { walkToGoal(); $('goal').blur(); };
 function pointTheWay(t, dt) {
   const g = !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
-  const at = g && goalSpot(g), key = g && `${g.text} ${at.x} ${at.z}`;
+  const at = g && goalSpot(g), key = g && `${g.text} ${at.x} ${at.z} ${cfg.stars}`;
   if (key !== goal?.key) {
     goal = g && { ...g, at, key };
     way = []; thought = 0;
     $('goaltext').textContent = g?.text ?? '';
-    $('goal').setAttribute('aria-label', `Next: ${g?.text}. Take me there.`);
+    $('goalwhy').textContent = g && g.kind !== 'pad' && !quest?.trail ? starLine(cfg) : '';
+    $('goal').setAttribute('aria-label', `Next: ${g?.text}. ${$('goalwhy').textContent}. Take me there.`);
   }
   const far = at ? Math.hypot(at.x - pos.x, at.z - pos.z) : 0, on = far > 3.2 && !paused && !mending && !battle && !talking;
   $('goal').style.display = on ? '' : 'none';
@@ -1678,7 +1715,7 @@ function reward(d) {
   const chips = document.createElement('span');
   chips.className = 'chips';
   chips.append(...[
-    d.right && `${d.right} of ${d.total} right first try`, d.xp && `+${d.xp} XP`,
+    shine && '+1 star', d.right && `${d.right} of ${d.total} right first try`, d.xp && `+${d.xp} XP`,
     d.coins && `+${money(d.coins)} to spend`, d.planted && 'A new plant is growing here',
     d.level && `Level ${d.level}!`, ...d.unlocks.map((u) => `New: ${u}`),
   ].filter(Boolean).map(chip));
@@ -1701,12 +1738,14 @@ function leaveBattle() {
 }
 /** Flutter sends the state of the fight after every step. */
 function fight(d) {
-  const i = cfg.zones.findIndex((z) => z.id === d.zone), z = cfg.zones[i], name = z.boss.name;
-  const npc = npcs.find((n) => n.boss && n.home === i);
+  const i = cfg.zones.findIndex((z) => z.id === d.zone), z = d.zone === 'reef' ? { id: 'reef', boss: cfg.reef.boss } : cfg.zones[i], name = z.boss.name;
+  if (d.zone === 'reef' && !place) return;
+  const npc = place ? { a: place.smudge, at: place.smudge.root.position } : npcs.find((n) => n.boss && n.home === i);
   if (!npc) return;
   if (d.step === 'meet') {
     npc.a.cheer = 1;
-    if (!battle) frameTalk(npc.at);
+    if (!battle && place) foe = talking = { mid: pos.clone().add(npc.at).multiplyScalar(.5), yaw: Math.PI, at: npc.at };
+    else if (!battle) frameTalk(npc.at);
     const how = ['Right answers knock off a star. A wrong answer costs a heart. Three right answers charge your star power.',
       `New move! ${name} can blow a bubble. One right answer pops it.`,
       `New move! ${name} will dare you to try a harder question. It is worth two stars. The other questions are a bit harder too.`,
@@ -1718,7 +1757,8 @@ function fight(d) {
         if (pal) { resting = pal; pal = null; crumbs.length = 0; }
         battle?.end(hero);
         talking = null;
-        foe = battle = new Battle(i, z.id, npc, scene, cfg.reduceMotion);
+        foe = battle = new Battle(i, z.id, npc, place?.scene ?? scene, cfg.reduceMotion, place && { x: STAND[0], y: bed(...STAND) + .2, z: STAND[1], yaw: Math.PI });
+        battle.name = name;
         battle.show(d, 'You', name);
         sfx('whoosh');
         later(500, () => send('bossAsk'));
@@ -1749,12 +1789,12 @@ function fight(d) {
   };
   // The panel steps aside so the hit can be seen.
   $('panel').classList.remove('on');
-  if (d.use === 'heal') { hero.cheer = 1.2; burst(pos.x, 2.4, pos.z, [0xff6b9d, 0xffffff], 30, 6); sfx('unlock'); later(700, after); return; }
+  if (d.use === 'heal') { hero.cheer = 1.2; burst(pos.x, pos.y + 2.4, pos.z, [0xff6b9d, 0xffffff], 30, 6); sfx('unlock'); later(700, after); return; }
   const hit = d.right || d.use === 'mega', at = hit ? battle.home : battle.stand;
   (hit ? hero : npc.a).cheer = 1;
   sfx(hit ? 'correct' : 'wrong');
   battle.strike(hit ? 'boss' : 'hero', d.use === 'mega' ? 3 : 1, () => {
-    burst(at.x, 1.8, at.z, hit ? [0xffd23f, 0xffffff, 0xff6b9d] : [0x5a3aa8, 0x8b6be0], d.use === 'mega' ? 60 : 26, 8);
+    burst(at.x, at.y + 1.8, at.z, hit ? [0xffd23f, 0xffffff, 0xff6b9d] : [0x5a3aa8, 0x8b6be0], d.use === 'mega' ? 60 : 26, 8);
     battle.show(d, 'You', name);
     later(650, after);
   });
@@ -1762,7 +1802,7 @@ function fight(d) {
 function bossQuestion(q) {
   if (!battle || !q) return;
   let sent = false;
-  pose(`${cfg.zones[battle.index].boss.name} asks`, q, (i) => {
+  pose(`${battle.name} asks`, q, (i) => {
     if (sent) return;
     sent = true;
     $('popts').querySelectorAll('button').forEach((b) => { b.disabled = true; });
@@ -1772,8 +1812,8 @@ function bossQuestion(q) {
 }
 /** The shadow lifts, and a troublemaker turns into a friend. */
 async function victory(d, i) {
-  const b = battle, z = cfg.zones[i], was = z.boss.beaten;
-  if (!was) {
+  const b = battle, z = place ? { id: 'reef', boss: cfg.reef.boss } : cfg.zones[i], was = z.boss.beaten;
+  if (place) { place.smudge.calm = true; z.boss.beaten = true; if (!was) sfx('unlock'); } else if (!was) {
     z.boss.beaten = true;
     npcs.splice(npcs.indexOf(b.npc), 1);
     const n = await addBoss(i);
@@ -1786,9 +1826,9 @@ async function victory(d, i) {
   if (d.rank) z.boss.rank = Math.max(z.boss.rank ?? 0, d.rank);
   celebrate(b.mid);
   const clue = !was && CHAPTERS[z.id]?.clue;
-  later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}${clue ? ` ${clue}` : ''}"\n\n${d.prize}`, [
-    ...(was ? [] : [['Come with me!', () => { const n = b.npc; leaveBattle(); bring(n); refill(); }, 'go']]),
-    ['Back to the adventure', leaveBattle, was ? 'go' : ''],
+  later(1700, () => open(was ? 'You won again!' : 'You made a friend!', `${z.boss.name}: "${d.farewell}${clue ? ` ${clue}` : ''}"\n\n${was ? '' : '+1 star\n'}${d.prize}`, [
+    ...(was || place ? [] : [['Come with me!', () => { const n = b.npc; leaveBattle(); bring(n); refill(); }, 'go']]),
+    ['Back to the adventure', leaveBattle, was || place ? 'go' : ''],
     ['Play again', (v) => { v.disabled = true; send('boss', { zone: z.id }); }]], false) ?? converse(b.npc.a, `${z.boss.name}: "${d.farewell}${clue ? ` ${clue}` : ''}"`));
 }
 
@@ -1916,7 +1956,7 @@ const playground = { pos, vel, burst, sfx, cry, tone, get ground() { return grou
 // ---- the reef --------------------------------------------------------------
 
 const LIFT = { Space: 1, KeyC: -1 }, rise = new Set(); // up and down
-const SPRINGS = 'story-springs', POOL = [0, -.45];
+const SPRINGS = 'story-springs', POOL = [0, (.85 - BACK) * S];
 let place = null, diving = false, shore = null; // shore: where the hero dived in
 const poolAt = () => islands[cfg.zones.findIndex((z) => z.id === SPRINGS)];
 /** A buoy on the pool in Story Springs shows where to dive. */
@@ -1931,7 +1971,7 @@ function buoy() {
   const l = label('The reef', '#fff', '#126a9c', 3.4);
   l.position.y = 2.5;
   g.add(l);
-  g.position.set(c.x + 1.3, .5, c.z + 1.1);
+  g.position.set(c.x + 1.3, .5, c.z + POOL[1] + 1.5);
   scene.add(g);
   cfg.zones[i].buoy = g;
 }
@@ -1950,7 +1990,7 @@ async function dive() {
     pos.set(ARRIVE[0], 5, ARRIVE[1]); vel.set(0, -2, 0);
     hero.root.position.copy(pos); hero.root.rotation.order = 'YXZ';
     hero.wet = true; hero.act = null; ground = true;
-    place = new Reef({ hero, bits, extras: [guide, ring], pip, light: scene.environment, parts: cfg.reef.parts, still: cfg.reduceMotion, share: THICK[quality] });
+    place = new Reef({ hero, bits, extras: [guide, ring], pip, light: scene.environment, parts: cfg.reef.parts, friend: cfg.reef.boss?.beaten, still: cfg.reduceMotion, share: THICK[quality] });
     here = -1; facing = Math.PI; yaw = 0; pitch = .2; zoom = 1; look.copy(pos); reach = 12;
     goal = null; way = []; dots.visible = marker.visible = light.visible = false;
     document.body.classList.add('diving');
@@ -1994,10 +2034,10 @@ function finishDive() {
   const k = place.part, first = k >= cfg.reef.parts;
   place.tidy();
   send('reef', { part: k });
-  if (first) cfg.reef.parts = k + 1;
+  if (first) place.trail(cfg.reef.parts = k + 1);
   celebrate(pos);
-  open(first ? 'The colours are back!' : 'Five more pearls!', first ? STORY[k].after : 'The reef is shining. Thank you for looking after it!', [
-    ...(first && k + 1 < STORY.length ? [[`Swim back to ${pipName()}`, () => { close(); swimTo(goalPip(), talkPip); }, 'go']] : []), ['Keep swimming', close, first && k + 1 < STORY.length ? '' : 'go'], ['Back to the islands', () => { close(); surface(); }]]);
+  open(first ? 'The colours are back!' : 'Five more pearls!', first ? `${STORY[k].after}\n+1 star` : 'The reef is shining. Thank you for looking after it!', [
+    ...(first && k + 1 < STORY.length ? [[`Swim back to ${pipName()}`, () => { close(); swimTo(goalPip(), talkPip); }, 'go']] : first ? [['Follow the ink', () => { close(); swimTo(goalInk(), meetSmudge); }, 'go']] : []), ['Keep swimming', close, first ? '' : 'go'], ['Back to the islands', () => { close(); surface(); }]]);
 }
 function meet(id) {
   const a = ANIMALS[id], fresh = !cfg.reef.seen.includes(id);
@@ -2007,11 +2047,14 @@ function meet(id) {
   $('say').onclick = () => speak(a.fact);
 }
 const goalPip = () => ({ x: PIP[0] - 1, y: bed(...PIP) + .8, z: PIP[1] + 1.8 });
+const goalInk = () => ({ x: STAND[0], y: bed(...STAND) + .6, z: STAND[1] });
+const meetSmudge = () => { halt(); send('boss', { zone: 'reef' }); };
 function openClam(c) { ask(c); }
 /** Everything useful under the water: [where, how close, words, run, how high its middle is]. */
 const reefSpots = () => [
   ...(place.clams ?? []).filter((c) => !c.done).map((c) => [c.m.position, 3.4, 'Open the clam', () => openClam(c), .8]),
   [place.pip.root.position, 3.4, `Talk to ${pipName()}`, talkPip, 1.2],
+  ...(place.smudge.root.visible ? [[place.smudge.root.position, 5.6, `Talk to ${cfg.reef.boss?.beaten ? cfg.reef.boss.name : 'the shy cuttlefish'}`, meetSmudge, 1.5]] : []),
   [place.ring.position, 2.6, 'Back to the islands', surface, .6],
   ...place.swimmers.map((v) => [v.g.position, 4.4, `Look at the ${ANIMALS[v.id].name}`, () => meet(v.id), .3]),
 ];
@@ -2072,11 +2115,12 @@ function swim(dt) {
     if (d < 1 && d < near) { near = d; action = { text, run }; }
   }
 }
-/** An arrow by the swimmer that points at the next clam, or at Pip. */
+/** An arrow by the swimmer that points at the next clam, Smudge or Pip. */
 function pointUnder(t) {
+  const ink = place.smudge.root.visible && !cfg.reef.boss?.beaten;
   const c = (place.clams ?? []).filter((v) => !v.done).sort((a, b) => a.m.position.distanceTo(pos) - b.m.position.distanceTo(pos))[0];
-  const text = c ? `Open the glowing clams: ${place.found} of 5` : cfg.reef.parts < 3 ? `Talk to ${pipName()}` : 'Look for new pearls', at = c ? { x: c.m.position.x, y: c.m.position.y + 1.2, z: c.m.position.z + 1.8, run: () => openClam(c) } : { ...goalPip(), run: talkPip };
-  if (goal?.key !== text) { $('goaltext').textContent = text; $('goal').setAttribute('aria-label', `Next: ${text}. Take me there.`); }
+  const text = c ? `Open the glowing clams: ${place.found} of 5` : cfg.reef.parts < 3 ? `Talk to ${pipName()}` : ink ? 'Follow the trail of ink' : 'Look for new pearls', at = c ? { x: c.m.position.x, y: c.m.position.y + 1.2, z: c.m.position.z + 1.8, run: () => openClam(c) } : ink ? { ...goalInk(), run: meetSmudge } : { ...goalPip(), run: talkPip };
+  if (goal?.key !== text) { $('goaltext').textContent = text; $('goalwhy').textContent = cfg.reef.parts < 3 ? '1 star for each part' : ink ? '1 star at the end of it' : ''; $('goal').setAttribute('aria-label', `Next: ${text}. Take me there.`); }
   goal = { key: text, text, at };
   const far = Math.hypot(at.x - pos.x, at.y - pos.y, at.z - pos.z), on = far > 4 && !paused;
   $('goal').style.display = on ? '' : 'none';
@@ -2092,6 +2136,12 @@ function under(t, dt) {
   hero.root.rotation.set(-Math.atan2(vel.y, Math.max(2.5, flat)) * .7, facing, 0);
   hero.ghost.visible = false;
   hero.think = panelOpen() && !!asking;
+  if (talking) facing = Math.atan2(talking.at.x - pos.x, talking.at.z - pos.z) - .5;
+  if (battle) {
+    facing = battle.facing - .65;
+    battle.npc.a.root.rotation.y = battle.facing + Math.PI + .65;
+    battle.animate(dt, hero, pos);
+  }
   hero.animate(dt, paused ? 0 : vel.length(), false);
   place.step(dt, t, pos);
   stepBits(dt); music(); tally(dt);
@@ -2242,11 +2292,12 @@ function follow(k) {
   const tilt = mix(pitch + Math.max(0, 7 - reach) * .12, .24); // and looks down when it is close
   const far = mix(reach, shot?.shop ? narrow ? 13 : 9 : battle ? narrow ? 21 : 13 : narrow ? 17 : 9.5), flat = Math.cos(tilt) * far;
   if (shot?.shop) eye.copy(shot.mid).setY(1.5);
-  else if (shot) eye.copy(shot.mid).setY(battle ? narrow ? -2.4 : -1.1 : narrow ? -1.6 : -.35);
+  else if (shot) eye.copy(shot.mid).setY((place ? shot.mid.y : 0) + (battle ? narrow ? -2.4 : -1.1 : narrow ? -1.6 : -.35));
   else if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, place ? pos.y + 1.3 : 2.2 + pos.y * .3, pos.z);
   look.lerp(eye, k);
   camera.position.set(look.x + Math.sin(turn) * flat, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * flat);
-  if (place) { // in front of a slope or a rock, never inside it
+  if (shot && place) camera.position.y = Math.max(camera.position.y, bed(camera.position.x, camera.position.z) + .6);
+  else if (place) { // in front of a slope or a rock, never inside it
     const clear = (up) => {
       let room = 2.6;
       eyeTo.copy(camera.position).y += up;
@@ -2262,7 +2313,7 @@ function follow(k) {
   }
   camera.lookAt(look);
   // The shop, or a last job, covers part of the screen, so the view moves to the middle of the rest.
-  const job = document.body.classList.contains('working') || !!place && panelOpen();
+  const job = document.body.classList.contains('working') || !!place && !shot && panelOpen();
   const side = shot?.shop ? $('closet').firstElementChild : job ? $('sheet') : null, low = narrow || job, was = shift.lengthSq();
   shift.lerp(tmpS.set(side && !low ? (side.offsetWidth + 16) / 2 : 0, side && low ? (side.offsetHeight - 40) / 2 : 0), side ? k : 1);
   if (was || shift.lengthSq()) camera.setViewOffset(innerWidth, innerHeight, shift.x, shift.y, innerWidth, innerHeight);
@@ -2596,7 +2647,7 @@ async function start(data) {
   started = true;
   cfg = data;
   settle(cfg);
-  $('stars').textContent = cfg.stars;
+  showStars();
   purse(cfg.shop.purse);
   $('walk').style.backgroundImage = `url(../assets/assets/images/heroes/${cfg.hero}.webp)`;
   try { localStorage.setItem('flutter.world3d_hero', JSON.stringify(cfg.hero)); } catch (_) { /* private browsing */ } // who walks on the loading screen
@@ -2656,7 +2707,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'shop' && d.items) shop(d);
   if (d?.bb === 'purse') {
     purse(d.purse);
-    if (d.level) news = d;
+    if (d.level || d.unlocks?.length) news = d.level ? d : { ...d, title: 'New for you!' };
     if (d.coins === 0 && cfg.coins) news = { title: 'All coins found!', says: 'More will be here tomorrow.' };
     if ('coins' in d && !(cfg.coins = d.coins)) for (const c of coins.splice(0)) { spinners.splice(spinners.indexOf(c), 1); scene.remove(c); }
     next();

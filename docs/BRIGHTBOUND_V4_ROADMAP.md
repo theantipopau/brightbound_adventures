@@ -34,8 +34,9 @@ A place under the water, reached from Story Springs. It loads only when a child 
 - [x] **The place.** Coral gardens, a sea grass meadow, a drop-off and a wreck, with turtles, rays, clownfish and a dugong.
 - [x] **Learning.** Fractions and decimals, measuring, food chains and true reading passages about the reef.
 - [x] **A story chapter in three parts.**
-- [ ] **Its own boss.** The story ends with a trail of ink for it to follow.
-- [ ] **Things to earn.** Reef items for the shop and the home island.
+- [x] **Its own boss.** A trail of ink leads to Smudge, a shy cuttlefish.
+- [x] **Things to earn.** Reef items for the shop and the home island.
+- [x] **Bigger islands and clearer stars.** Asked for after playing. Quests, bosses and the reef give stars, and the game shows how to get the next one.
 
 **Done when** a child can swim in, finish a quest, meet the boss and come home with something new.
 

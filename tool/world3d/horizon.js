@@ -67,7 +67,7 @@ export function horizon(scene, count) {
   const gulls = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 24);
   pod.frustumCulled = gulls.frustumCulled = false;
   scene.add(boat, big, foam, pod, gulls);
-  const width = count * 37 + 80, o = new THREE.Object3D(), half = new THREE.Object3D();
+  const width = count * 43 + 80, o = new THREE.Object3D(), half = new THREE.Object3D();
   half.rotation.order = 'YXZ';
   let whaleX = 0, lap = -1;
   return (t, x) => {

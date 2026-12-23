@@ -28,6 +28,10 @@ export const AREAS = [
 ];
 export const WRECK = [3, -46];
 
+/** Where Smudge hides, where the hero stands for the battle, and the ink that leads there. */
+export const HIDE = [-30.6, -38], STAND = [-25.4, -38];
+export const INK = Array.from({ length: 13 }, (_, k) => { const v = k / 12; return [-9 - 15 * v, -44 + 5.4 * v + Math.sin(v * 9) * 1.3]; });
+
 /** Everything solid, as balls: [x, y, z, radius]. */
 export const SOLIDS = [
   ...AREAS.flatMap((a) => a.rocks.map(([x, z, r]) => [x, bed(x, z) + r * .15, z, r])),
@@ -76,5 +80,5 @@ export const STORY = [
   { says: 'The meadow is past the sand, to the right. Five clams are hiding in the grey grass. Open them, and it will grow green again.',
     after: 'Breakfast time for the dugong! Listen to that happy munching.\n\nThere is one place left. It is down the drop-off, where the old wreck is. The water is deep blue there, but you can breathe as long as you like.' },
   { says: 'The old wreck is at the bottom of the drop-off, straight ahead and down. Its five clams are the last ones. I will be cheering for you!',
-    after: 'Every colour is home, and the whole reef is singing. You did it!\n\nI found something odd by the wreck. It is a trail of ink, and it leads out to sea. One day we will find out who left it.' },
+    after: 'Every colour is home, and the whole reef is singing. You did it!\n\nI found something odd by the wreck. It is a trail of ink. Follow it, and find out who left it!' },
 ];

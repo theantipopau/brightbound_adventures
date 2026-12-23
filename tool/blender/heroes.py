@@ -772,6 +772,31 @@ def cricket_bat():
     straps(mat((.35, .18, .08), .8))
 
 
+def cuttlefish():
+    """A shy cuttlefish, resting on top with its arms over the brow."""
+    m, f, l = mat((.52, .30, .86)), mat((.98, .50, .72)), mat((.80, .66, .98))
+    orb("head", m, .36, -.12, 0, HEAD + .76, (1.25, .95, .72))
+    orb("head", f, .44, -.12, 0, HEAD + .70, (1.22, 1.08, .13))
+    for k in (-1, 0, 1):
+        orb("head", l, .10, -.16 + k * .22, 0, HEAD + 1.0 - abs(k) * .035, (.5, 1.9, .35))
+    orb("head", m, .25, .30, 0, HEAD + .68)
+    for s in (-1, 1):
+        orb("head", mat(WHITE), .115, .40, s * .16, HEAD + .80)
+        orb("head", mat(DARK), .068, .485, s * .185, HEAD + .81)
+    for k, y in enumerate((-.24, -.08, .08, .24)):
+        rod("head", (m, f)[k % 2], .062, .045, (.42, y * .8, HEAD + .62), (.64, y * 1.35, HEAD + .42), .03)
+
+
+def shell():
+    """A green turtle shell, worn like a backpack."""
+    g, d, c = mat((.36, .54, .20), .55), mat((.20, .38, .14), .5), mat((.94, .85, .58), .7)
+    orb("body", c, .52, -.50, 0, .92, (.34, .92, 1.10))
+    orb("body", g, .50, -.56, 0, .92, (.62, .88, 1.06))
+    for y, z, r in ((0, 0, .17), (0, .29, .14), (0, -.29, .14), (.25, .15, .13), (-.25, .15, .13), (.25, -.15, .13), (-.25, -.15, .13)):
+        orb("body", d, r, -.845 + (y * y + z * z) * .85, y, .92 + z, (.28, 1, 1))
+    straps(mat((.35, .22, .10), .8))
+
+
 WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_hat": pirate_hat,
         "headphones": headphones, "bow": bow, "explorer_hat": explorer_hat, "star": star_clip,
         "cap": cap, "beanie": beanie, "bush_hat": bush_hat, "sun_hat": sun_hat, "chef_hat": chef_hat,
@@ -780,8 +805,9 @@ WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_ha
         "unicorn": unicorn, "frog_hat": frog_hat, "propeller": propeller, "snorkel": snorkel, "wattle": wattle,
         "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack,
         "cork_hat": cork_hat, "surf_cap": surf_cap, "cricket_hat": cricket_hat, "galah": galah, "zinc": zinc,
-        "towel": towel, "surfboard": surfboard, "joey": joey, "cricket_bat": cricket_bat}
-BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat")
+        "towel": towel, "surfboard": surfboard, "joey": joey, "cricket_bat": cricket_bat,
+        "cuttlefish": cuttlefish, "shell": shell}
+BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat", "shell")
 NECK = ("scarf", "bow_tie", "medal", "wattle", "towel", *BACK)
 
 # pivot: (axis, degrees); "side" swings limbs forwards and back

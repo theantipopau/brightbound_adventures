@@ -20,14 +20,15 @@ const bubbleGeo = new THREE.SphereGeometry(2, 32, 20);
 const bubbleMat = new THREE.MeshStandardMaterial({ color: 0x9fe0ff, transparent: true, opacity: .38, roughness: .08, metalness: .1, depthWrite: false });
 
 export class Battle {
-  constructor(index, id, npc, scene, still) {
-    const [cx, , cz] = centreOf(index), at = standFor(id, FRIENDS[id]?.length ?? 0);
+  /** [spot] is { x, y, z, yaw } for a battle that is not on an island. */
+  constructor(index, id, npc, scene, still, spot) {
+    const [cx, , cz] = spot ? [0, 0, 0] : centreOf(index), at = spot ?? standFor(id, FRIENDS[id]?.length ?? 0);
     Object.assign(this, { index, id, npc, scene, still, yaw: at.yaw, flying: [], hurt: { hero: 0, boss: 0 } });
-    this.stand = new THREE.Vector3(cx + at.x, 0, cz + at.z);
+    this.stand = new THREE.Vector3(cx + at.x, at.y ?? 0, cz + at.z);
     this.home = npc.at.clone();
     this.mid = this.stand.clone().add(this.home).multiplyScalar(.5);
     this.bubble = new THREE.Mesh(bubbleGeo, bubbleMat);
-    this.bubble.position.copy(this.home).setY(1.5);
+    this.bubble.position.copy(this.home).setY(this.home.y + 1.5);
     this.bubble.scale.setScalar(.001);
     scene.add(this.bubble);
     document.body.classList.add('fighting');
@@ -68,7 +69,7 @@ export class Battle {
       f.t += dt / FLIGHT;
       if (f.t < 1) {
         f.m.visible = f.t > 0;
-        f.m.position.lerpVectors(f.from, f.to, Math.max(0, f.t)).setY(1.5 + Math.sin(Math.max(0, f.t) * Math.PI) * 1.6);
+        f.m.position.lerpVectors(f.from, f.to, Math.max(0, f.t)).setY(this.home.y + 1.5 + Math.sin(Math.max(0, f.t) * Math.PI) * 1.6);
         f.m.rotation.z -= dt * 14;
         return true;
       }
@@ -80,7 +81,7 @@ export class Battle {
     for (const [who, a, dir] of [['hero', hero.root, -1], ['boss', this.npc.a.root, 1]]) {
       const h = this.hurt[who] = Math.max(0, this.hurt[who] - dt * 2.2), push = this.still ? 0 : Math.sin(h * Math.PI) * .9 * dir;
       const at = who === 'hero' ? this.stand : this.home;
-      if (who === 'boss' || h) a.position.set(at.x + Math.cos(this.yaw) * push, h ? Math.sin(h * Math.PI) * .5 : 0, at.z - Math.sin(this.yaw) * push);
+      if (who === 'boss' || h) a.position.set(at.x + Math.cos(this.yaw) * push, at.y + Math.sin(h * Math.PI) * .5, at.z - Math.sin(this.yaw) * push);
       a.scale.y = 1 - (this.still ? 0 : Math.sin(h * Math.PI) * .22);
     }
   }

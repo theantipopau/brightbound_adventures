@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { dotsAlong, nextGoal } from './goal.js';
+import { dotsAlong, nextGoal, starLine, starRows } from './goal.js';
 
 const zone = (name, more = {}) => ({ name, unlocked: true, required: 0, crystal: 0, guardian: { name: `${name} guide`, quests: true }, boss: { name: `${name} boss`, beaten: false }, ...more });
 const ask = (zones, more = {}) => nextGoal({ zones, at: 0, stars: 0, place: false, letters: false, ...more });
@@ -17,6 +17,11 @@ assert.equal(ask([named('A'), named('B')], { focus: ['B'] }).text, 'Talk to B gu
 assert.equal(ask([named('A'), { ...done('B'), id: 'B' }], { focus: ['B'] }).text, 'Talk to A guide');
 assert.equal(ask([done('A'), shut], { stars: 5 }).text, 'Win 1 more star to open C');
 assert.equal(ask([done('A')]), null);
+
+assert.equal(starLine({ zones: [zone('A'), shut], stars: 5 }), '1 more star opens C');
+assert.equal(starLine({ zones: [zone('A'), shut], stars: 2 }), '4 more stars open C');
+assert.equal(starLine({ zones: [zone('A')], stars: 2 }), 'Every island is open!');
+assert.deepEqual(starRows([zone('A', { crystal: 2 }), done('B'), shut]), [['A', 2, 0], ['B', 3, 1]]);
 
 const dots = dotsAlong([0, 0], [[3, 0], [3, 4]], 1, 2, 9);
 assert.deepEqual(dots.map((d) => d.map(Math.round)), [[1, 0], [3, 0], [3, 2], [3, 4]]);

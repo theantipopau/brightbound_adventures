@@ -16,7 +16,9 @@ enum Challenge {
   level,
   bosses,
   crystals,
-  skills;
+  skills,
+  reef,
+  reefAnimals;
 
   String ask(int goal) => switch (this) {
         level => 'Reach level $goal',
@@ -26,6 +28,13 @@ enum Challenge {
             ? 'Finish 3 quests on one island to fill its crystal'
             : 'Fill the crystals on $goal islands',
         skills => 'Master $goal skills',
+        // Three parts, then the one who left the ink.
+        reef => switch (goal) {
+            1 => 'Bring colour back to one part of the reef',
+            4 => 'Follow the ink trail on the reef',
+            _ => 'Bring colour back to $goal parts of the reef',
+          },
+        reefAnimals => 'Meet $goal reef animals',
       };
 }
 
@@ -319,6 +328,14 @@ class ShopDatabase {
       category: ShopCategory.effects,
       starCost: 85,
     ),
+    ShopItem(
+      id: 'effect_ink',
+      name: 'Rainbow Ink',
+      description: 'A little gift from the reef.',
+      emoji: '🦑',
+      category: ShopCategory.effects,
+      need: (Challenge.reefAnimals, 8),
+    ),
     // Outfits
     ShopItem(
       id: 'outfit_superhero',
@@ -602,6 +619,14 @@ class ShopDatabase {
       need: (Challenge.crystals, 4),
     ),
     ShopItem(
+      id: 'accessory_cuttlefish',
+      name: 'Smudge Hat',
+      description: 'A shy friend for the top of your head.',
+      emoji: '🦑',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.reef, 4),
+    ),
+    ShopItem(
       id: 'accessory_zinc',
       name: 'Bright Zinc',
       description: 'Slop on some colour before you go out.',
@@ -624,6 +649,14 @@ class ShopDatabase {
       emoji: '🏄',
       category: ShopCategory.back,
       starCost: 200,
+    ),
+    ShopItem(
+      id: 'back_shell',
+      name: 'Turtle Shell',
+      description: 'Slow and steady.',
+      emoji: '🐢',
+      category: ShopCategory.back,
+      starCost: 210,
     ),
     ShopItem(
       id: 'back_cricket_bat',
@@ -1298,6 +1331,39 @@ class ShopDatabase {
       emoji: '🛻',
       category: ShopCategory.home,
       starCost: 260,
+    ),
+    // From the reef
+    ShopItem(
+      id: 'home_clam',
+      name: 'Pearl Clam',
+      description: 'It opened for you.',
+      emoji: '🦪',
+      category: ShopCategory.home,
+      need: (Challenge.reef, 1),
+    ),
+    ShopItem(
+      id: 'home_coral',
+      name: 'Coral Garden',
+      description: 'Every colour you brought back.',
+      emoji: '🪸',
+      category: ShopCategory.home,
+      need: (Challenge.reef, 2),
+    ),
+    ShopItem(
+      id: 'home_anchor',
+      name: 'Old Anchor',
+      description: 'From the wreck at the bottom.',
+      emoji: '⚓',
+      category: ShopCategory.home,
+      need: (Challenge.reef, 3),
+    ),
+    ShopItem(
+      id: 'home_fish_tank',
+      name: 'Fish Tank',
+      description: 'A little bit of the reef at home.',
+      emoji: '🐠',
+      category: ShopCategory.home,
+      starCost: 230,
     ),
   ];
 
