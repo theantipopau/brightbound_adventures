@@ -103,8 +103,8 @@ The learning moves into the 3D world. Everything else builds on this, so it come
 
 ## Release 4: Reasons to come back
 
-- [ ] **Daily visitor.** A travelling animal lands with one odd problem and a small gift. If a day is missed, the visitor simply comes another day.
-- [ ] **Living islands.** Finished quests plant things that grow. Weather, day and night, and Australian seasons.
+- [x] **Daily visitor.** A travelling animal lands with one odd problem and a small gift. If a day is missed, the visitor simply comes another day. *Thirteen animals from real places in Australia, each with a true fact and a postcard, and 14 puzzles for each year band.* *Files:* `lib/features/world3d/world_visitor.dart`, `tool/world3d/main.js`.
+- [x] **Living islands.** Finished quests plant things that grow. Weather, day and night, and Australian seasons. *Up to five plants on each island, in flower after four days. A sky from the shop turns the weather off.* *Files:* `lib/features/world3d/world_garden.dart`, `tool/world3d/air.js`, `season.js`, `garden.js`.
 - [ ] **Mini games that use the bank.** Seven games in three.js at the child's own level, replacing today's six: rocket race (number facts), word dig (spelling), kite sort (categories), bridge builder (measurement), echo cave (memory), star maps (coordinates), shape shadows (space). Each takes two minutes.
 - [ ] **Boss rematches** at a higher level with a new move.
 - [ ] **Secrets.** Caves, hidden notes and rare creatures found by exploring and reading clues.

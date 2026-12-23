@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 import { FRIENDS } from './friends.js';
-import { DESK, SOLID, SPOTS, bossOf, bounceOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, setHome, siteOf, standFor } from './layout.js';
+import { DESK, SOLID, SPOTS, gardenOf, visitorOf, bossOf, bounceOf, chestOf, doorsOf, free, friendsOf, guardianOf, lettersOf, muddletsOf, padOf, pathOn, propsOf, setHome, siteOf, standFor } from './layout.js';
 
 const ids = Object.keys(SOLID);
 assert.equal(ids.length, 8);
@@ -20,6 +20,9 @@ ids.forEach((id, i) => {
   assert(goals['muddlet 2'], `${id}: no room for muddlets`);
   assert(bounceOf(id), `${id}: no room for a toadstool`);
   goals.toadstool = bounceOf(id);
+  assert(visitorOf(id), `${id}: nowhere for a visitor to land`);
+  goals.visitor = visitorOf(id);
+  assert(gardenOf(id).length >= 3, `${id}: ${gardenOf(id).length} places to plant`);
   const letters = lettersOf(id);
   assert.equal(letters.length, 5, `${id}: no room for five letters`);
   letters.forEach((p, k) => {

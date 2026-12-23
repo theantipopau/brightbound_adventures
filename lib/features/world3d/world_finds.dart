@@ -49,8 +49,9 @@ int wholeCrystals(List<String> shards) => {
 const findXp = 5;
 
 /// 5c coins for something found in the world: one for each point of XP, and
-/// more inside a chest.
-int coinsForFind(String id) => findXp + (id.startsWith('chest-') ? 10 : 0);
+/// more inside a chest or from a visitor.
+int coinsForFind(String id) =>
+    findXp + (id.startsWith('chest-') || id == 'visitor' ? 10 : 0);
 
 /// Loose coins on the paths are worth 5c each. They come back whenever the
 /// world is opened, so only this many count each day.

@@ -14,9 +14,11 @@ import 'package:brightbound_adventures/features/world3d/trail_quest.dart';
 import 'package:brightbound_adventures/features/world3d/world_boss.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_friends.dart';
+import 'package:brightbound_adventures/features/world3d/world_garden.dart';
 import 'package:brightbound_adventures/features/world3d/world_home.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
+import 'package:brightbound_adventures/features/world3d/world_visitor.dart';
 import 'package:brightbound_adventures/features/world3d/answer_way.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
 import 'package:brightbound_adventures/ui/components/session_completion.dart';
@@ -113,12 +115,16 @@ class _World3DViewState extends State<World3DView> {
         final sizes = {for (final id in beaten) id: await friendSize(id)};
         final chosen = await powersMessage(_level);
         final things = await homeThings();
+        final grown = await gardens(shards, DateTime.now());
+        final (helped, today) = await visitorsHelped(_today);
         if (!mounted) return;
         reply('init', {
           ..._initData(done, beaten, shards, sizes, picks),
           'friend': beaten.contains(along) ? along : null,
           'shop': clothes,
           'powers': chosen,
+          'gardens': grown,
+          'visitor': visitorMessage(helped, today),
           'home': {for (final e in things.entries) '${e.key}': e.value},
           'ideas': writingIdeas(
               context.read<AdaptiveDifficultyService>().levelOf('language')),
@@ -146,7 +152,13 @@ class _World3DViewState extends State<World3DView> {
         await _wear('${data['id']}', data['on'] == true, reply);
       case 'me':
         final skills = context.read<SkillProvider>();
+        final (helped, _) = await visitorsHelped(_today);
+        if (!mounted) return;
         reply('me', {
+          'postcards': [
+            for (final v in postcards(helped))
+              {'name': v.name, 'place': v.place, 'fact': v.fact},
+          ],
           'level': _level,
           'skills': [
             for (final zone in widget.zones)
@@ -267,6 +279,11 @@ class _World3DViewState extends State<World3DView> {
           q = next;
           again = _quest?.currentReturns ?? false;
           _askedSubject = null;
+        } else if (data['block'] == 'visitor') {
+          final levels = context.read<AdaptiveDifficultyService>();
+          final (helped, _) = await visitorsHelped(_today);
+          q = visitorPuzzle(helped, yearOf(levels.levelOf('numeracy')));
+          _askedSubject = null;
         } else {
           q = pickWorldQuestion(
               '${data['zone']}', context.read<AdaptiveDifficultyService>());
@@ -333,6 +350,7 @@ class _World3DViewState extends State<World3DView> {
         final prefs = await SharedPreferences.getInstance();
         // Saved before paying, so a reload can never pay twice.
         await prefs.setStringList(_solvedKey, [_today, ...done, block]);
+        if (block == 'visitor') await helpVisitor(_today);
         await shop.addCoins(coinsForFind(block));
         final before = avatars.avatar?.level ?? 1;
         await avatars.addExperience(findXp);
@@ -455,10 +473,13 @@ class _World3DViewState extends State<World3DView> {
           await reviews.recordSession(skillId: id, accuracy: right ? 1 : 0);
         }
       }
-      final whole = wholeCrystals(await crystalShards());
+      final before = await crystalShards();
+      await plant(quest.zone.id, before, DateTime.now());
+      final whole = wholeCrystals(before);
       final crystal = await lightShard(quest.zone.id);
       final crystalItems = ShopDatabase.earned(
           Challenge.crystals, whole, wholeCrystals(await crystalShards()));
+      final garden = (await gardens(before, DateTime.now()))[quest.zone.id];
       if (!mounted) return;
       context
           .read<DailyChallengeService>()
@@ -482,6 +503,7 @@ class _World3DViewState extends State<World3DView> {
         ],
         'purse': result.coinBalance,
         'crystal': crystal,
+        'garden': garden,
       });
       reply('progress', _progress());
       await _sendWardrobe(reply);

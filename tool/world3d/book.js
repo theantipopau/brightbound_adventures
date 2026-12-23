@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const WORDS = { mastered: ['⭐', 'I can do this'], practising: ['🌿', 'Getting there'], introduced: ['🌱', 'Just started'] };
 
 /** What each page holds: { note, rows } or { note, cards }. Kept apart from the drawing so it can be checked. */
-export function pages({ zones, items, skills }) {
+export function pages({ zones, items, skills, postcards = [] }) {
   const met = skills.filter((s) => s.state !== 'introduced' || s.tries), can = met.filter((s) => s.state === 'mastered').length;
   const friends = zones.map((z) => ({ name: z.boss.name, model: z.boss.beaten ? z.boss.model : null, says: z.boss.beaten ? `Friend ${'★'.repeat((z.boss.stage ?? 0) + 1)}` : `On ${z.name}`, got: z.boss.beaten }));
   const made = zones.filter((z) => z.pick && CHAPTERS[z.id]?.picks[z.pick]).map((z) => ({ name: CHAPTERS[z.id].picks[z.pick][0].replace(/^(A|An) /, '').replace(/^./, (c) => c.toUpperCase()), emoji: '🎁', says: z.name, got: true }));
@@ -18,7 +18,8 @@ export function pages({ zones, items, skills }) {
       note: met.length ? `You can do ${count(can, 'skill')}, and you are working on ${count(met.length - can, 'more', 'more')}.` : 'Finish a quest, and what you practise will be written here.',
       rows: zones.map((z) => ({ name: z.name, color: z.color, skills: met.filter((s) => s.zone === z.id).map((s) => ({ name: s.name, icon: WORDS[s.state][0], says: WORDS[s.state][1] })) })).filter((z) => z.skills.length),
     },
-    Friends: { note: `${count(friends.filter((f) => f.got).length, 'boss is', 'bosses are')} your friend${friends.filter((f) => f.got).length === 1 ? '' : 's'}.`, cards: friends.sort((a, b) => b.got - a.got) },
+    Friends: { note: `${count(friends.filter((f) => f.got).length, 'boss is', 'bosses are')} your friend${friends.filter((f) => f.got).length === 1 ? '' : 's'}.`, cards: friends.sort((a, b) => b.got - a.got),
+      rows: postcards.length ? [{ name: 'Postcards', color: '#ff8a3d', skills: postcards.map((v) => ({ name: `${v.name}, from ${v.place}`, icon: '✉️', says: v.fact })) }] : [] },
     Trophies: { note: 'You earn these by learning. None of them can be bought.', cards: [...prizes.filter((p) => p.got), ...made, ...prizes.filter((p) => !p.got)] },
   };
 }

@@ -10,7 +10,7 @@ import { FRIENDS } from './friends.js';
 import { dotsAlong, nextGoal } from './goal.js';
 import { grain } from './grain.js';
 import { bouncer, horizon } from './horizon.js';
-import { BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf } from './layout.js';
+import { BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, gardenOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf } from './layout.js';
 import { picture, shape } from './pictures.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
@@ -18,7 +18,9 @@ import { verb } from './verbs.js';
 import { beam, clock, life, plants, sea, waterfall } from './scenery.js';
 import { clue } from './friend.js';
 import { browse, closeShop, lookOf, money, openShop, shopNews, shopping } from './shop.js';
+import { airAt, drift, stars } from './air.js';
 import { openBook } from './book.js';
+import { plantMesh } from './garden.js';
 import { homeLand, onSpot } from './home.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
@@ -81,7 +83,8 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 20, bottom: -20, near: 1, far: 90 });
 sun.shadow.normalBias = .04;
-scene.add(sun, sun.target, new THREE.HemisphereLight(0xdff1ff, 0xb59a86, 1.25));
+const glow = new THREE.HemisphereLight(0xdff1ff, 0xb59a86, 1.25);
+scene.add(sun, sun.target, glow);
 
 const clay = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: .6, ...extra });
 const add = (geo, mat, x, y, z, to = scene) => {
@@ -367,12 +370,20 @@ function label(text, colour = '#fff', bg = '#2b1c50', width = 7) {
   return s;
 }
 
-let heavens;
+let heavens, air = null, floating = null; // air: the hour, season and weather, once the game has begun
 function sky(id) {
   if (heavens) { scene.remove(heavens); heavens.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
   heavens = new THREE.Group();
   scene.add(heavens);
-  const [top, low] = (SKIES[id] ?? SKIES['']).map((c) => new THREE.Color(c));
+  // A sky from the shop is always bright day. Without one, the sky follows the clock.
+  const real = !id && air, [high, base, warm, bright, shine, fill] = real ? air.look : [...(SKIES[id] ?? SKIES['']), 0xfff0d0, 2.9, 0xdff1ff, 1.25];
+  const [top, low] = [high, base].map((c) => new THREE.Color(c));
+  sun.color.set(warm); sun.intensity = bright;
+  glow.color.set(shine); glow.intensity = fill;
+  floating = real && !cfg.reduceMotion ? drift(air) : null;
+  if (floating) heavens.add(floating.mesh);
+  const dark = real && air.hour === 'night';
+  if (dark) { const s = stars(); s.onBeforeRender = () => s.position.copy(camera.position); heavens.add(s); }
   const dome = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: top }, low: { value: low }, edge: { value: id === 'bg_space' ? -.6 : 0 } }, // space has no sea to meet
     vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -387,7 +398,7 @@ function sky(id) {
   const n = night ? 150 : 70;
   const puff = new THREE.InstancedMesh(
     new THREE.IcosahedronGeometry(1, night ? 0 : 1),
-    night ? new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }) : clay(0xffffff, { roughness: 1, emissive: 0x9fb8cc, emissiveIntensity: .35 }), n);
+    night ? new THREE.MeshBasicMaterial({ color: 0xfff2b0, fog: false }) : clay(dark ? 0x8d9bd0 : 0xffffff, { roughness: 1, emissive: dark ? 0x3a4a8a : 0x9fb8cc, emissiveIntensity: .35 }), n);
   const m = new THREE.Matrix4();
   for (let i = 0; i < n; i++) {
     const cluster = Math.floor(i / 5), rx = Math.sin(cluster * 12.99) * .5 + .5;
@@ -397,7 +408,7 @@ function sky(id) {
     puff.setMatrixAt(i, m);
   }
   heavens.add(puff);
-  if (id === 'bg_rainbow') TRAILS.effect_rainbow.forEach((c, i) => {
+  if (id === 'bg_rainbow' || real && air.weather === 'rainbow' && !dark) TRAILS.effect_rainbow.forEach((c, i) => {
     const arc = new THREE.Mesh(new THREE.TorusGeometry(46 - i * 2.1, 1.05, 8, 60, Math.PI), new THREE.MeshBasicMaterial({ color: c, fog: false }));
     arc.position.set(130, -16, -60);
     heavens.add(arc);
@@ -518,6 +529,19 @@ async function buildIsland(i) {
 
 // ---- things to find --------------------------------------------------------
 
+/** Puts every plant of island [i] in the ground, as grown as [stages] says. */
+function grow(i, stages) {
+  const z = cfg.zones[i], c = centre(i);
+  for (const p of z.plants.splice(0)) { scene.remove(p); p.geometry.dispose(); }
+  gardenOf(z.id).slice(0, stages.length).forEach(([x, y], k) => {
+    const m = plantMesh(k + i, stages[k]);
+    m.position.set(c.x + x, 0, c.z + y);
+    m.rotation.y = k * 1.9;
+    scene.add(m);
+    z.plants.push(m);
+  });
+}
+
 const finds = []; // muddlets to help and chests to open
 function addFinds(i) {
   const z = cfg.zones[i], c = centre(i), place = (m, [x, y]) => { m.position.set(c.x + x, 0, c.z + y); scene.add(m); return m; };
@@ -525,6 +549,8 @@ function addFinds(i) {
   springs.push(place(bouncer(0xff5c93), bounceOf(z.id)));
   if (siteOf(z.id)) z.site = new Site(z.id, [c.x + siteOf(z.id)[0], c.z + siteOf(z.id)[1]], scene, z.crystal ? 5 : 0);
   if (keepOf(z.id)) z.keep = place(keepsake(z.pick), keepOf(z.id));
+  z.plants = [];
+  grow(i, cfg.gardens?.[z.id] ?? []);
   muddletsOf(z.id).forEach((home, k) => {
     const id = `muddlet-${i}-${k}`, done = cfg.done.includes(id);
     finds.push({
@@ -693,6 +719,25 @@ async function unlock(i) {
   burst(at.x, 2.5, at.z, [0xffd23f, 0xff6b9d, 0x4dabff], 60, 11);
   sfx('unlock');
   banner(`${z.name} is open!`, 'Walk over the bridge to visit.', z.color, 4500);
+}
+
+// ---- the visitor -----------------------------------------------------------
+
+let guest = null; // whoever has travelled here today
+async function land(i) {
+  const v = cfg.visitor, z = cfg.zones[i], at = visitorOf(z.id);
+  if (!v || guest) return;
+  const n = await addNpc(i, v, at, { text: `Talk to ${v.name}`, run: () => greet(v), range: 1.9, outfit: '#ff8a3d' });
+  guest = { n, v, b: { id: 'visitor', zone: i, done: v.done, bump: 0, m: { position: n.at }, title: `${v.name}'s puzzle`, won: `Solved! +${money(15)} and a postcard`, win() { v.done = true; n.a.cheer = 2.5; } } };
+  if (v.done || cfg.reduceMotion) return;
+  n.at.y = 16;
+}
+function greet(v) {
+  const from = `I am ${v.name}, and I come from ${v.place}.`;
+  if (v.done) open(v.name, `${v.fact} Thanks for solving my puzzle! My postcard is in the book on your island.`, [['See you!', close, 'go']]);
+  else open(v.name, `G'day! ${from} ${v.fact} I have a puzzle I cannot work out. Can you help?`, [['Show me', () => { $('panel').classList.remove('on'); ask(guest.b); }, 'go'], ['Not now', close]]);
+  $('say').hidden = !window.speechSynthesis;
+  $('say').onclick = () => speak($('ptext').textContent, guest.n.a);
 }
 
 // ---- friends ---------------------------------------------------------------
@@ -1401,6 +1446,12 @@ function reward(d) {
   if (d.trail) cfg.place = false;
   purse(d.purse);
   hero.cheer = 3;
+  if (d.garden) {
+    const had = cfg.zones[i].plants.length;
+    grow(i, d.garden);
+    const seed = cfg.zones[i].plants[had];
+    if (seed) { burst(seed.position.x, .8, seed.position.z, [0x8fd36a, 0xffd23f], 30, 6); d.planted = true; }
+  }
   npcs.forEach((n) => { if (n.zone === i) n.a.cheer = 3; });
   burst(pos.x, 3.5, pos.z, [0xffd23f, 0xff6b9d, 0x4dabff, 0xffffff], 70, 12);
   sfx(d.level ? 'levelup' : 'perfect');
@@ -1411,7 +1462,7 @@ function reward(d) {
   chips.className = 'chips';
   chips.append(...[
     d.right && `${d.right} of ${d.total} right first try`, d.xp && `+${d.xp} XP`,
-    d.coins && `+${money(d.coins)} to spend`,
+    d.coins && `+${money(d.coins)} to spend`, d.planted && 'A new plant is growing here',
     d.level && `Level ${d.level}!`, ...d.unlocks.map((u) => `New: ${u}`),
   ].filter(Boolean).map(chip));
   $('phint').replaceChildren(tiles(word, [...word].map((_, k) => k)), chips);
@@ -1820,7 +1871,13 @@ function frame(now) {
   });
   for (const n of npcs) if (n.name) n.l.visible &&= Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 6; // fewer names in the way
   for (const g of guests) g.animate(dt, 0, false);
-  for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n === pal && n.at.y > .4);
+  for (const n of npcs) if (Math.abs(n.at.x - pos.x) < 40) notice(n), n.a.animate(dt, n === pal ? n.speed ?? 0 : 0, n.at.y > .4);
+  floating?.step(t, pos);
+  if (guest?.n.at.y > 0 && !titled) {
+    guest.n.at.y = Math.max(0, guest.n.at.y - 5 * dt);
+    guest.n.l.position.y = 3.9 + guest.n.at.y;
+    if (!guest.n.at.y) { burst(guest.n.at.x, .2, guest.n.at.z, [0xffffff, 0xffd23f], 24, 6); guest.n.a.wave = 2; }
+  }
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const s of springs) if (s.squash > 0) { s.squash = Math.max(0, s.squash - dt * 1.6); s.scale.y = 1 - Math.sin(s.squash * 14) * s.squash * .45; }
   for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
@@ -2048,6 +2105,7 @@ async function start(data) {
   await tick(document.fonts.load('600 20px Fredoka').catch(() => {}));
   islands = cfg.zones.map((_, i) => centre(i));
   const mine = lookOf(cfg.shop, null, cfg.skin);
+  air = airAt(cfg.now ? new Date(cfg.now) : new Date());
   sky(dress.sky = mine.sky);
   await Promise.all([tick(dress(mine)), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
   for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
@@ -2069,6 +2127,8 @@ async function start(data) {
   send('playing');
   cfg.zones.forEach((_, i) => addPeople(i)); // after first paint: nice to have
   if (cfg.quest) begin(cfg.quest);
+  if (cfg.visitor && !cfg.visitor.done) news ??= { title: 'A visitor is here!', says: `${cfg.visitor.name} came from ${cfg.visitor.place}.` };
+  land(at).catch(() => {});
   next();
 }
 

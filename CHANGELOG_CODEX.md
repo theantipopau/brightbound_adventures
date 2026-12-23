@@ -2,6 +2,14 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Visitors, seasons and gardens
+
+**A visitor each day.** An animal drops in from a real place in Australia, such as Tumble the wombat from Cradle Mountain. They share a true fact and ask for help with a puzzle at the child's year level. Solving it pays 75c and leaves a postcard in the book. There are 13 visitors and 56 puzzles. The next visitor waits, so a missed day loses nothing, and no message asks a child to come back.
+
+**The sky follows the clock.** Morning, day, sunset and night, with stars and fireflies after dark. Night stays bright enough to play. Seasons are Australian: seeds float by in summer, leaves fall in autumn, it rains more in winter, and petals drift in spring. Some days are windy and some have a rainbow. A sky from the shop replaces all of this, and nothing falls or floats when reduced motion is on.
+
+**Gardens that grow.** Each finished quest plants a wattle, bottlebrush, kangaroo paw, banksia or daisy bush, up to five on an island. They grow from seedling to flower in four days and never wilt. Quests finished before today already have plants in flower.
+
 ## 2026-12-23 - Wake up, and open your book
 
 **The world is the start screen.** The game now opens on the island where the child stopped, with their hero asleep under the logo. One button says Play. The hero wakes, stretches, and the view swings round to begin. New players hear that a storm has mixed up the islands; returning players see what comes next.

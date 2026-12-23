@@ -159,6 +159,10 @@ export const friendsOf = once((id, count) => (id === 'word-woods'
 export const muddletsOf = once((id) => spread(id, 3, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2), bounceOf(id)]));
 /** A toadstool to bounce on, clear of everything else. */
 export const bounceOf = once((id) => spread(id, 1, [...taken(id), ...lettersOf(id), ...friendsOf(id, 2), ...(siteOf(id) ? [siteOf(id)] : [])])[0]);
+/** Where a travelling visitor lands, and where quests plant things. Neither blocks the way. */
+export const visitorOf = once((id) => (id === 'word-woods' ? [-1.8, 5.2] : spread(id, 8, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)])
+  .filter((p) => p[1] > 2).sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]))[0])); // in front, where the child looks
+export const gardenOf = once((id) => spread(id, 5, [...taken(id), ...lettersOf(id), ...friendsOf(id, 3), ...muddletsOf(id), bounceOf(id), visitorOf(id), ...[siteOf(id), keepOf(id)].filter(Boolean)]));
 const GAP = 4.4; // between the two in a battle
 /** In a battle, the clearest place to stand near the boss: to its left if possible. */
 export function standFor(id, count) {
