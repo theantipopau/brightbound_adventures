@@ -8,6 +8,7 @@ Rebuild after editing `main.js`:
 
     npm install
     npm test
+    node budget.mjs   # opens the world in Chrome and checks what each island costs to draw
     npm run build
 
 Rebuild models after editing `tool/blender/*.py`:

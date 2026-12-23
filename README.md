@@ -10,7 +10,7 @@
   [![Play](https://img.shields.io/badge/Play-Web-7C3AED)](https://playbrightbound.matthurley.dev)
   ![Themes](https://img.shields.io/badge/Themes-Light%20%7C%20Dark%20%7C%20System-F59E0B)
 
-  [Play now](https://playbrightbound.matthurley.dev) | [Website](https://brightbound.matthurley.dev) | [Roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) | [Changelog](CHANGELOG_CODEX.md)
+  [Play now](https://playbrightbound.matthurley.dev) | [Website](https://brightbound.matthurley.dev) | [Roadmap](docs/BRIGHTBOUND_V4_ROADMAP.md) | [Changelog](CHANGELOG_CODEX.md)
 </div>
 
 ---
@@ -72,7 +72,7 @@ All questions are original and written in Australian English. They practise the 
 | Comfort | Light/dark/system themes, high contrast, larger text, reduced motion, keyboard and touch |
 
 > [!NOTE]
-> Not done yet: frame rate has not been measured on real phones and school tablets, and the questions have not been reviewed by teachers. The [roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) lists what is next.
+> Not done yet: frame rate has not been measured on real phones and school tablets, and the questions have not been reviewed by teachers. The [roadmap](docs/BRIGHTBOUND_V4_ROADMAP.md) lists what is next.
 
 ## Eight learning worlds
 
@@ -145,7 +145,8 @@ wrangler pages deploy build/web --project-name=playbrightbound
 
 The current work is v3: moving the learning into the 3D world. Quests, bosses, crystals, muddlets and treasure chests all happen there now. `dart format`, `flutter analyze`, the full test suite and the release web build all pass; numbers for each batch are in the changelog.
 
-- [Whole-game roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) - what is done and what comes next.
+- [v4 roadmap](docs/BRIGHTBOUND_V4_ROADMAP.md) - what comes next.
+- [v3 roadmap](docs/BRIGHTBOUND_V3_ROADMAP.md) - how the 3D game was built, and what is still open.
 - [Changelog](CHANGELOG_CODEX.md)
 - [Architecture](docs/ARCHITECTURE.md) | [Developer setup](docs/DEV_SETUP.md) | [Contributing](docs/CONTRIBUTING.md)
 

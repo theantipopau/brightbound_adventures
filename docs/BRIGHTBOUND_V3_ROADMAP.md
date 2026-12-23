@@ -163,4 +163,4 @@ We collect no data from players, so we watch real children, with their parents' 
 | 4. Reasons to come back | Releases 1 and 2 | Medium |
 | 5. Parents, safety and trust | Nothing. The PIN fix should go first | Medium |
 
-**Start here:** Release 3, with the home island. The speed budget needs a real tablet to finish.
+**What comes next** is in [the v4 roadmap](BRIGHTBOUND_V4_ROADMAP.md). The speed budget moved there.

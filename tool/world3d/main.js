@@ -406,7 +406,7 @@ function sky(id) {
   dome.onBeforeRender = () => dome.position.copy(camera.position);
   dome.frustumCulled = false;
   heavens.add(dome);
-  scene.fog = new THREE.Fog(low, 55, 150);
+  scene.fog = new THREE.Fog(low, 55, HAZE);
 
   const night = id === 'bg_space';
   const n = night ? 150 : 70;
@@ -423,7 +423,7 @@ function sky(id) {
   }
   heavens.add(puff);
   if (id === 'bg_rainbow' || real && air.weather === 'rainbow' && !dark) TRAILS.effect_rainbow.forEach((c, i) => {
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(46 - i * 2.1, 1.05, 8, 60, Math.PI), new THREE.MeshBasicMaterial({ color: c, fog: false }));
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(46 - i * 2.1, 1.05, 5, 44, Math.PI), new THREE.MeshBasicMaterial({ color: c, fog: false }));
     arc.position.set(130, -16, -60);
     heavens.add(arc);
   });
@@ -2111,6 +2111,7 @@ function frame(now) {
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const s of springs) if (s.squash > 0) { s.squash = Math.max(0, s.squash - dt * 1.6); s.scale.y = 1 - Math.sin(s.squash * 14) * s.squash * .45; }
   for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
+  thin(pos.x, THICK[quality]);
   if (!cfg.reduceMotion) {
     clock.value = t;
     alive(t);
@@ -2130,19 +2131,49 @@ function frame(now) {
   stepBits(dt);
   hud();
   follow(cfg.reduceMotion ? 1 : 1 - Math.exp(-dt * (gazing > 0 ? 3 : 6)));
-  renderer.render(scene, camera);
+  farOff(() => renderer.render(scene, camera));
   tune(timer.getDelta());
 }
 
+/**
+ * Draws without what cannot be made out: small things a long way off, such as
+ * other islands' coins, bushes and people, and anything lost in the haze.
+ */
+const HAZE = 150, sizes = new WeakMap(), sizeBox = new THREE.Box3(), eyeTo = new THREE.Vector3();
+function farOff(render) {
+  const hidden = [];
+  for (const o of scene.children) {
+    if (!o.visible || o.isLight) continue;
+    let ball = sizes.get(o);
+    if (!ball) {
+      ball = sizeBox.setFromObject(o).getBoundingSphere(new THREE.Sphere());
+      ball.center.sub(o.position); // so that it can move
+      sizes.set(o, ball);
+    }
+    if (ball.radius > 40) continue; // the sky and the sea
+    const gap = eyeTo.copy(o.position).add(ball.center).distanceTo(camera.position);
+    if (gap - ball.radius > HAZE || ball.radius < 6 && gap > 26 + ball.radius * 16) { o.visible = false; hidden.push(o); }
+  }
+  render();
+  for (const o of hidden) o.visible = true;
+}
+
 /** Slow tablets drop to a cheaper picture instead of a jerky one. */
-let quality = 2, slow = 0, seen = 0;
+let thin = null; // how much grass to draw
+let before = null; // the quality this device needed last time
+try { before = sessionStorage.getItem('quality'); } catch (_) { /* private browsing */ }
+const BEST = 3, SHARP = [1, 1, 1.5, 2], THICK = [.35, .6, 1, 1];
+// One step better than last time, in case that was only a busy moment.
+let quality = Math.min(BEST, +(before ?? BEST) + 1), slow = 0, seen = -90; // the first seconds are always busy
 function tune(dt) {
   if (dt > .2 || !quality) return; // hidden or just back
+  if (++seen < 0) return;
   slow += dt;
-  if (++seen < 90) return;
+  if (seen < 90) return;
   if (slow / seen > 1 / 26) {
     quality--;
-    if (!quality) { sun.castShadow = false; }
+    if (!quality) sun.castShadow = false;
+    try { sessionStorage.setItem('quality', quality); } catch (_) { /* private browsing */ }
     resize();
   }
   slow = seen = 0;
@@ -2152,7 +2183,7 @@ function resize() {
   if (!innerWidth || !innerHeight) return; // folded away
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 2 ? 2 : 1));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, SHARP[quality]));
   renderer.setSize(innerWidth, innerHeight);
   arcade?.fit();
 }
@@ -2354,7 +2385,9 @@ async function start(data) {
   await Promise.all([tick(dress(mine)), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
   for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
   buildHome();
-  scene.add(plants(cfg.zones), props(cfg.zones), edges(cfg.zones));
+  const grass = plants(cfg.zones);
+  thin = grass.thin;
+  scene.add(...[grass, props(cfg.zones), edges(cfg.zones)].flatMap((g) => [...g.children])); // on their own, so each island's can be left out
   alive = life(scene, cfg.zones.length);
   alive(0);
   beyond = horizon(scene, cfg.zones.length);
@@ -2405,4 +2438,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k],  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), best: () => { quality = 2; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k],  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

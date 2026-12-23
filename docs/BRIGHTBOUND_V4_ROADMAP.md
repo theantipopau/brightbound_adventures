@@ -1,0 +1,63 @@
+# BrightBound v4 roadmap: faster, wider, and new every day
+
+v3 turned the game into one 3D world with quests, bosses, a shop, a story and parent tools. See [the v3 roadmap](BRIGHTBOUND_V3_ROADMAP.md) for what was built and the few items still open. The rules for every feature there still apply here. In short: learning is the action, no real money, nothing is lost by missing a day, original questions only, Australian English, and saved progress always loads.
+
+## Order
+
+| Stage | What | Size | Depends on |
+|---|---|---|---|
+| 1 | Fast on every device | Medium | Nothing |
+| 2 | The reef, the first new place | Large | Stage 1 |
+| 3 | Daily expeditions | Medium | Nothing, better with stage 2 |
+| 4 | More mini games, and two players | Medium | Some belong to new places |
+| 5 | The outback and the high country | Large | What we learn from the reef |
+
+## Stage 1: Fast on every device
+
+- [x] **Draw only what can be seen.** Grass is separate for each island. Small things far away and anything lost in the haze are left out.
+- [x] **Look sideways too.** The view along the chain of islands was the most expensive one, and nobody had measured it.
+- [x] **Gentler steps down.** Slow devices lose sharpness and grass a little at a time, in three steps, and start at the right level next time.
+- [x] **A limit the checks enforce.** `node tool/world3d/budget.mjs` opens the real world in Chrome and looks three ways on every island. It runs for every push.
+- [x] **Download order.** The game's own code comes first. A new player's island models wait until the hero maker is up.
+- [ ] **Real devices.** One phone, one older tablet, one touchscreen laptop: walk every bridge, write down where it stutters.
+- [ ] **Smaller first download.** Most of the wait is Flutter and its renderer, about 3.5 MB. Look at loading questions and the older screens only when they are needed.
+- [ ] **Simpler ground for far islands.** Each one is 9,000 to 17,000 triangles however far away it is.
+
+**Done when** an older school tablet holds 30 frames a second on every bridge.
+
+## Stage 2: The reef
+
+A place under the water, reached from Story Springs. It loads only when a child visits.
+
+- [ ] **A way to load places.** Leaving the islands puts them away, and coming back restores them. Every later place uses this.
+- [ ] **Swimming.** Up, down and along, by touch, mouse and keys. No air to run out of, so nobody has to hurry.
+- [ ] **The place.** Coral gardens, a sea grass meadow, a drop-off and a wreck, with turtles, rays, clownfish and a dugong.
+- [ ] **Learning.** Fractions and decimals, measuring, food chains and true reading passages about the reef.
+- [ ] **A story chapter in three parts and its own boss.**
+- [ ] **Things to earn.** Reef items for the shop and the home island.
+
+**Done when** a child can swim in, finish a quest, meet the boss and come home with something new.
+
+## Stage 3: Daily expeditions
+
+- [ ] **One short trip a day.** Three stops: a question, a mini game and something to find. About ten minutes.
+- [ ] **A weekly goal.** Any three trips in a week earn a special item. The count never goes backwards and no streak is lost.
+- [ ] **Different for each child.** Stops lean towards what the child is ready to practise.
+- [ ] **Parents can turn it off.**
+
+## Stage 4: More mini games
+
+- [ ] **Reef dive:** fractions. **Market stall:** money and change. **Scoreboard:** adding up a backyard cricket match. **Treasure map:** grid references and compass directions. **Word surf:** word meanings.
+- [ ] **Two players, one screen.** Taking turns, each at their own level, and working together rather than against each other.
+
+## Stage 5: The outback and the high country
+
+- [ ] **Red centre.** Caves to explore, desert nights and stars. Anything about First Nations culture is made with the people it belongs to, or left out.
+- [ ] **High country.** Snow, skiing and mountain animals.
+
+## Alongside every stage
+
+- [ ] **Watch children play.** Five children, 20 minutes each. Note where they stop, ask for help or smile.
+- [ ] **Teacher review.** A qualified teacher checks a sample from every topic and level. Nobody has yet.
+- [ ] **Access check** with a real screen reader and a switch.
+- [ ] **Privacy Code review** by someone qualified.

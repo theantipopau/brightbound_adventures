@@ -82,16 +82,25 @@
         }
       })();
     </script>
+    <link rel="preload" href="main.dart.js" as="script">
     <script src="flutter_bootstrap.js" async></script>
     <!-- The 3D world waits for Flutter, so its files come down in the meantime. -->
     <script>
-      var hero = 'bear';
-      try { hero = (/^[a-z]+$/.exec(JSON.parse(localStorage.getItem('flutter.world3d_hero'))) || [hero])[0]; } catch (e) { /* private browsing */ }
-      ['index.html', 'world.js'].concat([hero, 'word-woods', 'number-nebula', 'math-facts', 'story-springs',
+      var known, hero;
+      try { known = (/^[a-z]+$/.exec(JSON.parse(localStorage.getItem('flutter.world3d_hero')) || '') || [])[0]; } catch (e) { /* private browsing */ }
+      hero = known || 'bear';
+      function fetchAll(files) {
+        files.forEach(function (f) {
+          fetch('world3d/' + f, { priority: 'low' }).catch(function () { /* the world asks again */ });
+        });
+      }
+      fetchAll(['index.html', 'world.js', 'models/' + hero + '.glb']);
+      var islands = ['word-woods', 'number-nebula', 'math-facts', 'story-springs',
         'science-explorers', 'creative-corner', 'puzzle-peaks', 'adventure-arena'
-      ].map(function (m) { return 'models/' + m + '.glb'; })).forEach(function (f) {
-        fetch('world3d/' + f, { priority: 'low' }).catch(function () { /* the world asks again */ });
-      });
+      ].map(function (m) { return 'models/' + m + '.glb'; });
+      // A new child makes a hero first, so the islands can wait until the game is up.
+      if (known) fetchAll(islands);
+      else addEventListener('flutter-first-frame', function () { fetchAll(islands); });
     </script>
     <!-- BrightBound Web Audio synthesiser (loads before Flutter boots) -->
     <script src="sounds.js"></script>

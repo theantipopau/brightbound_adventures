@@ -47,7 +47,11 @@ export function sea(top, low) {
   return m;
 }
 
-/** Tufts and flowers that sway, placed off the paths and steps. */
+/**
+ * Tufts and flowers that sway, placed off the paths and steps. Each island has
+ * its own, so those behind the camera cost nothing, and thin(from, share)
+ * draws fewer the further away they are.
+ */
 export function plants(zones) {
   const tufts = [], flowers = [];
   zones.forEach((z, i) => {
@@ -76,16 +80,22 @@ export function plants(zones) {
     };
     return m;
   };
-  const make = (geo, list, size) => {
-    const mesh = new THREE.InstancedMesh(geo, sway(new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide, vertexColors: true })), list.length);
+  const material = sway(new THREE.MeshStandardMaterial({ roughness: .8, side: THREE.DoubleSide, vertexColors: true }));
+  const make = (geo, all, x0) => {
+    // Shuffled, so that drawing only the first few still covers the island evenly.
+    const list = all.filter(([x]) => Math.abs(x - x0) < RADIUS + 2).sort((a, b) => a[2] * .618 % 1 - b[2] * .618 % 1);
+    const mesh = new THREE.InstancedMesh(geo, material, list.length);
     const c = new THREE.Color();
     list.forEach(([x, z, k, colour], n) => {
-      const s = size * (.7 + (k * 37 % 10) / 14);
+      const s = .7 + (k * 37 % 10) / 14;
       mesh.setMatrixAt(n, M.compose(P.set(x, 0, z), Q.setFromEuler(E.set(0, k, 0)), V.set(s, s, s)));
       mesh.setColorAt(n, c.set(colour).offsetHSL(0, 0, ((k % 5) - 2) * .025));
     });
     mesh.receiveShadow = true;
     mesh.renderOrder = 3; // after the hero, so grass never counts as hiding them
+    mesh.computeBoundingSphere();
+    mesh.all = list.length;
+    mesh.at = x0;
     return mesh;
   };
   // Blades that curve over, dark at the root and bright at the tip.
@@ -103,7 +113,7 @@ export function plants(zones) {
   // Point straight up so tufts take the ground's light, not dark sides.
   tuft.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   // Five petals round a golden middle, on a stem.
-  const petal = new THREE.CircleGeometry(.12, 7).rotateX(-Math.PI / 2).scale(1.25, 1, .85).translate(.16, 0, 0).rotateZ(.28);
+  const petal = new THREE.CircleGeometry(.12, 5).rotateX(-Math.PI / 2).scale(1.25, 1, .85).translate(.16, 0, 0).rotateZ(.28);
   const bit = (g, y, tint) => {
     const f = (g.index ? g.toNonIndexed() : g).translate(0, y, 0), n = f.attributes.position.count;
     f.deleteAttribute('uv');
@@ -112,10 +122,16 @@ export function plants(zones) {
   };
   const flower = mergeGeometries([
     ...[0, 1, 2, 3, 4].map((k) => bit(petal.clone().rotateY(k * 1.2566), .36, [1.05, 1.05, 1.05])),
-    bit(new THREE.SphereGeometry(.075, 6, 4), .4, [1.5, 1.1, .3]), bit(new THREE.CylinderGeometry(.018, .022, .36, 4), .18, [.35, .75, .3]),
+    bit(new THREE.OctahedronGeometry(.08), .4, [1.5, 1.1, .3]), bit(new THREE.CylinderGeometry(.018, .022, .36, 3, 1, true), .18, [.35, .75, .3]),
   ]);
   const group = new THREE.Group();
-  group.add(make(tuft, tufts, 1), make(flower, flowers, 1));
+  for (const x of [...zones.map((_, i) => centreOf(i)[0]), HOME[0]]) group.add(make(tuft, tufts, x), make(flower, flowers, x));
+  const all = [...group.children];
+  group.thin = (from, share) => all.forEach((m) => {
+    const d = Math.abs(m.at - from);
+    m.count = Math.ceil(m.all * share * (d < 28 ? 1 : d < 60 ? .5 : d < 100 ? .2 : 0));
+    m.visible = m.count > 0;
+  });
   return group;
 }
 
@@ -137,7 +153,7 @@ export function edges(zones) {
       if (!clearOf(a, .28) || z.id === 'story-springs' && Math.abs(Math.sin(a) - 1) < .06) continue;
       for (let n = 0; n < long * 2; n++) {
         const y = -.25 - n * .42, r = RADIUS + .78 - Math.max(0, n - 2) * .1, turn = a + Math.sin(n * .9 + k) * .018;
-        bits.push(part(new THREE.IcosahedronGeometry(.26 - n * .012, 0), n % 4 === 3 ? bud : leaf, Math.cos(turn) * r, y, Math.sin(turn) * r, [1, .8, 1]));
+        bits.push(part(new THREE.OctahedronGeometry(.29 - n * .013), n % 4 === 3 ? bud : leaf, Math.cos(turn) * r, y, Math.sin(turn) * r, [1, .8, 1]));
       }
     }
     for (let k = 0; k < 9; k++) {

@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - Faster everywhere
+
+**Less to draw.** The view along the chain of islands was costing up to 455 draws and 339,000 triangles. It is now under 150 draws and about 210,000 triangles at most, and the picture looks the same. Grass is drawn only where the camera looks. Small things far away and islands lost in the haze are left out.
+
+**Slow devices.** The picture steps down more gently, in three steps, and thins the grass. The next visit starts near the level that worked.
+
+**Starting up.** The game's own code downloads before the island models. New players no longer ask for a model that does not exist.
+
+**A limit that holds.** `node tool/world3d/budget.mjs` opens the world in Chrome, looks three ways on every island, and fails if any view costs too much. It runs for every push.
+
+**What is next.** The v4 roadmap is in `docs/BRIGHTBOUND_V4_ROADMAP.md`.
+
 ## 2026-12-23 - The world pass
 
 **Our own music.** Thirteen pieces, written for the game and played by our own code: one for each island, plus the title, home, boss battles, the campfire and the loading screen. They replace the 12-second hums. The BrightBound tune opens the title piece and comes back, changed, in four others. Pieces fade into each other, loop without a gap, and go quiet when the page is hidden. `tool/generate_music.py` makes them all.

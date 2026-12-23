@@ -47,6 +47,22 @@ jobs:
       - name: Run tests
         run: flutter test
 
+  # Reports only: it never holds up a deploy.
+  world-budget:
+    name: 3D world budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check what each island costs to draw
+        run: node tool/world3d/budget.mjs
+
   build-web:
     name: Build Web
     runs-on: ubuntu-latest
