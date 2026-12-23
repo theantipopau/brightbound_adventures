@@ -15,9 +15,9 @@ const LIMIT = { calls: 160, triangles: 215_000, shadowCalls: 225, shadowTriangle
 const PORT = 9771, web = fileURLToPath(new URL('../../web', import.meta.url));
 const wrong = [], check = (what, value, most) => { if (value > most) wrong.push(`${what}: ${value}, at most ${most}`); };
 
-const zipped = (f) => gzipSync(fs.readFileSync(`${web}/world3d/${f}`)).length / 1024; // games.js waits until a game is opened
+const zipped = (f) => gzipSync(fs.readFileSync(`${web}/world3d/${f}`)).length / 1024; // more.js waits until a game or a place is opened
 check('world.js and chunk.js, KB to download', Math.round(zipped('world.js') + zipped('chunk.js')), LIMIT.codeKb);
-check('games.js, KB to download', Math.round(zipped('games.js')), 40);
+check('more.js, KB to download', Math.round(zipped('more.js')), 60);
 for (const f of fs.readdirSync(`${web}/world3d/models`)) check(`${f}, KB`, Math.round(fs.statSync(`${web}/world3d/models/${f}`).size / 1024), LIMIT.modelKb);
 
 const type = { '.html': 'text/html', '.js': 'text/javascript' };
@@ -78,9 +78,15 @@ try {
     await js(`world.close(); world.visit(${i})`);
     await measure(id, [0, 1.57, -1.57], 'world.best()'); // straight on, then along the chain of islands each way
   }
-  await js('world.close(); world.dive()');
-  await until('!!world.reef() && !world.state().paused');
+  await js(`world.close(); world.visitPlace('reef')`);
+  await until('!!world.place() && !world.state().paused');
   for (const [name, at] of [['garden', [-14, 3, 2]], ['meadow', [14, 3, 4]], ['wreck', [2, -8, -34]]]) await measure(`reef ${name}`, [0, 1.57, -1.57], `world.at(${at})`);
+  await js('world.leave()');
+  await until('!world.place() && !world.state().paused');
+  await js(`world.visitPlace('outback')`);
+  await until('!!world.place() && !world.state().paused');
+  await js('for (const k of [1, 0]) { world.place().hunt(k); for (const c of world.place().finds) c.win(); }'); // flowers, rain and crystals together
+  for (const [name, at] of [['plain', [-20, 3, 3]], ['cave', [22, 3, -8]], ['hill', [2, 6, -40]]]) await measure(`outback ${name}`, [0, 1.57, -1.57], `world.at(${at})`);
   ws.close();
 } finally {
   browser.kill();

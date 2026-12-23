@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
+import 'package:brightbound_adventures/core/naplan/place_items.dart';
 
 /// Questions set on the reef, for levels 1 to 8 (Year 3 to Year 9). Numbers
 /// are drawn fresh, and every animal fact in them is true.
@@ -10,93 +11,63 @@ const reefTopics = <String, Item Function(int level, Random r)>{
   'chain': _chain,
 };
 
-int _in(Random r, int low, int high) => low + r.nextInt(high - low + 1);
-T _one<T>(Random r, List<T> from) => from[r.nextInt(from.length)];
-
-/// Three different wrong answers, none of them right.
-Item _item(String text, String right, List<String> wrong, String why) => (
-      text: text,
-      right: right,
-      wrong: ({...wrong}..remove(right)).take(3).toList(),
-      why: why,
-    );
-
-/// Whole answers with near misses to fill any gaps.
-Item _whole(String text, int right, List<int> wrong, String why,
-        [String unit = '']) =>
-    _item(
-      text,
-      '$right$unit',
-      [
-        for (final w in [...wrong, right + 1, right + 2, right + 3])
-          if (w > 0) '$w$unit',
-      ],
-      why,
-    );
-
-/// 3.5 and 12, never 3.50 or 12.0.
-String _tidy(int hundredths) {
-  final s = (hundredths / 100).toStringAsFixed(2);
-  return s.replaceFirst(RegExp(r'\.?0+$'), '');
-}
-
 const _shoals = ['clownfish', 'damselfish', 'butterflyfish', 'angelfish'];
 
 Item _fractions(int level, Random r) {
-  final who = _one(r, _shoals);
+  final who = oneOf(r, _shoals);
   switch (level) {
     case 1:
       final four = r.nextBool(), d = four ? 4 : 2;
-      final part = _in(r, 2, four ? 6 : 10), all = part * d;
-      return _whole(
+      final part = within(r, 2, four ? 6 : 10), all = part * d;
+      return wholeItem(
           'There are $all $who in the coral. One ${four ? 'quarter' : 'half'} '
               'of them swim out. How many swim out?',
           part,
           [all - part, all - d, part * 2],
           '$all shared into $d equal groups makes $part in each.');
     case 2:
-      final d = _one(r, [3, 4, 5, 8]), part = _in(r, 2, 6), all = part * d;
-      return _whole(
+      final d = oneOf(r, [3, 4, 5, 8]), part = within(r, 2, 6), all = part * d;
+      return wholeItem(
           'There are $all $who near a rock. 1/$d of them hide. '
               'How many do not hide?',
           all - part,
           [part, all - d, all - part - 1],
           '$all ÷ $d = $part hide, so $all − $part = ${all - part} do not.');
     case 3:
-      final d = _one(r, [3, 4, 5, 6, 8]), top = _in(r, 2, d - 1);
-      final part = _in(r, 3, 9), all = part * d;
-      return _whole(
+      final d = oneOf(r, [3, 4, 5, 6, 8]), top = within(r, 2, d - 1);
+      final part = within(r, 3, 9), all = part * d;
+      return wholeItem(
           'A diver counts $all $who. $top/$d of them are fully grown. '
               'How many are fully grown?',
           part * top,
           [part, all - part * top, all - top],
           '1/$d of $all is $part, so $top/$d is $part × $top = ${part * top}.');
     case 4:
-      final from = _in(r, 11, 48) * 10 + 5, more = _in(r, 5, 30) * 25;
-      return _item(
-          'A turtle is ${_tidy(from)} m under the surface. It dives another '
-              '${_tidy(more)} m. How deep is it now?',
-          '${_tidy(from + more)} m',
+      final from = within(r, 11, 48) * 10 + 5, more = within(r, 5, 30) * 25;
+      return placeItem(
+          'A turtle is ${tidy(from)} m under the surface. It dives another '
+              '${tidy(more)} m. How deep is it now?',
+          '${tidy(from + more)} m',
           [
-            for (final w in [100, -100, 10, -10]) '${_tidy(from + more + w)} m',
+            for (final w in [100, -100, 10, -10]) '${tidy(from + more + w)} m',
           ],
-          '${_tidy(from)} + ${_tidy(more)} = ${_tidy(from + more)}. '
+          '${tidy(from)} + ${tidy(more)} = ${tidy(from + more)}. '
               'Line up the decimal points.');
     case 5:
-      final p = _one(r, [15, 20, 25, 35, 40, 45, 60, 75]);
-      final all = _in(r, 3, 15) * 20, part = all * p ~/ 100;
-      return _whole(
+      final p = oneOf(r, [15, 20, 25, 35, 40, 45, 60, 75]);
+      final all = within(r, 3, 15) * 20, part = all * p ~/ 100;
+      return wholeItem(
           'A survey finds $all corals. $p% of them are branching corals. '
               'How many are not branching corals?',
           all - part,
           [part, all - p, all - part + 10],
           '$p% of $all is $part, and $all − $part = ${all - part}.');
     case 6:
-      final d = _one(r, [3, 4, 5]), e = _one(r, [2, 3, 4]);
-      final all = d * e * _in(r, 2, 9), left = all - all ~/ d;
+      final d = oneOf(r, [3, 4, 5]), e = oneOf(r, [2, 3, 4]);
+      final all = d * e * within(r, 2, 9), left = all - all ~/ d;
       final then = left ~/ e * e == left ? left ~/ e : -1;
       if (then < 0) return _fractions(level, r);
-      return _whole(
+      return wholeItem(
           'There are $all $who at a reef. 1/$d of them leave. Then 1/$e of '
               'those still there leave too. How many are left?',
           left - then,
@@ -104,8 +75,10 @@ Item _fractions(int level, Random r) {
           '$all − ${all ~/ d} = $left stay at first. 1/$e of $left is $then, '
               'and $left − $then = ${left - then}.');
     case 7:
-      final a = _in(r, 2, 5), b = _in(r, 1, 4) + a, unit = _in(r, 6, 24);
-      return _whole(
+      final a = within(r, 2, 5),
+          b = within(r, 1, 4) + a,
+          unit = within(r, 6, 24);
+      return wholeItem(
           'The numbers of parrotfish and $who on a reef are in the ratio '
               '$a : $b. There are ${unit * (a + b)} of these fish altogether. '
               'How many are $who?',
@@ -113,15 +86,15 @@ Item _fractions(int level, Random r) {
           [unit * a, unit * (a + b) ~/ 2, unit * (a + b) - b],
           'There are ${a + b} parts of $unit, and $b × $unit = ${unit * b}.');
     default:
-      final p = _one(r, [10, 20, 25, 30, 40, 50]), was = _in(r, 4, 30) * 20;
+      final p = oneOf(r, [10, 20, 25, 30, 40, 50]), was = within(r, 4, 30) * 20;
       final now = was + was * p ~/ 100;
-      return _whole(
+      return wholeItem(
           'After $p% growth, a sea grass meadow covers $now m². '
               'What area did it cover before?',
           was,
           [now - now * p ~/ 100, now - p, was + p],
           '$now m² is ${100 + p}% of the old area, and $now ÷ '
-              '${_tidy(100 + p)} = $was.',
+              '${tidy(100 + p)} = $was.',
           ' m²');
   }
 }
@@ -129,8 +102,8 @@ Item _fractions(int level, Random r) {
 Item _measuring(int level, Random r) {
   switch (level) {
     case 1:
-      final a = _in(r, 4, 9) * 10, b = _in(r, 1, 7) * 5;
-      return _whole(
+      final a = within(r, 4, 9) * 10, b = within(r, 1, 7) * 5;
+      return wholeItem(
           'A coral trout is $a cm long. A moray eel is $b cm longer. '
               'How long is the eel?',
           a + b,
@@ -138,8 +111,8 @@ Item _measuring(int level, Random r) {
           '$a + $b = ${a + b}.',
           ' cm');
     case 2:
-      final m = _in(r, 1, 3), cm = _in(r, 1, 9) * 10;
-      return _item(
+      final m = within(r, 1, 3), cm = within(r, 1, 9) * 10;
+      return placeItem(
           'A dugong is $m m $cm cm long. How long is that in centimetres?',
           '${m * 100 + cm} cm',
           [
@@ -149,9 +122,9 @@ Item _measuring(int level, Random r) {
           ],
           '$m m is ${m * 100} cm, and ${m * 100} + $cm = ${m * 100 + cm}.');
     case 3:
-      final a = _in(r, 4, 12), b = _in(r, 3, 9);
+      final a = within(r, 4, 12), b = within(r, 3, 9);
       final around = r.nextBool();
-      return _whole(
+      return wholeItem(
           'A patch of sea grass is a rectangle $a m long and $b m wide. '
           '${around ? 'How far is it around the edge?' : 'What is its area?'}',
           around ? 2 * (a + b) : a * b,
@@ -161,33 +134,35 @@ Item _measuring(int level, Random r) {
               : '$a × $b = ${a * b}.',
           around ? ' m' : ' m²');
     case 4:
-      final wide = _in(r, 21, 49) * 10, boat = _in(r, 11, 20) * 10;
-      return _item(
-          'A manta ray is ${_tidy(wide)} m wide. A small boat is $boat cm '
+      final wide = within(r, 21, 49) * 10, boat = within(r, 11, 20) * 10;
+      return placeItem(
+          'A manta ray is ${tidy(wide)} m wide. A small boat is $boat cm '
               'wide. How much wider is the ray?',
           '${wide - boat} cm',
           [
             for (final w in [wide - boat + 100, wide - boat - 10, wide + boat])
               '$w cm',
           ],
-          '${_tidy(wide)} m is $wide cm, and $wide − $boat = ${wide - boat}.');
+          '${tidy(wide)} m is $wide cm, and $wide − $boat = ${wide - boat}.');
     case 5:
-      final mins = _one(r, [10, 12, 15, 20, 30]), d = _in(r, 3, 24) * 50;
-      return _item(
+      final mins = oneOf(r, [10, 12, 15, 20, 30]), d = within(r, 3, 24) * 50;
+      return placeItem(
           'A turtle swims $d m in $mins minutes. At the same speed, how far '
               'does it swim in one hour?',
-          '${_tidy(d * 60 ~/ mins ~/ 10)} km',
+          '${tidy(d * 60 ~/ mins ~/ 10)} km',
           [
-            '${_tidy(d * 60 ~/ mins)} km',
-            '${_tidy(d * mins ~/ 10)} km',
-            '${_tidy(d * 60 ~/ mins ~/ 10 + 50)} km',
-            '${_tidy(d ~/ 10)} km',
+            '${tidy(d * 60 ~/ mins)} km',
+            '${tidy(d * mins ~/ 10)} km',
+            '${tidy(d * 60 ~/ mins ~/ 10 + 50)} km',
+            '${tidy(d ~/ 10)} km',
           ],
           'An hour is ${60 ~/ mins} lots of $mins minutes, and $d m × '
               '${60 ~/ mins} = ${d * 60 ~/ mins} m.');
     case 6:
-      final a = _in(r, 4, 20) * 10, b = _in(r, 3, 9) * 10, c = _in(r, 3, 8) * 5;
-      return _whole(
+      final a = within(r, 4, 20) * 10,
+          b = within(r, 3, 9) * 10,
+          c = within(r, 3, 8) * 5;
+      return wholeItem(
           'A fish tank is $a cm long, $b cm wide and $c cm deep. '
               'How many litres does it hold? (1 litre is 1000 cm³.)',
           a * b * c ~/ 1000,
@@ -196,11 +171,11 @@ Item _measuring(int level, Random r) {
               '${a * b * c ~/ 1000} L.',
           ' L');
     case 7:
-      final (a, b, c) = _one(r, const [
+      final (a, b, c) = oneOf(r, const [
         (3, 4, 5), (5, 12, 13), (8, 15, 17), (7, 24, 25), (20, 21, 29), //
       ]);
-      final k = _in(r, 1, 3);
-      return _whole(
+      final k = within(r, 1, 3);
+      return wholeItem(
           'A diver is ${a * k} m below a boat. A wreck is ${b * k} m along '
               'the sea floor from the point straight under the boat, at the '
               'same depth as the diver. How far is the wreck from the boat in '
@@ -210,10 +185,10 @@ Item _measuring(int level, Random r) {
           'By Pythagoras, ${a * k}² + ${b * k}² = ${c * k}².',
           ' m');
     default:
-      final start = _in(r, 4, 40) * 1000;
-      final steps = _one(r, [2, 3]);
+      final start = within(r, 4, 40) * 1000;
+      final steps = oneOf(r, [2, 3]);
       final right = start ~/ pow(10, steps);
-      return _whole(
+      return wholeItem(
           'About one tenth of the energy at each step of a food chain is '
               'passed on to the next. In the chain algae → crab → octopus → '
               'moray eel, the algae hold $start kJ. About how much reaches the '
@@ -242,7 +217,7 @@ String _a(String s) => RegExp('^[aeiou]').hasMatch(s) ? 'an $s' : 'a $s';
 String _plural(String s) => s == 'squid' ? s : '${s}s';
 
 Item _chain(int level, Random r) {
-  final c = _one(r, _chains), n = c.length;
+  final c = oneOf(r, _chains), n = c.length;
   final text = 'A food chain. Each arrow means "is eaten by".\n\n'
       '${c.join(' → ')}\n\n';
   final others = {for (final o in _chains) ...o.skip(1)}
@@ -251,37 +226,43 @@ Item _chain(int level, Random r) {
   // The rest of the chain first, then animals from somewhere else.
   List<String> not(String right) =>
       [...c, ...others.toList()..shuffle(r)]..remove(right);
-  final i = _in(r, 1, n - 2); // an animal in the middle
+  final i = within(r, 1, n - 2); // an animal in the middle
   if (level <= 2) {
     switch (r.nextInt(level == 1 ? 3 : 4)) {
       case 0:
-        return _item('${text}What eats the ${c[i]}?', c[i + 1], not(c[i + 1]),
+        return placeItem(
+            '${text}What eats the ${c[i]}?',
+            c[i + 1],
+            not(c[i + 1]),
             'The arrow goes from the ${c[i]} to the ${c[i + 1]}.');
       case 1:
-        return _item('${text}What does the ${c[i + 1]} eat?', c[i], not(c[i]),
-            'The arrow from the ${c[i]} goes to the ${c[i + 1]}.');
+        return placeItem('${text}What does the ${c[i + 1]} eat?', c[i],
+            not(c[i]), 'The arrow from the ${c[i]} goes to the ${c[i + 1]}.');
       case 2:
-        return _item(
+        return placeItem(
             '${text}Which one makes its own food from sunlight?',
             c.first,
             not(c.first),
             'Food chains start with something that uses sunlight.');
       default:
-        return _item('${text}Which one is not eaten by anything in this chain?',
-            c.last, not(c.last), 'No arrow leaves the ${c.last}.');
+        return placeItem(
+            '${text}Which one is not eaten by anything in this chain?',
+            c.last,
+            not(c.last),
+            'No arrow leaves the ${c.last}.');
     }
   }
   if (level <= 4) {
     switch (r.nextInt(3)) {
       case 0:
-        return _item(
+        return placeItem(
             '${text}If all the ${_plural(c[i])} went away, which animal would '
                 'lose its food first?',
             c[i + 1],
             not(c[i + 1]),
             'In this chain the ${c[i + 1]} eats the ${c[i]}.');
       case 1:
-        return _item(
+        return placeItem(
             '${text}Which statement is true?',
             'The ${c[i]} eats, and is eaten.',
             [
@@ -291,7 +272,7 @@ Item _chain(int level, Random r) {
             ],
             'One arrow comes to the ${c[i]} and another leaves it.');
       default:
-        return _item(
+        return placeItem(
             '${text}How does energy from the sun reach the ${c.last}?',
             'It is passed along by eating.',
             [
@@ -306,7 +287,7 @@ Item _chain(int level, Random r) {
   final up = r.nextBool();
   if (level <= 6) {
     return switch (r.nextInt(3)) {
-      0 => _item(
+      0 => placeItem(
           '${text}Something removes most of the ${_plural(c[2])}. In this '
               'chain, what is most likely to happen first?',
           'There will be more ${_plural(c[1])}.',
@@ -317,13 +298,13 @@ Item _chain(int level, Random r) {
           ],
           'With fewer ${_plural(c[2])} to eat them, more ${_plural(c[1])} '
               'survive.'),
-      1 => _item(
+      1 => placeItem(
           '${text}Which word describes the ${c.first}?',
           'producer',
           ['predator', 'consumer', 'scavenger'],
           'A producer makes its own food, and everything else in the chain '
               'depends on it.'),
-      _ => _item(
+      _ => placeItem(
           '${text}What is the role of the ${c[1]}?',
           'a consumer that eats a producer',
           [
@@ -336,7 +317,7 @@ Item _chain(int level, Random r) {
   }
   final many = up ? 'rises' : 'falls';
   return switch (r.nextInt(3)) {
-    0 => _item(
+    0 => placeItem(
         '${text}The number of ${_plural(c[2])} $many sharply. Using only this '
             'chain, predict what happens to the amount of ${c.first}.',
         up ? 'It increases.' : 'It decreases.',
@@ -348,7 +329,7 @@ Item _chain(int level, Random r) {
         '${up ? 'More' : 'Fewer'} ${_plural(c[2])} means '
             '${up ? 'fewer' : 'more'} ${_plural(c[1])}, so '
             '${up ? 'less' : 'more'} ${c.first} is eaten.'),
-    1 => _item(
+    1 => placeItem(
         '${text}Why are there usually fewer ${_plural(c.last)} than '
             '${_plural(c[1])}?',
         'Energy is lost at every step.',
@@ -359,7 +340,7 @@ Item _chain(int level, Random r) {
         ],
         'Each animal uses most of its energy to live and move, so less is '
             'left for the next.'),
-    _ => _item(
+    _ => placeItem(
         '${text}Real reefs have food webs, not single chains. Why might '
             '${_a(c.last)} survive if the ${_plural(c[n - 2])} disappeared?',
         'It may eat other animals as well.',

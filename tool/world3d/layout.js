@@ -86,12 +86,14 @@ export function setHome(placed) {
 export const free = (id, x, z, gap = BODY) => Math.hypot(x, z) <= RADIUS &&
   SOLID[id].every(([sx, sz, r]) => Math.hypot(x - sx, z - sz) >= r + gap);
 
-const CELL = .3, NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const freeOn = free, STEP = .3, CELL = STEP, NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 /**
  * Walks around scenery from one point to another on the same island. If [to]
- * is inside something, ends at the closest spot that can be reached.
+ * is inside something, ends at the closest spot that can be reached. For a place
+ * that is not an island, [id] says whether the hero can stand at x, z.
  */
-export function pathOn(id, from, to) {
+export function pathOn(id, from, to, CELL = STEP) {
+  const free = typeof id === 'function' ? (_, x, z) => id(x, z) : freeOn;
   const cell = (v) => Math.round(v / CELL), at = (c) => c * CELL;
   const start = [cell(from[0]), cell(from[1])], came = new Map([[start.join(), null]]), queue = [start];
   let best = start, bestD = Infinity;

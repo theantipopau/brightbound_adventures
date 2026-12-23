@@ -5,7 +5,7 @@ import 'package:brightbound_adventures/core/services/adaptive_difficulty_service
 import 'package:brightbound_adventures/features/boss/boss_fight.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_question.dart';
-import 'package:brightbound_adventures/features/world3d/world_reef.dart';
+import 'package:brightbound_adventures/features/world3d/world_places.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Rematches won against each boss, saved as `zone:count`, up to three.
@@ -36,8 +36,10 @@ Future<bool> winRank(String zoneId, int rank) async {
 
 BankQuestion _pick(
         String zoneId, AdaptiveDifficultyService levels, int harder) =>
-    zoneId == 'reef'
-        ? levels.reefQuestion(clamKind('pearl-0-${Random().nextInt(5)}')!,
+    placeAnimals.containsKey(zoneId)
+        ? levels.placeQuestion(
+            findKind(
+                '${zoneId == 'reef' ? 'pearl' : zoneId}-0-${Random().nextInt(5)}')!,
             harder: harder)
         : pickWorldQuestion(zoneId, levels, harder: harder);
 

@@ -71,7 +71,7 @@ Asked for after the daily trips.
 
 ## Stage 5: The outback and the high country
 
-- [ ] **Red centre.** Caves to explore, desert nights and stars. Anything about First Nations culture is made with the people it belongs to, or left out.
+- [x] **Red centre.** Caves to explore, desert nights and stars. Anything about First Nations culture is made with the people it belongs to, or left out.
 - [ ] **High country.** Snow, skiing and mountain animals.
 
 ## Alongside every stage

@@ -131,3 +131,18 @@ export function crystal(hex, lit) {
   g.light(lit);
   return g;
 }
+
+/** A hot air balloon with its basket on the ground. It is about nine metres tall. */
+export function balloon() {
+  const top = new THREE.SphereGeometry(2.7, 24, 16).toNonIndexed(), p = top.attributes.position, n = p.count, col = new Float32Array(n * 3);
+  const looks = [0xe8413c, 0xffb82e, 0xfff3dc, 0x2f9fb8].map((c) => new THREE.Color(c));
+  for (let i = 0; i < n; i += 3) { // a face at a time, so the stripes have clean edges
+    const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+    const c = looks[Math.floor((Math.atan2(z, x) / Math.PI + 1) * 6 + .001) % 4];
+    for (let k = i; k < i + 3; k++) { c.toArray(col, k * 3); const y = p.getY(k); if (y < 0) p.setXYZ(k, p.getX(k) * (1 + y * .07), y * 1.25, p.getZ(k) * (1 + y * .07)); }
+  }
+  top.deleteAttribute('uv'); top.setAttribute('color', new THREE.BufferAttribute(col, 3)); top.computeVertexNormals(); top.translate(0, 6.6, 0);
+  const rope = (x, z) => part(tube(.025, .025, 2.2, 4), 0x8a6a45, x, 2, z);
+  return mergeGeometries([top, part(box(1.5, .95, 1.5), 0xa8743c, 0, .5, 0), part(box(1.62, .16, 1.62), 0x7c4f28, 0, 1, 0), part(box(1.3, .02, 1.3), 0x4a3020, 0, .985, 0),
+    ...[-.68, .68].flatMap((x) => [rope(x, -.68), rope(x, .68)]), part(tube(.62, .5, .5, 16), 0xe8413c, 0, 3.2)]);
+}

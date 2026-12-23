@@ -6,6 +6,7 @@ import 'package:brightbound_adventures/core/naplan/question_hint.dart';
 import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:brightbound_adventures/core/naplan/reef_items.dart';
+import 'package:brightbound_adventures/core/naplan/outback_items.dart';
 import 'package:brightbound_adventures/core/utils/science_question_bank.dart';
 
 /// One multiple-choice question, ready to show.
@@ -216,31 +217,42 @@ List<BankQuestion> drawQuestions(
   return deck;
 }
 
-/// One question for a clam on the reef: `fractions`, `measurement`, `chain`
-/// (food chains) or `reading`, at the child's own level.
-BankQuestion drawReef(
+/// Questions set in each place to visit. Every place has texts too, whose kind
+/// is its name.
+const placeTopics = {'reef': reefTopics, 'outback': outbackTopics};
+
+/// One question for a find in a [place]: `reading`, or one of [placeTopics], at
+/// the child's own level.
+BankQuestion drawPlace(
+  String place,
   String kind, {
   required int Function(String subject) levelOf,
   required SeenQuestions seen,
   Random? random,
 }) {
   final r = random ?? Random();
-  final maths = kind == 'fractions' || kind == 'measurement';
-  final level = levelOf(maths ? 'numeracy' : 'reading');
+  // The skill the hints and the child's level go by.
+  final topic = switch (kind) {
+    'reading' || 'chain' => 'science',
+    'fractions' => kind,
+    'sky' => 'time',
+    _ => 'measurement',
+  };
+  final level = levelOf(subjectOf(topic));
   // Both texts written for the child's year, so there are ten to choose from.
   final texts = [
     for (final l in [level, level.isEven ? level - 1 : level + 1])
-      ...readingSets(l, kind: 'reef').expand((set) => set),
+      ...readingSets(l, kind: place).expand((set) => set),
   ];
   Item make() => kind == 'reading'
       ? texts[r.nextInt(texts.length)]
-      : reefTopics[kind]!(level, r);
+      : placeTopics[place]![kind]!(level, r);
   var item = make();
   for (var tries = 0; tries < 60 && seen.contains(item); tries++) {
     item = make();
   }
   seen.add(item);
-  return _ready(item, maths ? kind : 'science', level, r);
+  return _ready(item, topic, level, r);
 }
 
 String _sibling(String topic, Random r) {

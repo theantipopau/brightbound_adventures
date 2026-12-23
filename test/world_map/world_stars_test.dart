@@ -1,7 +1,7 @@
 import 'package:brightbound_adventures/core/models/zone_catalog.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
-import 'package:brightbound_adventures/features/world3d/world_reef.dart';
+import 'package:brightbound_adventures/features/world3d/world_places.dart';
 import 'package:brightbound_adventures/features/world3d/world_stars.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,8 +23,8 @@ void main() {
       await lightShard('word-woods');
     }
     expect(await worldStars(), 3);
-    await finishReefPart(0);
-    await finishReefPart(0);
+    await finishPart('reef', 0);
+    await finishPart('reef', 0);
     expect(await worldStars(), 4);
     await (await SharedPreferences.getInstance())
         .setStringList('beaten_bosses', ['word-woods', 'reef']);

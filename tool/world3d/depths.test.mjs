@@ -1,18 +1,18 @@
 // The reef can be swum: every clam and animal is in open water.
 import assert from 'node:assert/strict';
-import { ANIMALS, AREAS, ARRIVE, HIDE, INK, PIP, RING, SOLIDS, STAND, STORY, TOP, bed, keepIn, where } from './depths.js';
+import { ANIMALS, AREAS, ARRIVE, HIDE, INK, HOST, RING, SOLIDS, STAND, STORY, TOP, bed, keepIn, where } from './depths.js';
 
 const gap = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
 /** A swimmer beside [x, z] is not pushed away, so it can be reached. */
 const open = (x, y, z, what) => { const p = keepIn({ x, y, z }); assert(Math.hypot(p.x - x, p.y - y, p.z - z) < .3, `${what} cannot be reached`); };
 
 assert.equal(AREAS.length, STORY.length);
-for (const [x, z] of [ARRIVE, PIP, RING]) open(x, bed(x, z) + .2, z, 'the clearing');
+for (const [x, z] of [ARRIVE, HOST, RING]) open(x, bed(x, z) + .2, z, 'the clearing');
 for (const a of AREAS) {
-  assert.equal(a.clams.length, 5);
-  for (const [i, c] of a.clams.entries()) {
+  assert.equal(a.finds.length, 5);
+  for (const [i, c] of a.finds.entries()) {
     open(c[0], bed(...c) + 1, c[1] + 1.4, `${a.name} clam ${i}`);
-    for (const d of a.clams.slice(i + 1)) assert(gap(c, d) > 6, `${a.name}: two clams are too close`);
+    for (const d of a.finds.slice(i + 1)) assert(gap(c, d) > 6, `${a.name}: two clams are too close`);
     for (const [x, z, r] of a.rocks) assert(gap(c, [x, z]) > r + 1.6, `${a.name}: clam ${i} is inside a rock`);
   }
 }

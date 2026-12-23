@@ -2,7 +2,7 @@
 // in and thrown away when they leave, so the islands never pay for it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ANIMALS, AREAS, HIDE, INK, PIP, RING, SOLIDS, TOP, WRECK, bed, keepIn, where } from './depths.js';
+import { ANIMALS, AREAS, HIDE, HOST, INK, RING, SOLIDS, TOP, WRECK, bed, keepIn, where } from './depths.js';
 import { NET } from './scenery.js';
 import { Speech } from './speech.js';
 import { ball, part, tube } from './things.js';
@@ -83,7 +83,7 @@ function garden(area, k, life) {
       put(up.clone().multiplyScalar(R * .95).add(V.set(x, y, z)), up.lerp(UP, .45).normalize(), .62);
     }
   }
-  const clear = (x, z) => area.clams.every((c) => Math.hypot(c[0] - x, c[1] - z) > 2.4) && area.rocks.every((c) => Math.hypot(c[0] - x, c[1] - z) > c[2]);
+  const clear = (x, z) => area.finds.every((c) => Math.hypot(c[0] - x, c[1] - z) > 2.4) && area.rocks.every((c) => Math.hypot(c[0] - x, c[1] - z) > c[2]);
   for (let i = 0; i < [70, 22, 40][k]; i++) {
     const a = r() * 6.3, d = Math.sqrt(r()) * area.wide, x = area.at[0] + Math.cos(a) * d, z = area.at[1] + Math.sin(a) * d;
     if (clear(x, z)) put(new THREE.Vector3(x, bed(x, z) - .05, z), UP, .85);
@@ -219,33 +219,33 @@ class Smudge {
 /** The whole place. main.js swims the hero through it and shows the panels. */
 export class Reef {
   /** [parts] is how many parts have their colour back. */
-  constructor({ hero, bits, extras, pip, light, parts, friend, still, share }) {
-    Object.assign(this, { hero, bits, pip, still, home: hero.root.parent, scene: new THREE.Scene(), fog: new THREE.Color(), swimmers: [] });
+  constructor({ data, hero, bits, extras, host, light, parts, friend, still, share }) {
+    Object.assign(this, { data, hero, bits, host, still, home: hero.root.parent, scene: new THREE.Scene(), fog: new THREE.Color(), herd: [] });
     const { scene } = this;
     scene.environment = light; scene.environmentIntensity = .3;
     scene.fog = new THREE.Fog(SHALLOW, 9, 58);
     const sun = new THREE.DirectionalLight(0xe8fbff, 2.1); sun.position.set(-6, 20, 8);
-    scene.add(hero.root, bits, ...extras, pip.root, sun, new THREE.HemisphereLight(0xc9f6ff, 0x5f8fb8, 1.9));
+    scene.add(hero.root, bits, ...extras, host.root, sun, new THREE.HemisphereLight(0xc9f6ff, 0x5f8fb8, 1.9));
     this.life = AREAS.map((_, k) => ({ value: k < parts ? 1 : 0, want: k < parts ? 1 : 0 }));
     this.gardens = AREAS.map((a, k) => garden(a, k, this.life[k]));
     if (this.gardens[1].grass) this.gardens[1].grass.count *= share;
     scene.add(floor(), ...this.gardens, wreck());
-    pip.root.position.set(PIP[0], bed(...PIP), PIP[1]); pip.root.rotation.y = -.5;
-    this.smudge = new Smudge(friend, still);
-    this.smudge.root.position.set(HIDE[0], bed(...HIDE) + .2, HIDE[1]); this.smudge.root.rotation.y = 1.2;
+    host.root.position.set(HOST[0], bed(...HOST), HOST[1]); host.root.rotation.y = -.5;
+    this.shy = new Smudge(friend, still);
+    this.shy.root.position.set(HIDE[0], bed(...HIDE) + .2, HIDE[1]); this.shy.root.rotation.y = 1.2;
     this.ink = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshStandardMaterial({ color: 0x2c1a5c, transparent: true, opacity: .9, roughness: 1, depthWrite: false }), INK.length * 3);
     this.ink.frustumCulled = false;
     this.ink.material.onBeforeCompile = (s) => { // soft at the edges, like smoke
       s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(abs(dot(normal, normalize(vViewPosition))), 1.6);\n#include <opaque_fragment>');
     };
-    scene.add(this.smudge.root, this.ink);
+    scene.add(this.shy.root, this.ink);
     this.trail(parts);
     this.water(); this.animals(); this.fishes(); this.bubbling();
     this.step(0, 0, hero.root.position);
   }
 
   /** Smudge can be found once every colour is back, and the ink fades with the worry. */
-  trail(parts) { this.smudge.root.visible = parts >= 3; }
+  trail(parts) { this.shy.root.visible = parts >= 3; }
 
   /** The surface from below, shafts of sun, and specks that drift past. */
   water() {
@@ -293,7 +293,7 @@ export class Reef {
         this.scene.add(home);
       }
       this.scene.add(g);
-      this.swimmers.push(v);
+      this.herd.push(v);
     }
   }
 
@@ -329,7 +329,7 @@ export class Reef {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = uv.y;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <opaque_fragment>', 'diffuseColor.a *= 1. - vH;\n#include <opaque_fragment>');
     };
-    this.clams = AREAS[k].clams.map(([x, z], n) => {
+    this.finds = AREAS[k].finds.map(([x, z], n) => {
       const m = clam(shell, TINTS[(n * 3 + k) % TINTS.length]);
       m.pearl = new THREE.Mesh(ball(.3), new THREE.MeshStandardMaterial({ color: TINTS[(n * 3 + k) % TINTS.length], emissive: TINTS[(n * 3 + k) % TINTS.length], emissiveIntensity: .8, roughness: .2 }));
       m.pearl.position.set(0, .8, .85);
@@ -343,10 +343,10 @@ export class Reef {
     });
   }
   tidy() {
-    for (const c of this.clams ?? []) { this.scene.remove(c.m); c.m.traverse((o) => { o.geometry?.dispose(); if (o.material && o.material !== this.shell) o.material.dispose(); }); }
-    this.clams = [];
+    for (const c of this.finds ?? []) { this.scene.remove(c.m); c.m.traverse((o) => { o.geometry?.dispose(); if (o.material && o.material !== this.shell) o.material.dispose(); }); }
+    this.finds = [];
   }
-  get found() { return this.clams.filter((c) => c.done).length; }
+  get found() { return this.finds.filter((c) => c.done).length; }
   /** One clam is open, and a fifth of the colour comes back. Colour that is back stays. */
   won(c) { c.done = true; c.m.beam.visible = false; this.life[this.part].want = Math.max(this.life[this.part].want, this.found / 5); }
 
@@ -357,7 +357,7 @@ export class Reef {
     this.fog.copy(SHALLOW).lerp(DEEP, deep);
     this.scene.fog.color.copy(this.fog); this.scene.background = this.fog;
     for (const l of this.life) l.value += (l.want - l.value) * (1 - Math.exp(-dt * 1.2));
-    for (const v of this.swimmers) {
+    for (const v of this.herd) {
       const [x, y, z, turn] = where(v.id, calm);
       v.g.position.set(x, y, z); v.g.rotation.y = turn;
       v.wings.forEach((w, k) => { w.rotation.z = (k ? -1 : 1) * Math.sin(calm * 1.9) * v.beat; });
@@ -382,19 +382,19 @@ export class Reef {
       this.bubbles.setMatrixAt(i, M.makeScale(size, size, size).setPosition(bx + Math.sin(i * 2.4) * (i < 24 ? .85 : .5) + Math.sin(t * 2 + i) * .12, from + h, bz + Math.cos(i * 2.4) * (i < 24 ? .85 : .5)));
     }
     this.bubbles.instanceMatrix.needsUpdate = true;
-    this.pip.animate(dt, 0, false);
-    this.smudge.animate(dt);
-    this.ink.visible = this.smudge.root.visible && this.smudge.life.value < .98;
+    this.host.animate(dt, 0, false);
+    this.shy.animate(dt);
+    this.ink.visible = this.shy.root.visible && this.shy.life.value < .98;
     if (this.ink.visible) {
-      this.ink.material.opacity = .9 * (1 - this.smudge.life.value);
+      this.ink.material.opacity = .9 * (1 - this.shy.life.value);
       for (let i = 0; i < this.ink.count; i++) {
         const [x, z] = INK[Math.floor(i / 3)], k = i % 3, r = .85 - k * .16;
         this.ink.setMatrixAt(i, M.makeScale(r, r * .8, r).setPosition(x + Math.cos(i * 2.1) * k * .5, bed(x, z) + 1.3 + k * .3 + Math.sin(calm * .8 + i) * .16, z + Math.sin(i * 2.1) * k * .5));
       }
       this.ink.instanceMatrix.needsUpdate = true;
     }
-    this.pip.root.position.y = bed(...PIP) + .5 + (this.still ? 0 : Math.sin(t * 1.3) * .14);
-    for (const c of this.clams ?? []) {
+    this.host.root.position.y = bed(...HOST) + .5 + (this.still ? 0 : Math.sin(t * 1.3) * .14);
+    for (const c of this.finds ?? []) {
       const near = Math.hypot(c.m.position.x - pos.x, c.m.position.z - pos.z) < 4.5;
       c.open += ((c.done ? 1 : near ? .55 : .22) - c.open) * (1 - Math.exp(-dt * 4));
       c.m.lid.rotation.x = -c.open * 1.15;
@@ -402,15 +402,15 @@ export class Reef {
     }
   }
   /** The closest animal the swimmer could look at, or undefined. */
-  beside(pos) { return this.swimmers.map((v) => [v.id, Math.hypot(v.g.position.x - pos.x, v.g.position.y - pos.y - 1, v.g.position.z - pos.z)]).filter(([, d]) => d < 4.2).sort((a, b) => a[1] - b[1])[0]?.[0]; }
+  beside(pos) { return this.herd.map((v) => [v.id, Math.hypot(v.g.position.x - pos.x, v.g.position.y - pos.y - 1, v.g.position.z - pos.z)]).filter(([, d]) => d < 4.2).sort((a, b) => a[1] - b[1])[0]?.[0]; }
   keepIn(pos) { return keepIn(pos); }
   /** Is there water at [p], with a little room? */
   open(p) { return p.y > bed(p.x, p.z) + .5 && SOLIDS.every(([x, y, z, r]) => Math.hypot(p.x - x, p.y - y, p.z - z) > r + .5); }
 
   close(extras) {
     this.home.add(this.hero.root, this.bits, ...extras);
-    this.scene.remove(this.pip.root);
+    this.scene.remove(this.host.root);
     this.scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); if (o.isInstancedMesh) o.dispose(); });
-    this.pip.root.traverse((o) => { if (o.isSkinnedMesh) { o.geometry.dispose(); o.skeleton.dispose(); } });
+    this.host.root.traverse((o) => { if (o.isSkinnedMesh) { o.geometry.dispose(); o.skeleton.dispose(); } });
   }
 }

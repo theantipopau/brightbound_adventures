@@ -77,6 +77,8 @@ class HeroSprite extends StatelessWidget {
     'accessory_cricket_hat': 'cricket_hat',
     'accessory_galah': 'galah',
     'accessory_cuttlefish': 'cuttlefish',
+    'accessory_bilby': 'bilby_ears',
+    'accessory_dusty': 'whirlwind',
     'accessory_headlamp': 'headlamp',
     'accessory_zinc': 'zinc',
     'accessory_towel': 'towel',

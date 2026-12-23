@@ -35,12 +35,14 @@ void main() {
         allOf(containsPair('lost', true), containsPair('hearts', 0)));
   });
 
-  test('Smudge asks about the reef', () {
-    final boss = WorldBoss('reef', level: 1);
-    while (!boss.fight.won) {
-      boss.answer(boss.ask(AdaptiveDifficultyService())!.correct);
+  test('Smudge asks about the reef and Dusty about the desert', () {
+    for (final (place, word) in [('reef', 'ink'), ('outback', 'spin')]) {
+      final boss = WorldBoss(place, level: 1);
+      while (!boss.fight.won) {
+        boss.answer(boss.ask(AdaptiveDifficultyService())!.correct);
+      }
+      expect('${boss.toMessage()['taunt']}', contains(word));
     }
-    expect('${boss.toMessage()['taunt']}', contains('ink'));
   });
 
   test('a dare is harder and worth two stars', () {

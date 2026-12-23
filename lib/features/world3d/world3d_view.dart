@@ -22,7 +22,7 @@ import 'package:brightbound_adventures/features/world3d/world_home.dart';
 import 'package:brightbound_adventures/features/world3d/world_pals.dart';
 import 'package:brightbound_adventures/features/world3d/world_powers.dart';
 import 'package:brightbound_adventures/features/world3d/world_quest.dart';
-import 'package:brightbound_adventures/features/world3d/world_reef.dart';
+import 'package:brightbound_adventures/features/world3d/world_places.dart';
 import 'package:brightbound_adventures/features/world3d/world_stars.dart';
 import 'package:brightbound_adventures/features/world3d/world_trip.dart';
 import 'package:brightbound_adventures/features/world3d/world_visitor.dart';
@@ -73,8 +73,8 @@ class _World3DViewState extends State<World3DView> {
   WorldBoss? _boss;
   bool _paying = false;
 
-  /// Clams opened in this dive.
-  final _pearls = <String>{};
+  /// Things found in this visit to a place, such as clams on the reef.
+  final _found = <String>{};
   bool _playing = false;
   World3DSend? _send;
 
@@ -133,7 +133,9 @@ class _World3DViewState extends State<World3DView> {
         final friends = await palPoints();
         final met = await palsToday(_today);
         final rare = await rareFound();
-        final reef = await reefProgress();
+        final places = {
+          for (final id in placeAnimals.keys) id: await placeProgress(id),
+        };
         final players = (await PlayerSaves.all()).length;
         if (!mounted) return;
         final settings = await _settings();
@@ -146,14 +148,17 @@ class _World3DViewState extends State<World3DView> {
           'gardens': grown,
           'games': bests,
           'rare': rare,
-          'reef': {
-            ...reef,
-            'boss': {
-              'name': bossForZone('reef').name,
-              'beaten': beaten.contains('reef'),
-              'rank': ranks['reef'] ?? 0,
+          for (final MapEntry(key: id, value: (:parts, :seen))
+              in places.entries)
+            id: {
+              'parts': parts,
+              'seen': seen,
+              'boss': {
+                'name': bossForZone(id).name,
+                'beaten': beaten.contains(id),
+                'rank': ranks[id] ?? 0,
+              },
             },
-          },
           ...settings,
           'players': players,
           'visitor': visitorMessage(helped, today),
@@ -238,8 +243,8 @@ class _World3DViewState extends State<World3DView> {
       case 'boss':
         final id = '${data['zone']}';
         final zone = widget.zones.where((z) => z.id == id);
-        final open = id == 'reef'
-            ? (await reefProgress())['parts'] == 3
+        final open = placeAnimals.containsKey(id)
+            ? (await placeProgress(id)).parts == 3
             : zone.isNotEmpty && widget.totalStars >= zone.first.requiredStars;
         if (!open) return;
         final have = await powers();
@@ -327,8 +332,8 @@ class _World3DViewState extends State<World3DView> {
           q = next;
           again = _quest?.currentReturns ?? false;
           _askedSubject = null;
-        } else if (clamKind('${data['block']}') case final kind?) {
-          q = context.read<AdaptiveDifficultyService>().reefQuestion(kind);
+        } else if (findKind('${data['block']}') case final find?) {
+          q = context.read<AdaptiveDifficultyService>().placeQuestion(find);
           _askedSubject = q.subject;
         } else if (data['block'] == 'visitor') {
           final levels = context.read<AdaptiveDifficultyService>();
@@ -395,7 +400,7 @@ class _World3DViewState extends State<World3DView> {
         }
         final block = '${data['block']}';
         if (block.startsWith('pal-')) return; // counted as a favour
-        if (clamKind(block) != null) _pearls.add(block);
+        if (findKind(block) != null) _found.add(block);
         final done = await _solvedToday();
         if (done.contains(block)) return;
         final prefs = await SharedPreferences.getInstance();
@@ -424,16 +429,21 @@ class _World3DViewState extends State<World3DView> {
         if (zone.isEmpty || !await findRare(zone.first.id)) return;
         reply('purse', await _pay(rarePrize, rarePrize, reply));
       case 'spotted':
-        if (!await spotReefAnimal('${data['id']}')) return;
-        await _payReef(Challenge.reefAnimals, spotPrize, reply);
-      case 'reef':
-        final part = data['part'];
-        if (part is! num || !allOpen(part.toInt(), _pearls)) return;
-        _pearls.clear();
+        final place = '${data['place']}';
+        if (!await spotAnimal(place, '${data['id']}')) return;
+        await _payStep(
+            place == 'reef' ? Challenge.reefAnimals : Challenge.outbackAnimals,
+            spotPrize,
+            reply);
+      case 'part':
+        final place = '${data['place']}', part = data['part'];
+        if (part is! num || !allFound(place, part.toInt(), _found)) return;
+        _found.clear();
         final skills = context.read<SkillProvider>();
-        if (!await finishReefPart(part.toInt())) return;
+        if (!await finishPart(place, part.toInt())) return;
         await countWorldStars(skills);
-        await _payReef(Challenge.reef, reefPrize, reply);
+        await _payStep(place == 'reef' ? Challenge.reef : Challenge.outback,
+            partPrize, reply);
       case 'game':
         final id = '${data['id']}';
         final subject = gameSubjects[id];
@@ -495,8 +505,8 @@ class _World3DViewState extends State<World3DView> {
     };
   }
 
-  /// Pays for one more step in a reef challenge, with anything it earned.
-  Future<void> _payReef(Challenge what, int prize, World3DSend reply) async {
+  /// Pays for one more step in a challenge, with anything it earned.
+  Future<void> _payStep(Challenge what, int prize, World3DSend reply) async {
     final paid = await _pay(prize, prize, reply);
     if (!mounted) return;
     final now = (await challengeProgress(context))[what]!;
@@ -561,8 +571,13 @@ class _World3DViewState extends State<World3DView> {
       boss.paid = true;
       prize = await BossBattleScreen.claimWin(context, boss.zoneId);
       await countWorldStars(skills);
-      if (boss.zoneId == 'reef' && boss.fight.rank == 0) {
-        for (final item in ShopDatabase.earned(Challenge.reef, 3, 4)) {
+      final story = switch (boss.zoneId) {
+        'reef' => Challenge.reef,
+        'outback' => Challenge.outback,
+        _ => null,
+      };
+      if (story != null && boss.fight.rank == 0) {
+        for (final item in ShopDatabase.earned(story, 3, 4)) {
           prize = '$prize\nNew for you: ${item.name}!';
         }
       }

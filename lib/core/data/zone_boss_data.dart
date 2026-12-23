@@ -98,6 +98,16 @@ const _bosses = {
     farewell: 'You stayed! The storm gave me a fright, and all my ink came '
         'out. I am sorry about your colours.',
   ),
+  // At the end of the trail of dust in the red centre.
+  'outback': ZoneBoss(
+    name: 'Dusty',
+    model: 'dust',
+    accessoryId: 'accessory_bush_hat',
+    taunt: 'Whoosh! I will spin until you cannot see a thing! Everybody runs '
+        'inside when I do.',
+    farewell: 'You stayed outside with me! I only wanted somebody to dance '
+        'with. I will blow softly from now on.',
+  ),
 };
 
 /// Accepts `word_woods` and `word-woods`.

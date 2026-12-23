@@ -3,7 +3,7 @@ import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/features/world3d/world_games.dart';
-import 'package:brightbound_adventures/features/world3d/world_reef.dart';
+import 'package:brightbound_adventures/features/world3d/world_places.dart';
 import 'package:brightbound_adventures/features/world3d/world_trip.dart';
 import 'package:brightbound_adventures/ui/screens/boss_battle_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/hero_sprite.dart';
@@ -15,14 +15,17 @@ Future<ChallengeProgress> challengeProgress(BuildContext context) async {
   final level = context.read<AvatarProvider>().avatar?.level ?? 1;
   final skills = context.read<SkillProvider>().getProgressionStats().mastered;
   final bosses = await BossBattleScreen.beaten();
-  final reef = await reefProgress();
+  final reef = await placeProgress('reef');
+  final outback = await placeProgress('outback');
   return {
     Challenge.level: level,
     Challenge.skills: skills,
     Challenge.bosses: bosses.length,
     Challenge.crystals: wholeCrystals(await crystalShards()),
-    Challenge.reef: (reef['parts'] as int) + (bosses.contains('reef') ? 1 : 0),
-    Challenge.reefAnimals: (reef['seen'] as List).length,
+    Challenge.reef: reef.parts + (bosses.contains('reef') ? 1 : 0),
+    Challenge.reefAnimals: reef.seen.length,
+    Challenge.outback: outback.parts + (bosses.contains('outback') ? 1 : 0),
+    Challenge.outbackAnimals: outback.seen.length,
     Challenge.trips: await tripsDone(),
     Challenge.medals: medalCount(await gameBests()),
   };

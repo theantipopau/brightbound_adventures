@@ -1,7 +1,7 @@
 // The shape of the reef and where everything is. Run `npm test` after changing
 // it. Heights are in metres from the sandy clearing where children arrive.
 export const TOP = 13; // as high as a swimmer can go, just under the surface
-export const ARRIVE = [0, 3], PIP = [3.4, -1.6], RING = [-4.2, 3.4];
+export const ARRIVE = [0, 3], HOST = [3.4, -1.6], RING = [-4.2, 3.4];
 
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** The height of the sea floor. It falls away past the drop-off, to the wreck. */
@@ -17,13 +17,13 @@ export function bed(x, z) {
  */
 export const AREAS = [
   { name: 'Coral garden', at: [-25, -7], wide: 15,
-    clams: [[-17, -2], [-29.5, -1.5], [-34.5, -11.5], [-24, -16.5], [-13.5, -11.5]],
+    finds: [[-17, -2], [-29.5, -1.5], [-34.5, -11.5], [-24, -16.5], [-13.5, -11.5]],
     rocks: [[-23.5, -7.5, 3], [-29.5, -8, 1.9], [-18.5, -14.5, 2.1], [-31, 4.5, 2.5], [-38, -4.5, 2.4], [-30, -20.5, 2.6], [-20, 5, 2]] },
   { name: 'Sea grass meadow', at: [25, -5], wide: 14,
-    clams: [[15.5, -4], [25.5, 3], [33.5, -4.5], [28.5, -14], [18.5, -13]],
+    finds: [[15.5, -4], [25.5, 3], [33.5, -4.5], [28.5, -14], [18.5, -13]],
     rocks: [[36.5, 3, 2.2], [12, -16, 2.2], [23.5, -6, 1.5], [35, -14, 2.4], [17, 5.5, 1.8]] },
   { name: 'Old wreck', at: [2, -46], wide: 17,
-    clams: [[-12, -40], [-8, -53], [6, -55], [17, -49], [13.5, -38.5]],
+    finds: [[-12, -40], [-8, -53], [6, -55], [17, -49], [13.5, -38.5]],
     rocks: [[-18.5, -47, 3], [23, -42, 2.8], [-3, -36, 1.8], [12, -56, 1.9], [-14, -56, 2.2]] },
 ];
 export const WRECK = [3, -46];
@@ -82,3 +82,13 @@ export const STORY = [
   { says: 'The old wreck is at the bottom of the drop-off, straight ahead and down. Its five clams are the last ones. I will be cheering for you!',
     after: 'Every colour is home, and the whole reef is singing. You did it!\n\nI found something odd by the wreck. It is a trail of ink. Follow it, and find out who left it!' },
 ];
+
+/** Words for the panels, and where the way in is on the island. */
+export const SAY = {
+  title: 'The reef', scene: 'Reef', swims: true, zone: 'story-springs', colour: '#126a9c', gate: [1.3, 0], from: [0, -1.5], stand: [1.3, 3], near: 5, go: 'Dive to the reef',
+  tips: ['Hold Up and Down to swim higher and deeper.', 'Space swims up. C swims down.'],
+  story: 'The lost colours', more: 'Some clams have made new pearls. Where shall we look today?', idle: 'Just swim',
+  open: 'Open the clam', goal: 'Open the glowing clams', look: 'Look for new pearls', kind: 'reef', on: 'Swim on', stay: 'Keep swimming',
+  won: 'The colours are back!', again: 'Five more pearls!', thanks: 'The reef is shining. Thank you for looking after it!',
+  shy: 'the shy cuttlefish', clue: 'Follow the trail of ink', follow: 'Follow the ink',
+};

@@ -242,8 +242,14 @@ class AudioManager extends ChangeNotifier {
   Future<void> playSplashMusic() => playMusic('sounds/music/splash.mp3');
 
   /// Music for a place in the 3D world: an island, or a piece of its own.
-  Future<void> playPlaceMusic(String place) =>
-      const {'battle', 'campfire', 'home', 'menu', 'reef'}.contains(place)
+  Future<void> playPlaceMusic(String place) => const {
+        'battle',
+        'campfire',
+        'home',
+        'menu',
+        'reef',
+        'outback'
+      }.contains(place)
           ? playMusic('sounds/music/$place.mp3')
           : playZoneMusic(place.replaceAll('-', '_'));
 

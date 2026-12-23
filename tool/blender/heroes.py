@@ -787,6 +787,27 @@ def cuttlefish():
         rod("head", (m, f)[k % 2], .062, .045, (.42, y * .8, HEAD + .62), (.64, y * 1.35, HEAD + .42), .03)
 
 
+def whirlwind():
+    """A tiny dust storm that spins on top, with a face."""
+    a, b = mat((.92, .55, .30), .9), mat((1, .76, .48), .9)
+    for k in range(5):
+        part("head", ring((a, b)[k % 2], .09 + k * .075, .075, at(-.02 + (k % 2) * .03, (-1) ** k * .02, HEAD + .62 + k * .125)))
+    for s in (-1, 1):
+        orb("head", mat(WHITE), .10, .37, s * .13, HEAD + 1.06)
+        orb("head", mat(DARK), .06, .455, s * .135, HEAD + 1.07)
+    for x, y, z in ((.30, .34, .74), (-.36, .26, .86), (.05, -.44, .80), (-.22, -.40, 1.02)):
+        orb("head", b, .05, x, y, HEAD + z)
+
+
+def bilby_ears():
+    """Long bilby ears on a band."""
+    g, p, d = mat((.60, .65, .76)), mat((1, .62, .70)), mat((.24, .22, .32), .6)
+    part("head", ring(d, .60, .05, at(0, 0, HEAD + .30)))
+    for s in (-1, 1):
+        orb("head", g, .30, -.02, s * .30, HEAD + .92, (.30, .74, 1.55))
+        orb("head", p, .24, .055, s * .30, HEAD + .92, (.22, .64, 1.50))
+
+
 def shell():
     """A green turtle shell, worn like a backpack."""
     g, d, c = mat((.36, .54, .20), .55), mat((.20, .38, .14), .5), mat((.94, .85, .58), .7)
@@ -929,7 +950,7 @@ WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_ha
         "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack,
         "cork_hat": cork_hat, "surf_cap": surf_cap, "cricket_hat": cricket_hat, "galah": galah, "zinc": zinc,
         "towel": towel, "surfboard": surfboard, "joey": joey, "cricket_bat": cricket_bat,
-        "cuttlefish": cuttlefish, "shell": shell, "headlamp": headlamp, "swag": swag,
+        "cuttlefish": cuttlefish, "whirlwind": whirlwind, "bilby_ears": bilby_ears, "shell": shell, "headlamp": headlamp, "swag": swag,
         "pavlova": pavlova, "bee": bee, "space_helmet": space_helmet, "laurel": laurel,
         "heart_glasses": heart_glasses, "goggles": goggles, "shark": shark, "guitar": guitar}
 BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat", "shell", "swag", "guitar")

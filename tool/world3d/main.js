@@ -30,10 +30,10 @@ import { homeLand, onSpot } from './home.js';
 import { USES } from './homeplay.js';
 import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
-import { chest, crystal, muddlet, props } from './things.js';
+import { balloon, chest, crystal, muddlet, paint as prop, props } from './things.js';
 import { BESIDE, BURIED, nextStop, stopText, warmth } from './trip.js';
-import { STAND, ANIMALS, AREAS, ARRIVE, PIP, RING, STORY, bed } from './depths.js';
-import { Reef } from './reef.js';
+import * as reef from './depths.js';
+import * as outback from './outback.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (type, data = {}) => parent.postMessage({ bb: type, ...data }, location.origin);
@@ -52,6 +52,7 @@ const TRAILS = {
   effect_sparkles: [0xffffff, 0xffe066], effect_fireworks: [0xff4d4d, 0xffc21a, 0x4dabff],
   effect_rainbow: [0xff5d5d, 0xffa63d, 0xffe14d, 0x5fd068, 0x4dabff, 0xb07cff], effect_stars: [0xffd23f],
   effect_bubbles: [0x9fe0ff, 0xffffff, 0xd9c8ff], effect_leaves: [0x6fae5a, 0x9cc46a, 0xc98b5a],
+  effect_petals: [0xffffff, 0xffd84d, 0xff9fd0, 0xc79bff],
   effect_ink: [0x8a5cf0, 0xff8fc0, 0x58d6b4, 0x5aa9ff],
   effect_wattle: [0xffd84d, 0xffb800, 0xfff0a0], effect_dust: [0xc8643c, 0xe08a55, 0xb5502b],
 };
@@ -940,9 +941,11 @@ function medals(id, best = 0) {
   row.append(...MEDALS[id].map((n, k) => Object.assign(document.createElement('i'), { className: k < won ? 'on' : '', textContent: `${CUPS[k]} ${k < won ? '\u2713' : n}` })));
   $('pread').replaceChildren(row);
 }
-const fetchGames = () => import('./games.js');
+const PLACES = { reef, outback };
+/** The mini games and the places, which wait until a child wants one. */
+const fetchMore = () => import('./more.js');
 function brief(id) {
-  fetchGames().catch(() => { /* asked for again on Play */ });
+  fetchMore().catch(() => { /* asked for again on Play */ });
   const { name, how } = GAMES[id], best = cfg.games?.[id], paid = cfg.done.includes(`game-${id}`);
   open(name, `${how}\nIt takes two minutes.${best ? ` Your best is ${best}.` : ''}\n${paid ? 'You have earned today\u2019s coins here, so this one is just for fun.' : `Your first go today pays ${money(1)} for each right answer, up to ${money(10)}.`}`,
     [['Play', (b) => { b.disabled = true; send('game', { id }); }, 'go'], ['Not now', close]]);
@@ -964,7 +967,7 @@ function tone(k) {
 }
 async function openGame(d) {
   try {
-    const { Game } = await fetchGames();
+    const { Game } = await fetchMore();
     wipe(() => begins(d, Game));
   } catch (_) {
     open('The game could not be fetched', 'Check the internet, then load the page again.', [['Done', close, 'go']]);
@@ -1049,7 +1052,7 @@ function travel() {
   $('home').setAttribute('aria-label', atHome ? 'Back to the islands' : 'Go to my island');
   if (atHome) banner('My island', 'Walk to a spot to put something there.', '#2f7fd6', 3000);
 }
-$('home').onclick = () => { if (place) { surface(); return; } if (!paused && !battle && !mending) wipe(travel); $('home').blur(); };
+$('home').onclick = () => { if (place) { leave(); return; } if (!paused && !battle && !mending) wipe(travel); $('home').blur(); };
 
 const owned = (id) => cfg.shop.items.find((i) => i.id === id);
 /** Everything on the island to walk up to: [place, words, run]. */
@@ -1089,7 +1092,7 @@ async function book(d) {
   pos.set(homeAt.x, 0, homeAt.z - 1);
   foe = talking = { mid: pos.clone(), yaw: 0, at: pos, shop: true, book: true };
   turned = 0;
-  openBook({ ...d, rare: [...(cfg.rare ?? []).map((id) => ({ ...RARE[id], icon: '🐾' })), ...(cfg.reef?.seen ?? []).map((id) => ANIMALS[id]).filter(Boolean)].map((a) => ({ name: a.name.replace(/^./, (c) => c.toUpperCase()), icon: a.icon, says: a.fact })), name: cfg.name, zones: cfg.zones, items: cfg.shop.items }, close);
+  openBook({ ...d, rare: [...(cfg.rare ?? []).map((id) => ({ ...RARE[id], icon: '🐾' })), ...Object.entries(PLACES).flatMap(([id, { ANIMALS }]) => (cfg[id]?.seen ?? []).map((a) => ANIMALS[a]).filter(Boolean))].map((a) => ({ name: a.name.replace(/^./, (c) => c.toUpperCase()), icon: a.icon, says: a.fact })), name: cfg.name, zones: cfg.zones, items: cfg.shop.items }, close);
   hero.wave = 1.6;
   const here = talking, friends = cfg.zones.filter((z, i) => z.boss?.beaten && !(pal?.boss && pal.home === i)).map((z) => z.boss);
   const came = await Promise.all(friends.map((b) => Actor.make(b.model, { accessory: b.wears })));
@@ -1398,7 +1401,7 @@ $('mystars').onclick = () => {
   const grid = made('div', { className: 'starrows' });
   grid.append(made('b', { textContent: 'Island' }), made('b', { textContent: 'Quests' }), made('b', { textContent: 'Boss' }));
   for (const [name, quests, boss] of starRows(cfg.zones)) grid.append(made('span', { textContent: name }), quests === null ? made('span') : row(quests, 3), row(boss, 1));
-  if (cfg.zones.some((z) => z.buoy)) grid.append(made('span', { textContent: 'The reef' }), row(cfg.reef?.parts ?? 0, 3), row(+!!cfg.reef?.boss?.beaten, 1));
+  for (const { gate } of cfg.zones) if (gate) grid.append(made('span', { textContent: PLACES[gate.id].SAY.title }), row(cfg[gate.id]?.parts ?? 0, 3), row(+!!cfg[gate.id]?.boss?.beaten, 1));
   $('phint').replaceChildren(grid);
 };
 /** What Flutter sent while a panel was open waits its turn. */
@@ -1454,7 +1457,7 @@ function next() {
     setTimeout(next, 3000);
     return;
   }
-  if (place) { if (place.clams?.length && place.found === 5) finishDive(); return; }
+  if (place) { if (place.finds?.length && place.found === 5) finishPart(); return; }
   if (prize) { const p = prize; prize = null; reward(p); return; }
   if (shine) {
     const { z, n } = shine, at = z.gem.position;
@@ -1543,7 +1546,7 @@ addEventListener('keydown', (e) => {
   if (/^Digit[1-9]$/.test(e.code) && !e.repeat) { const m = moves()[+e.code[5] - 1]; if (m) act(m.id); }
   if (e.code === 'KeyM' && !e.repeat) $('moves').click();
   if (e.code === 'Space') { if (!e.repeat) wantJump = .12; e.preventDefault(); }
-  if (place && LIFT[e.code]) { rise.add(e.code); halt(); }
+  if (place?.data.SAY.swims && LIFT[e.code]) { rise.add(e.code); halt(); }
   if ((e.code === 'Enter' || e.code === 'KeyE') && !e.repeat && document.activeElement?.tagName !== 'BUTTON') action?.run();
 });
 addEventListener('keyup', (e) => { keys.delete(e.code); rise.delete(e.code); });
@@ -1564,7 +1567,7 @@ pad.onpointermove = (e) => { if (pad.hasPointerCapture(e.pointerId)) drag(e); };
 pad.onpointerup = pad.onpointercancel = () => { stick.x = stick.y = 0; $('nub').style.transform = ''; };
 $('jump').onpointerdown = () => { wantJump = .12; };
 for (const [id, code] of [['jump', 'Space'], ['down', 'KeyC']]) {
-  $(id).addEventListener('pointerdown', (e) => { if (place) { $(id).setPointerCapture(e.pointerId); rise.add(code); halt(); } });
+  $(id).addEventListener('pointerdown', (e) => { if (place?.data.SAY.swims) { $(id).setPointerCapture(e.pointerId); rise.add(code); halt(); } });
   for (const end of ['pointerup', 'pointercancel']) $(id).addEventListener(end, () => rise.delete(code));
 }
 $('act').onclick = () => { action?.run(); $('act').blur(); };
@@ -1734,7 +1737,7 @@ function tripped(d) {
   next();
 }
 
-const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; if (place) swimTo(goal.at, run); else goTo(x, z + step, run); } };
+const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; if (place) placeTo(goal.at, run); else goTo(x, z + step, run); } };
 $('goal').onclick = () => { if (goal?.search) asked = true; walkToGoal(); $('goal').blur(); };
 function pointTheWay(t, dt) {
   const g = !atHome && !place && errandGoal() || !atHome && tripGoal() || !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, place: cfg.place, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
@@ -1789,7 +1792,7 @@ function tap(px, py) {
   if (posing) { hero.cheer = 1.6; sfx('popup'); }
   if (paused) return;
   if (ride) return;
-  if (place) return tapReef(px, py);
+  if (place) return tapPlace(px, py);
   // Everything useful gets a finger-sized target, however small it looks.
   const use = atHome ? [
     ...homeSpots().map(([p, , run]) => [p, .6, () => goTo(p.x, p.z + 1.3, run)]),
@@ -1801,7 +1804,7 @@ function tap(px, py) {
     ...blocks.filter((b) => !b.done).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => { wantJump = .2; })]),
     ...cfg.zones.flatMap((z) => (z.note ? [[z.note.position, .5, () => goTo(z.note.position.x, z.note.position.z, () => readNote(z))], ...z.bushes.map((b, k) => [b.position, .7, () => goTo(b.position.x, b.position.z, () => rustle(z, k))])] : [])),
     ...cfg.zones.flatMap((z) => (z.ring ? [[z.ring.position, .8, () => goTo(z.ring.position.x, z.ring.position.z, () => offer(z.id))]] : [])),
-    ...cfg.zones.flatMap((z) => (z.buoy ? [[z.buoy.position, .8, () => goTo(z.buoy.position.x, z.buoy.position.z + 3, dive)]] : [])),
+    ...cfg.zones.flatMap((z, k) => (z.gate ? [[z.gate.m.position, z.gate.id === 'reef' ? .8 : 1.5, () => goTo(centre(k).x + z.gate.stand[0], centre(k).z + z.gate.stand[1], z.gate.run)]] : [])),
     ...cfg.zones.flatMap((z, i) => (z.pad ? [[z.pad, .4, () => goTo(z.pad.x, z.pad.z, () => enter(i))]] : [])),
     [pos, 1.3, () => { hero.cheer = 1.2; wantJump = .12; sfx('popup'); }],
   ];
@@ -2001,7 +2004,7 @@ function talk(i) {
   open(story ? `${z.guardian.name}: ${story.title}` : `${z.guardian.name}, ${z.guardian.title}`, says, [
     ...(on ? [['Keep looking', close, 'go']] : z.guardian.quests ? [...(fresh ? [['Find my trail', start(true), 'go']] : []), ['Start a quest', start(false), fresh ? '' : 'go']] : []),
     ['Practise any skill', () => enter(i), on || z.guardian.quests ? '' : 'go'],
-    ...(z.buoy && !on ? [['Dive to the reef', dive]] : []),
+    ...(z.gate && !on ? [[z.gate.text, z.gate.run]] : []),
     ...(on ? [] : [['Keep exploring', close]]),
   ]);
   converse(who.a, says);
@@ -2076,9 +2079,9 @@ function leaveBattle() {
 }
 /** Flutter sends the state of the fight after every step. */
 function fight(d) {
-  const i = cfg.zones.findIndex((z) => z.id === d.zone), z = d.zone === 'reef' ? { id: 'reef', boss: cfg.reef.boss } : cfg.zones[i], name = z.boss.name;
-  if (d.zone === 'reef' && !place) return;
-  const npc = place ? { a: place.smudge, at: place.smudge.root.position } : npcs.find((n) => n.boss && n.home === i);
+  const i = cfg.zones.findIndex((z) => z.id === d.zone), z = PLACES[d.zone] ? { id: d.zone, boss: saved(d.zone).boss } : cfg.zones[i], name = z.boss.name;
+  if (PLACES[d.zone] && d.zone !== trip) return;
+  const npc = place ? { a: place.shy, at: place.shy.root.position } : npcs.find((n) => n.boss && n.home === i);
   if (!npc) return;
   if (d.step === 'meet') {
     npc.a.cheer = 1;
@@ -2095,7 +2098,7 @@ function fight(d) {
         if (pal) { resting = pal; pal = null; crumbs.length = 0; }
         battle?.end(hero);
         talking = null;
-        foe = battle = new Battle(i, z.id, npc, place?.scene ?? scene, cfg.reduceMotion, place && { x: STAND[0], y: bed(...STAND) + .2, z: STAND[1], yaw: Math.PI });
+        foe = battle = new Battle(i, z.id, npc, place?.scene ?? scene, cfg.reduceMotion, place && { x: place.data.STAND[0], y: goalShy().y - .4, z: place.data.STAND[1], yaw: Math.PI });
         battle.name = name;
         battle.show(d, 'You', name);
         sfx('whoosh');
@@ -2150,8 +2153,8 @@ function bossQuestion(q) {
 }
 /** The shadow lifts, and a troublemaker turns into a friend. */
 async function victory(d, i) {
-  const b = battle, z = place ? { id: 'reef', boss: cfg.reef.boss } : cfg.zones[i], was = z.boss.beaten;
-  if (place) { place.smudge.calm = true; z.boss.beaten = true; if (!was) sfx('unlock'); } else if (!was) {
+  const b = battle, z = place ? { id: trip, boss: saved().boss } : cfg.zones[i], was = z.boss.beaten;
+  if (place) { place.shy.calm = true; z.boss.beaten = true; if (!was) sfx('unlock'); } else if (!was) {
     z.boss.beaten = true;
     npcs.splice(npcs.indexOf(b.npc), 1);
     const n = await addBoss(i);
@@ -2291,119 +2294,139 @@ let moon = 0; // seconds of moon gravity left
 const playground = { pos, vel, burst, sfx, cry, tone, get ground() { return ground; }, get still() { return cfg.reduceMotion; },
   fly(up, floaty = 0) { halt(); vel.y = up; ground = false; moon = floaty; if (!cfg.reduceMotion && !floaty) hero.act = { name: 'flip', at: 0, air: true }; } };
 
-// ---- the reef --------------------------------------------------------------
+// ---- places of their own: the reef and the red centre ----------------------
 
-const LIFT = { Space: 1, KeyC: -1 }, rise = new Set(); // up and down
-const SPRINGS = 'story-springs', POOL = [0, (.85 - BACK) * S];
-let place = null, diving = false, shore = null; // shore: where the hero dived in
-const poolAt = () => islands[cfg.zones.findIndex((z) => z.id === SPRINGS)];
-/** A buoy on the pool in Story Springs shows where to dive. */
+const LIFT = { Space: 1, KeyC: -1 }, rise = new Set(); // up and down in the water
+let place = null, leaving = false, shore = null, trip = null; // shore: where the hero left the islands. trip: the id of the place
+const zoneOf = (id) => cfg.zones.findIndex((z) => z.id === PLACES[id].SAY.zone);
+/** What is saved about the place the hero is in. */
+const saved = (id = trip) => (cfg[id] ??= { parts: 0, seen: [] });
+/** Something to see at each island that has a way out: a buoy, or a balloon. */
+function gates() {
+  for (const [id, { SAY }] of Object.entries(PLACES)) {
+    const i = zoneOf(id), c = islands[i];
+    if (i < 0 || !cfg.zones[i].unlocked) continue;
+    const g = id === 'reef' ? buoy() : new THREE.Mesh(balloon(), prop), l = label(SAY.title, '#fff', SAY.colour, 3.4);
+    l.position.y = id === 'reef' ? 2.5 : 10;
+    g.add(l);
+    g.position.set(c.x + SAY.gate[0], id === 'reef' ? .5 : 0, c.z + SAY.gate[1]);
+    scene.add(g);
+    cfg.zones[i].gate = { id, m: g, at: new THREE.Vector3(c.x + SAY.from[0], 0, c.z + SAY.from[1]), stand: SAY.stand ?? SAY.from, text: SAY.go, run: () => visit(id) };
+  }
+}
 function buoy() {
-  const i = cfg.zones.findIndex((z) => z.id === SPRINGS);
-  if (i < 0 || !cfg.zones[i].unlocked) return;
-  const g = new THREE.Group(), c = islands[i];
+  const g = new THREE.Group();
   add(new THREE.SphereGeometry(.42, 18, 12), clay(0xe8413c), 0, .1, 0, g);
   add(new THREE.CylinderGeometry(.435, .435, .16, 18), clay(0xffffff), 0, .1, 0, g);
   add(new THREE.CylinderGeometry(.04, .04, 1.3, 6), clay(0x6b3f22), 0, .9, 0, g);
   add(new THREE.BoxGeometry(.8, .5, .04), clay(0x35bfd6), .42, 1.35, 0, g);
-  const l = label('The reef', '#fff', '#126a9c', 3.4);
-  l.position.y = 2.5;
-  g.add(l);
-  g.position.set(c.x + 1.3, .5, c.z + POOL[1] + 1.5);
-  scene.add(g);
-  cfg.zones[i].buoy = g;
+  return g;
 }
-async function dive() {
-  if (place || diving || battle || mending) return;
-  diving = true;
+async function visit(id) {
+  if (place || leaving || battle || mending) return;
+  leaving = true;
   close(); halt(); keys.clear(); paused = true;
-  const { guardian } = cfg.zones.find((z) => z.id === SPRINGS);
-  const pip = await Actor.make(guardian.model, { accessory: guardian.wears });
-  pip.wet = true;
+  const data = PLACES[id], { SAY, ARRIVE, bed } = data, { guardian } = cfg.zones[zoneOf(id)];
+  let host, Place;
+  try {
+    [host, { [SAY.scene]: Place }] = await Promise.all([Actor.make(guardian.model, { accessory: guardian.wears }), fetchMore()]);
+  } catch (_) {
+    leaving = false; paused = false;
+    open('That place could not be fetched', 'Check the internet, then load the page again.', [['Done', close, 'go']]);
+    return;
+  }
   wipe(() => {
-    diving = false;
-    cfg.reef ??= { parts: 0, seen: [] };
+    leaving = false;
+    trip = id;
     shore = pos.clone().setY(0);
-    burst(pos.x, 1, pos.z, [0xffffff, 0x9fe0ff], 30, 7);
-    pos.set(ARRIVE[0], 5, ARRIVE[1]); vel.set(0, -2, 0);
+    const swims = !!SAY.swims, { parts, boss } = saved();
+    if (swims) burst(pos.x, 1, pos.z, [0xffffff, 0x9fe0ff], 30, 7);
+    pos.set(ARRIVE[0], swims ? 5 : bed(...ARRIVE), ARRIVE[1]); vel.set(0, swims ? -2 : 0, 0);
     hero.root.position.copy(pos); hero.root.rotation.order = 'YXZ';
-    hero.wet = true; hero.act = null; ground = true;
-    place = new Reef({ hero, bits, extras: [guide, ring], pip, light: scene.environment, parts: cfg.reef.parts, friend: cfg.reef.boss?.beaten, still: cfg.reduceMotion, share: THICK[quality] });
-    here = -1; facing = Math.PI; yaw = 0; pitch = .2; zoom = 1; look.copy(pos); reach = 12;
+    hero.wet = host.wet = swims; hero.act = null; ground = true;
+    place = new Place({ data, hero, bits, extras: [guide, ring], host, light: scene.environment, parts, friend: boss?.beaten, still: cfg.reduceMotion, share: THICK[quality], shade: sun.shadow.mapSize.x });
+    here = -1; facing = Math.PI; yaw = 0; pitch = swims ? .2 : .26; zoom = 1; look.copy(pos); reach = 12;
     goal = null; way = []; dots.visible = marker.visible = light.visible = false;
-    document.body.classList.add('diving');
-    $('jump').textContent = 'Up';
+    document.body.classList.add('away'); document.body.classList.toggle('diving', swims);
+    if (swims) $('jump').textContent = 'Up';
     $('home').textContent = '🏝️'; $('home').setAttribute('aria-label', 'Back to the islands');
     paused = false;
     sfx('whoosh');
-    banner('The reef', matchMedia('(pointer: coarse)').matches ? 'Hold Up and Down to swim higher and deeper.' : 'Space swims up. C swims down.', '#126a9c', 4200);
+    banner(SAY.title, SAY.tips[+!matchMedia('(pointer: coarse)').matches], SAY.colour, 4200);
   });
 }
-/** Back to the pool, with everything under the water thrown away. */
-function surface() {
+/** Back to the island, with everything in the place thrown away. */
+function leave() {
   if (!place || paused) return;
   halt(); keys.clear(); rise.clear();
   wipe(() => {
-    const p = place;
-    place = null;
+    const p = place, { swims } = p.data.SAY;
+    place = trip = null;
     p.close([guide, ring]);
     hero.wet = false; hero.prone = 0; hero.root.rotation.x = 0; hero.act = null;
     pos.copy(shore); vel.set(0, 0, 0); ground = true; yaw = 0; pitch = PITCHED; facing = 0; look.copy(pos); reach = 20;
     goal = null; way = [];
-    document.body.classList.remove('diving');
+    document.body.classList.remove('away', 'diving');
     $('jump').textContent = 'Jump';
     $('home').textContent = '🏠'; $('home').setAttribute('aria-label', 'Go to my island');
-    burst(pos.x, 1.4, pos.z, [0xffffff, 0x9fe0ff], 40, 8);
+    if (swims) burst(pos.x, 1.4, pos.z, [0xffffff, 0x9fe0ff], 40, 8);
     sfx('whoosh');
     next();
   });
 }
-const pipName = () => cfg.zones.find((z) => z.id === SPRINGS).guardian.name;
-function talkPip() {
-  const { parts } = cfg.reef, busy = place.clams?.length && place.found < 5;
-  const go = (k) => () => { place.hunt(k); for (const c of place.clams) c.zone = cfg.zones.findIndex((z) => z.id === SPRINGS); sfx('unlock'); close(); };
-  if (busy) open(pipName(), `${5 - place.found} to go in the ${AREAS[place.part].name.toLowerCase()}. Look for the beams of light!`, [['Keep looking', close, 'go'], ['Back to the islands', () => { close(); surface(); }]]);
-  else if (parts < STORY.length) open(`${pipName()}: The lost colours, part ${parts + 1} of 3`, STORY[parts].says, [["Let's go!", go(parts), 'go'], ['Look around first', close]]);
-  else open(pipName(), 'Some clams have made new pearls. Where shall we look today?', [...AREAS.map((a, k) => [a.name, go(k), 'go']), ['Just swim', close, 'skip']]);
-  place.pip.cheer = 1;
-  converse(place.pip, $('ptext').textContent);
+const goBack = ['Back to the islands', () => { close(); leave(); }];
+const hostName = () => cfg.zones[zoneOf(trip)].guardian.name;
+function talkHost() {
+  const { AREAS, SAY, STORY } = place.data, { parts } = saved(), busy = place.finds?.length && place.found < 5;
+  const go = (k) => () => { place.hunt(k); for (const c of place.finds) c.zone = zoneOf(trip); sfx('unlock'); close(); };
+  if (busy) open(hostName(), `${5 - place.found} to go in the ${AREAS[place.part].name.toLowerCase()}. Look for the beams of light!`, [['Keep looking', close, 'go'], goBack]);
+  else if (parts < STORY.length) open(`${hostName()}: ${SAY.story}, part ${parts + 1} of 3`, STORY[parts].says, [["Let's go!", go(parts), 'go'], ['Look around first', close]]);
+  else open(hostName(), SAY.more, [...AREAS.map((a, k) => [a.name, go(k), 'go']), [SAY.idle, close, 'skip']]);
+  place.host.cheer = 1;
+  converse(place.host, $('ptext').textContent);
 }
-function finishDive() {
-  const k = place.part, first = k >= cfg.reef.parts;
+function finishPart() {
+  const k = place.part, { SAY, STORY } = place.data, first = k >= saved().parts;
   place.tidy();
-  send('reef', { part: k });
-  if (first) place.trail(cfg.reef.parts = k + 1);
+  send('part', { place: trip, part: k });
+  if (first) place.trail(saved().parts = k + 1);
   celebrate(pos);
-  open(first ? 'The colours are back!' : 'Five more pearls!', first ? `${STORY[k].after}\n+1 star` : 'The reef is shining. Thank you for looking after it!', [
-    ...(first && k + 1 < STORY.length ? [[`Swim back to ${pipName()}`, () => { close(); swimTo(goalPip(), talkPip); }, 'go']] : first ? [['Follow the ink', () => { close(); swimTo(goalInk(), meetSmudge); }, 'go']] : []), ['Keep swimming', close, first ? '' : 'go'], ['Back to the islands', () => { close(); surface(); }]]);
+  open(first ? SAY.won : SAY.again, first ? `${STORY[k].after}\n+1 star` : SAY.thanks, [
+    ...(first && k + 1 < STORY.length ? [[`${SAY.swims ? 'Swim' : 'Walk'} back to ${hostName()}`, () => { close(); placeTo(goalHost(), talkHost); }, 'go']] : first ? [[SAY.follow, () => { close(); placeTo(goalShy(), meetShy); }, 'go']] : []), [SAY.stay, close, first ? '' : 'go'], goBack]);
 }
 function meet(id) {
-  const a = ANIMALS[id], fresh = !cfg.reef.seen.includes(id);
-  if (fresh) { cfg.reef.seen.push(id); send('spotted', { id }); sfx('unlock'); hero.cheer = 1.4; } else sfx('popup');
-  open(fresh ? `You met ${an(a.name)}!` : a.name.replace(/^./, (c) => c.toUpperCase()), `${a.fact}\n\n${cfg.reef.seen.length} of ${Object.keys(ANIMALS).length} reef animals met.`, [['Swim on', close, 'go']]);
+  const { ANIMALS, SAY } = place.data, a = ANIMALS[id], { seen } = saved(), fresh = !seen.includes(id);
+  if (fresh) { seen.push(id); send('spotted', { place: trip, id }); sfx('unlock'); hero.cheer = 1.4; } else sfx('popup');
+  open(fresh ? `You met ${an(a.name)}!` : a.name.replace(/^./, (c) => c.toUpperCase()), `${a.fact}\n\n${seen.length} of ${Object.keys(ANIMALS).length} ${SAY.kind} animals met.`, [[SAY.on, close, 'go']]);
   $('say').hidden = !window.speechSynthesis;
   $('say').onclick = () => speak(a.fact);
 }
-const goalPip = () => ({ x: PIP[0] - 1, y: bed(...PIP) + .8, z: PIP[1] + 1.8 });
-const goalInk = () => ({ x: STAND[0], y: bed(...STAND) + .6, z: STAND[1] });
-const meetSmudge = () => { halt(); send('boss', { zone: 'reef' }); };
-function openClam(c) { ask(c); }
-/** Everything useful under the water: [where, how close, words, run, how high its middle is]. */
-const reefSpots = () => [
-  ...(place.clams ?? []).filter((c) => !c.done).map((c) => [c.m.position, 3.4, 'Open the clam', () => openClam(c), .8]),
-  [place.pip.root.position, 3.4, `Talk to ${pipName()}`, talkPip, 1.2],
-  ...(place.smudge.root.visible ? [[place.smudge.root.position, 5.6, `Talk to ${cfg.reef.boss?.beaten ? cfg.reef.boss.name : 'the shy cuttlefish'}`, meetSmudge, 1.5]] : []),
-  [place.ring.position, 2.6, 'Back to the islands', surface, .6],
-  ...place.swimmers.map((v) => [v.g.position, 4.4, `Look at the ${ANIMALS[v.id].name}`, () => meet(v.id), .3]),
-];
-function swimTo({ x, y, z }, then = null) {
+const goalHost = () => { const { HOST: [x, z], bed } = place.data; return { x: x - 1, y: bed(x, z) + .8, z: z + 1.8 }; };
+const goalShy = () => { const { STAND, bed } = place.data; return { x: STAND[0], y: bed(...STAND) + .6, z: STAND[1] }; };
+const meetShy = () => { halt(); send('boss', { zone: trip }); };
+/** Everything useful in the place: [where, how close, words, run, how high its middle is]. */
+const placeSpots = () => {
+  const { SAY, ANIMALS } = place.data, { boss } = saved();
+  return [
+    ...(place.finds ?? []).filter((c) => !c.done).map((c) => [c.m.position, 3.4, SAY.open, () => ask(c), .8]),
+    [place.host.root.position, 3.4, `Talk to ${hostName()}`, talkHost, 1.2],
+    ...(place.shy.root.visible ? [[place.shy.root.position, 5.6, `Talk to ${boss?.beaten ? boss.name : SAY.shy}`, meetShy, 1.5]] : []),
+    [place.ring.position, 2.6, goBack[0], leave, .6],
+    ...place.herd.map((v) => [v.g.position, 4.4, `Look at the ${ANIMALS[v.id].name}`, () => meet(v.id), .3]),
+  ];
+};
+/** Sends the hero somewhere: straight through the water, or round things on land. */
+function placeTo({ x, y, z }, then = null) {
   halt();
-  path = [[x, z, y]]; arrive = then; blocked = 0;
+  const { SAY, bed, free } = place.data;
+  path = SAY.swims ? [[x, z, y]] : pathOn((a, b) => free(a, b), [pos.x, pos.z], [x, z], .9);
+  arrive = then; blocked = 0;
   ring.position.set(x, bed(x, z) + .2, z); ringLife = 1;
 }
-function tapReef(px, py) {
+function tapPlace(px, py) {
+  const { bed, SAY } = place.data;
   let best = null, bestD = 48;
-  for (const [p, , , run, up] of reefSpots()) {
+  for (const [p, , , run, up] of placeSpots()) {
     tmpV.set(p.x, p.y + up, p.z);
     if (tmpV.distanceTo(camera.position) > 60) continue;
     tmpV.project(camera);
@@ -2413,20 +2436,25 @@ function tapReef(px, py) {
   }
   if (best) { // stop just short of it, on this side
     const [p, run] = best, from = tmpV.copy(pos).sub(p).setY(0), l = from.length() || 1, k = Math.min(1, 2 / l);
-    swimTo({ x: p.x + from.x * k, y: p.y + .3, z: p.z + from.z * k }, run);
+    placeTo({ x: p.x + from.x * k, y: p.y + .3, z: p.z + from.z * k }, run);
     return;
   }
   ray.setFromCamera(tmpV.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, 0), camera);
   let hit = null;
-  for (let d = 4; d < 46 && !hit; d += .5) { ray.ray.at(d, tmpV); if (tmpV.y < bed(tmpV.x, tmpV.z) + .4) hit = tmpV; } // the sand, a step at a time
+  for (let d = 4; d < 60 && !hit; d += .5) { ray.ray.at(d, tmpV); if (tmpV.y < bed(tmpV.x, tmpV.z) + (SAY.swims ? .4 : 0)) hit = tmpV; } // the ground, a step at a time
+  if (!hit && !SAY.swims) return; // the sky
   const to = hit ?? ray.ray.at(24, tmpV);
-  swimTo({ x: to.x, y: to.y + (hit ? .8 : 0), z: to.z });
+  placeTo({ x: to.x, y: to.y + (hit ? .8 : 0), z: to.z });
+}
+/** What the child is asking for, turned so that up is away from the camera. */
+function wish() {
+  let x = stick.x, z = stick.y;
+  for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; }
+  return [x * Math.cos(yaw) + z * Math.sin(yaw), z * Math.cos(yaw) - x * Math.sin(yaw)];
 }
 function swim(dt) {
-  let x = stick.x, z = stick.y, y = 0;
-  for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; }
+  let [x, z] = wish(), y = 0;
   for (const k of rise) y += LIFT[k];
-  [x, z] = [x * Math.cos(yaw) + z * Math.sin(yaw), z * Math.cos(yaw) - x * Math.sin(yaw)];
   if (path.length && !x && !z && !y) {
     const [tx, tz, ty] = path[0], far = Math.hypot(tx - pos.x, ty - pos.y, tz - pos.z);
     if (far < .7) { const run = arrive; halt(); run?.(); } else {
@@ -2445,33 +2473,68 @@ function swim(dt) {
   blocked = path.length && prev.distanceTo(pos) < pace * dt * .25 ? blocked + dt : Math.max(0, blocked - dt * .5);
   if (path.length && blocked > .15) vel.y = pace * .8;
   if (blocked > 2.5) halt();
-  if (Math.hypot(vel.x, vel.z) > .6) { const want = Math.atan2(vel.x, vel.z); facing += Math.atan2(Math.sin(want - facing), Math.cos(want - facing)) * (1 - Math.exp(-dt * 7)); }
+  if (Math.hypot(vel.x, vel.z) > .6) turnTo(dt, 7);
+}
+function turnTo(dt, quick) { const want = Math.atan2(vel.x, vel.z); facing += Math.atan2(Math.sin(want - facing), Math.cos(want - facing)) * (1 - Math.exp(-dt * quick)); }
+/** Walking and jumping over uneven ground. */
+function roam(dt) {
+  let [x, z] = wish();
+  if (path.length && !x && !z) {
+    x = path[0][0] - pos.x; z = path[0][1] - pos.z;
+    if (Math.hypot(x, z) < .4) {
+      path.shift();
+      if (!path.length && arrive) { const run = arrive; halt(); run(); }
+      x = z = 0;
+    }
+  }
+  const l = Math.hypot(x, z);
+  if (l > 1 || path.length && l) { x /= l; z /= l; }
+  if (l) place.sight = 0; // the child wants to see where they walk
+  const pace = SPEED * (1 + .12 * power('feet')), ease = 1 - Math.exp(-dt * 12);
+  vel.x += (x * pace - vel.x) * ease; vel.z += (z * pace - vel.z) * ease;
+  wantJump = Math.max(0, wantJump - dt);
+  if (ground) hops = power('jump');
+  if (wantJump && (ground || hops-- > 0)) { vel.y = JUMP; ground = false; wantJump = 0; sfx('whoosh'); }
+  prev.copy(pos);
+  if (!ground) vel.y -= GRAVITY * dt;
+  pos.addScaledVector(vel, dt);
+  place.keepIn(pos);
+  const low = place.data.bed(pos.x, pos.z);
+  if (ground || pos.y <= low) { if (!ground) burst(pos.x, low + .1, pos.z, [place.data.SAY.puff], 6, 3); pos.y = low; vel.y = 0; ground = true; }
+  blocked = path.length && Math.hypot(pos.x - prev.x, pos.z - prev.z) < pace * dt * .1 ? blocked + dt : 0;
+  if (blocked > .5) halt();
+  if (l > .1) turnTo(dt, 14);
+  if (ground && Math.hypot(vel.x, vel.z) > 2 && (footT -= dt * Math.hypot(vel.x, vel.z)) < 0) { footT = 2.6; cry('step'); }
+}
+/** The closest useful thing goes on the yellow button. */
+function reachable() {
   action = null;
   let near = Infinity;
-  for (const [p, room, text, run, up] of reefSpots()) {
-    const d = Math.hypot(p.x - pos.x, p.y + up - pos.y - 1, p.z - pos.z) / room;
+  const { swims } = place.data.SAY;
+  for (const [p, room, text, run, up] of placeSpots()) { // on land an eagle counts from underneath
+    const d = Math.hypot(p.x - pos.x, swims ? p.y + up - pos.y - 1 : 0, p.z - pos.z) / room;
     if (d < 1 && d < near) { near = d; action = { text, run }; }
   }
 }
-/** An arrow by the swimmer that points at the next clam, Smudge or Pip. */
-function pointUnder(t) {
-  const ink = place.smudge.root.visible && !cfg.reef.boss?.beaten;
-  const c = (place.clams ?? []).filter((v) => !v.done).sort((a, b) => a.m.position.distanceTo(pos) - b.m.position.distanceTo(pos))[0];
-  const text = c ? `Open the glowing clams: ${place.found} of 5` : cfg.reef.parts < 3 ? `Talk to ${pipName()}` : ink ? 'Follow the trail of ink' : 'Look for new pearls', at = c ? { x: c.m.position.x, y: c.m.position.y + 1.2, z: c.m.position.z + 1.8, run: () => openClam(c) } : ink ? { ...goalInk(), run: meetSmudge } : { ...goalPip(), run: talkPip };
-  if (goal?.key !== text) { $('goaltext').textContent = text; $('goalwhy').textContent = cfg.reef.parts < 3 ? '1 star for each part' : ink ? '1 star at the end of it' : ''; $('goal').setAttribute('aria-label', `Next: ${text}. Take me there.`); }
+/** An arrow by the hero that points at the next find, the shy one or the host. */
+function pointAway(t) {
+  const { SAY } = place.data, { parts, boss } = saved(), ink = place.shy.root.visible && !boss?.beaten;
+  const c = (place.finds ?? []).filter((v) => !v.done).sort((a, b) => a.m.position.distanceTo(pos) - b.m.position.distanceTo(pos))[0];
+  const text = c ? `${SAY.goal}: ${place.found} of 5` : parts < 3 ? `Talk to ${hostName()}` : ink ? SAY.clue : SAY.look, at = c ? { x: c.m.position.x, y: c.m.position.y + 1.2, z: c.m.position.z + 1.8, run: () => ask(c) } : ink ? { ...goalShy(), run: meetShy } : { ...goalHost(), run: talkHost };
+  if (goal?.key !== text) { $('goaltext').textContent = text; $('goalwhy').textContent = parts < 3 ? '1 star for each part' : ink ? '1 star at the end of it' : ''; $('goal').setAttribute('aria-label', `Next: ${text}. Take me there.`); }
   goal = { key: text, text, at };
-  const far = Math.hypot(at.x - pos.x, at.y - pos.y, at.z - pos.z), on = far > 4 && !paused;
+  const high = SAY.swims ? at.y - pos.y : 0, far = Math.hypot(at.x - pos.x, high, at.z - pos.z), on = far > 4 && !paused;
   $('goal').style.display = on ? '' : 'none';
   guide.visible = on;
-  const a = Math.atan2(at.x - pos.x, at.z - pos.z), out = 1.9 + (cfg.reduceMotion ? 0 : Math.sin(t * 4) * .15);
-  guide.position.set(pos.x + Math.sin(a) * out, pos.y + .7, pos.z + Math.cos(a) * out);
+  const a = Math.atan2(at.x - pos.x, at.z - pos.z), out = 1.9 + (cfg.reduceMotion ? 0 : Math.sin(t * 4) * .15), x = pos.x + Math.sin(a) * out, z = pos.z + Math.cos(a) * out;
+  guide.position.set(x, SAY.swims ? pos.y + .7 : place.data.bed(x, z) + .25, z);
   guide.rotation.y = a;
 }
-function under(t, dt) {
-  if (!paused) swim(dt); else vel.multiplyScalar(Math.exp(-dt * 5));
-  const flat = Math.hypot(vel.x, vel.z);
+function away(t, dt) {
+  const { swims } = place.data.SAY;
+  if (paused) { vel.multiplyScalar(Math.exp(-dt * 5)); if (!swims) { vel.set(0, 0, 0); pos.y = Math.max(place.data.bed(pos.x, pos.z), pos.y - 9 * dt); ground = true; } } else { (swims ? swim : roam)(dt); reachable(); }
   hero.root.position.copy(pos);
-  hero.root.rotation.set(-Math.atan2(vel.y, Math.max(2.5, flat)) * .7, facing, 0);
+  hero.root.rotation.set(swims ? -Math.atan2(vel.y, Math.max(2.5, Math.hypot(vel.x, vel.z))) * .7 : 0, facing, 0);
   hero.ghost.visible = false;
   hero.think = panelOpen() && !!asking;
   if (talking) facing = Math.atan2(talking.at.x - pos.x, talking.at.z - pos.z) - .5;
@@ -2480,12 +2543,13 @@ function under(t, dt) {
     battle.npc.a.root.rotation.y = battle.facing + Math.PI + .65;
     battle.animate(dt, hero, pos);
   }
-  hero.animate(dt, paused ? 0 : vel.length(), false);
+  hero.animate(dt, paused ? 0 : swims ? vel.length() : Math.hypot(vel.x, vel.z), !ground);
+  if (!panelOpen()) place.sight = Math.max(0, (place.sight ?? 0) - dt);
   place.step(dt, t, pos);
   stepBits(dt); music(); tally(dt);
   ringLife = Math.max(0, ringLife - dt * (path.length ? .4 : 2));
   ring.visible = ringLife > 0; ring.material.opacity = Math.min(1, ringLife * 2);
-  pointUnder(t);
+  pointAway(t);
   hud();
   follow(cfg.reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
   renderer.render(place.scene, camera);
@@ -2568,7 +2632,7 @@ function step(dt) {
     const gap = (p) => Math.hypot(pos.x - p.x, pos.z - p.z), toGo = zone.toy?.text ? gap(zone.toy.position) : 9;
     const play = toGo < 1.9 && !(n && gap(n.at) < toGo) && !finds.some((f) => !f.done && gap(f.m.position) < toGo);
     if (play) action = { text: zone.toy.text, run: () => zone.toy.go(playground) };
-    else if (zone.buoy && !(n && gap(n.at) < 2) && Math.hypot(pos.x - c.x - POOL[0], pos.z - c.z - POOL[1]) < 5) action = { text: 'Dive to the reef', run: dive };
+    else if (zone.gate && !(n && gap(n.at) < 2) && gap(zone.gate.at) < PLACES[zone.gate.id].SAY.near) action = zone.gate;
     else if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: 'Practise any skill', run: () => enter(i) };
     else if (n) action = errand?.got && [n.name, n.text].some((v) => v === errand.to || v === `Talk to ${errand.to}`) ? { text: `Give it to ${errand.to}`, run: n.run } : n;
     else if (!action && zone.note && Math.hypot(pos.x - zone.note.position.x, pos.z - zone.note.position.z) < 1.5) action = { text: 'Read the note', run: () => readNote(zone) };
@@ -2633,10 +2697,10 @@ function follow(k) {
   const far = mix(reach, shot?.shop ? narrow ? 13 : 9 : battle ? narrow ? 21 : 13 : narrow ? 17 : 9.5), flat = Math.cos(tilt) * far;
   if (shot?.shop) eye.copy(shot.mid).setY(1.5);
   else if (shot) eye.copy(shot.mid).setY((place ? shot.mid.y : 0) + (battle ? narrow ? -2.4 : -1.1 : narrow ? -1.6 : -.35));
-  else if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, place ? pos.y + 1.3 : 2.2 + pos.y * .3, pos.z);
+  else if (gazing > 0) eye.copy(gaze); else eye.set(pos.x, place ? pos.y + (place.data.SAY.swims ? 1.3 : 2) : 2.2 + pos.y * .3, pos.z);
   look.lerp(eye, k);
   camera.position.set(look.x + Math.sin(turn) * flat, look.y + Math.sin(tilt) * far, look.z + Math.cos(turn) * flat);
-  if (shot && place) camera.position.y = Math.max(camera.position.y, bed(camera.position.x, camera.position.z) + .6);
+  if (shot && place) camera.position.y = Math.max(camera.position.y, place.data.bed(camera.position.x, camera.position.z) + .6);
   else if (place) { // in front of a slope or a rock, never inside it
     const clear = (up) => {
       let room = 2.6;
@@ -2649,9 +2713,15 @@ function follow(k) {
     const room = clear(place.over);
     camera.position.y += place.over;
     camera.position.sub(look).multiplyScalar(room / far).add(look);
-    camera.position.y = THREE.MathUtils.clamp(camera.position.y, bed(camera.position.x, camera.position.z) + .5, 16);
+    camera.position.y = THREE.MathUtils.clamp(camera.position.y, place.data.bed(camera.position.x, camera.position.z) + .5, place.data.SAY.swims ? 16 : 60);
   }
   camera.lookAt(look);
+  if (place?.view) { // up at the stars for a moment
+    place.up = (place.up ?? 0) + ((place.sight > 0 ? 1 : 0) - (place.up ?? 0)) * Math.min(1, k * .5);
+    if (place.up > .003) { ray.ray.direction.copy(look).sub(camera.position).normalize().lerp(place.view, place.up); camera.lookAt(tmpV.copy(camera.position).add(ray.ray.direction)); }
+  }
+  const wide = camera.aspect < 1 && place?.up > .003 ? 1 - place.up * .45 : 1; // a whole constellation fits on a phone held upright
+  if (camera.zoom !== wide) { camera.zoom = wide; camera.updateProjectionMatrix(); }
   // The shop, or a last job, covers part of the screen, so the view moves to the middle of the rest.
   const job = document.body.classList.contains('working') || !!place && !shot && panelOpen();
   const side = shot?.shop ? $('closet').firstElementChild : job ? $('sheet') : null, low = narrow || job, was = shift.lengthSq();
@@ -2663,7 +2733,7 @@ function follow(k) {
 let playing = '';
 /** Music for wherever the hero is. Between islands, the last one keeps playing. */
 function music() {
-  const tune = titled ? 'menu' : battle ? 'battle' : fire ? 'campfire' : place ? 'reef' : atHome ? 'home' : here >= 0 ? cfg.zones[here].id : playing;
+  const tune = titled ? 'menu' : battle ? 'battle' : fire ? 'campfire' : place ? trip : atHome ? 'home' : here >= 0 ? cfg.zones[here].id : playing;
   if (tune && tune !== playing) send('tune', { place: playing = tune });
 }
 for (const type of ['pointerup', 'keydown']) addEventListener(type, () => parent.BBSounds?.wake?.(), true);
@@ -2672,7 +2742,7 @@ function frame(now) {
   renderer.shadowMap.needsUpdate = !(renderer.info.render.frame & 1);
   const dt = Math.min(timer.getDelta(), .05), t = timer.getElapsed();
   if (arcade) { stepBits(dt); arcade.frame(t, dt, renderer); tune(timer.getDelta()); return; }
-  if (place) { under(t, dt); return; }
+  if (place) { away(t, dt); return; }
   opening(t, dt);
   if (ride) stepRide(dt); else if (!paused) step(dt); else { vel.x = vel.z = 0; if (!ground) { pos.y = Math.max(0, pos.y - 9 * dt); ground = pos.y === 0; } }
   hero.root.position.copy(pos);
@@ -3006,7 +3076,7 @@ async function start(data) {
   await Promise.all([tick(dress(mine)), ...cfg.zones.map((_, i) => tick(buildIsland(i)))]);
   for (let i = 0; i < cfg.zones.length - 1; i++) bridge(i);
   buildHome();
-  buoy();
+  gates();
   const grass = plants(cfg.zones);
   thin = grass.thin;
   scene.add(...[grass, props(cfg.zones), edges(cfg.zones)].flatMap((g) => [...g.children])); // on their own, so each island's can be left out
@@ -3062,4 +3132,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { use: useThing, brief, offer, move: (name) => { hero.act = { name, at: 0 }; }, reef: () => place, dive, surface, talkPip, meet, swimTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { use: useThing, brief, offer, move: (name) => { hero.act = { name, at: 0 }; }, place: () => place, visitPlace: visit, leave, talkHost, meet, placeTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

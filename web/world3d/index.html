@@ -24,6 +24,7 @@ button.card:active, .key:active { transform: translateY(4px); box-shadow: 0 2px 
 #banner { position: fixed; top: 84px; left: 50%; transform: translate(-50%, -20px); opacity: 0; transition: .35s; padding: 8px 26px; color: #fff; font-size: 26px; text-align: center; pointer-events: none; }
 #banner.on { opacity: 1; transform: translate(-50%, 0); }
 body:has(#banner.on) #hint { visibility: hidden; }
+@media (max-width: 1000px) { .away:has(#banner.on) #goal { visibility: hidden; } }
 #banner small { display: block; font-size: 15px; }
 #act { position: fixed; bottom: max(28px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 14px 28px; font-size: 22px; background: #ffd23f; display: none; }
 #act:active { transform: translateX(-50%) translateY(4px); }
@@ -33,7 +34,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
 .touch #stick, .touch #jump { display: block; }
 #down { position: fixed; right: 126px; bottom: 28px; width: 76px; height: 76px; padding: 0; border-radius: 50%; background: #8fd3ff; display: none; }
 .touch.diving #down { display: block; }
-.diving #hint, .diving #trip, .diving #shop, .diving #map, .diving #moves, .diving #tray, .diving #quest { display: none; }
+.away #hint, .away #trip, .away #shop, .away #map, .away #moves, .away #tray, .away #quest { display: none; }
 .touch #act { bottom: 172px; }
 #hint { position: fixed; left: 16px; bottom: 16px; padding: 8px 16px; font-size: 15px; background: #2b1c50; color: #fff; border-radius: 14px; }
 .touch #hint { position: static; }

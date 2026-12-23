@@ -19,6 +19,8 @@ enum Challenge {
   skills,
   reef,
   reefAnimals,
+  outback,
+  outbackAnimals,
   trips,
   medals;
 
@@ -37,6 +39,13 @@ enum Challenge {
             _ => 'Bring colour back to $goal parts of the reef',
           },
         reefAnimals => 'Meet $goal reef animals',
+        outback => switch (goal) {
+            1 => 'Bring the rain back to the red centre',
+            2 => 'Light up the cave in the red centre',
+            3 => 'Clean the telescopes in the red centre',
+            _ => 'Follow the trail of dust in the red centre',
+          },
+        outbackAnimals => 'Meet $goal desert animals',
         trips => 'Finish $goal daily trips',
         medals => 'Win $goal mini game medals',
       };
@@ -340,6 +349,14 @@ class ShopDatabase {
       category: ShopCategory.effects,
       need: (Challenge.reefAnimals, 8),
     ),
+    ShopItem(
+      id: 'effect_petals',
+      name: 'Wildflower Trail',
+      description: 'Flowers wherever you walk.',
+      emoji: '🌸',
+      category: ShopCategory.effects,
+      need: (Challenge.outbackAnimals, 8),
+    ),
     // Outfits
     ShopItem(
       id: 'outfit_superhero',
@@ -629,6 +646,22 @@ class ShopDatabase {
       emoji: '🔦',
       category: ShopCategory.avatarAccessories,
       need: (Challenge.trips, 6),
+    ),
+    ShopItem(
+      id: 'accessory_bilby',
+      name: 'Bilby Ears',
+      description: 'You can hear a grub under the sand.',
+      emoji: '🐰',
+      category: ShopCategory.avatarAccessories,
+      starCost: 125,
+    ),
+    ShopItem(
+      id: 'accessory_dusty',
+      name: 'Little Whirlwind',
+      description: 'A tiny dust storm that likes to dance.',
+      emoji: '🌪️',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.outback, 4),
     ),
     ShopItem(
       id: 'accessory_cuttlefish',
@@ -1530,6 +1563,31 @@ class ShopDatabase {
       emoji: '⚓',
       category: ShopCategory.home,
       need: (Challenge.reef, 3),
+    ),
+    // From the red centre
+    ShopItem(
+      id: 'home_wildflowers',
+      name: 'Wildflower Patch',
+      description: 'They waited in the sand for the rain.',
+      emoji: '🌼',
+      category: ShopCategory.home,
+      need: (Challenge.outback, 1),
+    ),
+    ShopItem(
+      id: 'home_cave_crystals',
+      name: 'Cave Crystals',
+      description: 'They shine because you cleaned them.',
+      emoji: '💎',
+      category: ShopCategory.home,
+      need: (Challenge.outback, 2),
+    ),
+    ShopItem(
+      id: 'home_star_dome',
+      name: 'Star Dome',
+      description: 'The Southern Cross lives inside.',
+      emoji: '🌌',
+      category: ShopCategory.home,
+      need: (Challenge.outback, 3),
     ),
     ShopItem(
       id: 'home_fish_tank',

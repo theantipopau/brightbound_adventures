@@ -2,6 +2,24 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - The red centre
+
+A hot air balloon at Science Explorers now flies to a desert, the second place away from the islands.
+
+**A story in three parts.** Rain clouds are asleep on the plain, a cave has lost its light, and five telescopes on Star Hill are covered in dust. Answer questions to wake the clouds and watch flowers come up through the sand, light the crystals one colour at a time, then clean the telescopes and look up. Night falls on the walk to the hill. The Southern Cross, the Pointers, the Scorpion, the Great Dog and Orion are where they are on an evening in late April in Central Australia.
+
+**Dusty.** A trail of dust leads to a small whirl of wind who frightens everyone away and only wants somebody to dance with.
+
+**Eight animals to meet.** A red kangaroo, a thorny devil, an emu, a camel, a perentie, a wedge-tailed eagle, a bilby and a bat, each with a true fact.
+
+**New questions.** Temperatures above and below zero, distances and maps, the night sky, and eight texts to read about the desert, one for each level. No teacher has reviewed them yet.
+
+**Things to earn.** A wildflower patch, cave crystals and a star dome for home, a little whirlwind to wear and a trail of flowers. Bilby ears are in the shop. There is new music too.
+
+**Left out on purpose.** Nothing here tells First Nations stories or uses their art. That needs to be made with the people it belongs to.
+
+**Under the bonnet.** The reef and the red centre now share one set of rules, so the next place needs less code. Progress on the reef is kept.
+
 ## 2026-12-23 - Five more mini games
 
 There are twelve now, each two minutes long, with three medals to win and questions at the child's year level.
