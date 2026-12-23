@@ -1,3 +1,4 @@
+import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Places to visit away from the islands, with the animals children can meet
@@ -11,6 +12,17 @@ const placeAnimals = {
     ...{'kangaroo', 'thorny', 'emu', 'camel'},
     ...{'perentie', 'eagle', 'bilby', 'bat'},
   },
+  'snow': {
+    ...{'wombat', 'possum', 'lyrebird', 'echidna'},
+    ...{'dingo', 'wallaby', 'rat', 'cockatoo'},
+  },
+};
+
+/// The prizes for the story in a place and for meeting its animals.
+const placePrizes = {
+  'reef': (story: Challenge.reef, animals: Challenge.reefAnimals),
+  'outback': (story: Challenge.outback, animals: Challenge.outbackAnimals),
+  'snow': (story: Challenge.snow, animals: Challenge.snowAnimals),
 };
 
 /// 5c coins, and XP, for the first time each part of a story is finished, and
@@ -21,6 +33,7 @@ const partPrize = 60, spotPrize = 5;
 const _kinds = {
   'reef': ['fractions', 'chain', 'measurement', 'fractions', 'reading'],
   'outback': ['heat', 'distance', 'sky', 'distance', 'reading'],
+  'snow': ['cold', 'slope', 'graph', 'cold', 'reading'],
 };
 
 /// The place and the kind of question for a block such as `outback-1-3`. Null

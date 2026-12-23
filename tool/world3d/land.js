@@ -12,6 +12,9 @@ export const cone = (r, h, n = 7) => new THREE.ConeGeometry(r, h, n);
 /** The same scattered numbers every time, so the place a child knows stays put. */
 export const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 export const eyes = (x, y, z, r = .09) => [-1, 1].flatMap((s) => [part(ball(r * 1.5), 0xffffff, s * x, y, z), part(ball(r), DARK, s * (x + r * .5), y, z + r * .8)]);
+/** Balls in a row, each a little smaller: a tail or a neck. */
+export const line = (r, list, c) => list.map(([x, y, z], k) => part(ball(r - k * r * .12), c, x, y, z));
+export const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const matte = (extra) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...extra });
 
 /** [list] of [x, y, z, size, turn, colour] as one mesh. */
@@ -59,7 +62,7 @@ export function heavens(uniforms, extra = '') {
   const m = new THREE.Mesh(new THREE.SphereGeometry(170, 48, 32), new THREE.ShaderMaterial({
     uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 d; uniform vec3 top, low, far; uniform float night;
+    fragmentShader: `varying vec3 d; uniform vec3 top, low, far; uniform float night, t;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
       void main(){ vec3 n = normalize(d); float h = n.y, a = atan(n.x, -n.z); vec3 c = mix(low, top, pow(smoothstep(0., .42, h), .7));

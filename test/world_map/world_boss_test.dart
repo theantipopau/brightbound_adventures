@@ -35,8 +35,12 @@ void main() {
         allOf(containsPair('lost', true), containsPair('hearts', 0)));
   });
 
-  test('Smudge asks about the reef and Dusty about the desert', () {
-    for (final (place, word) in [('reef', 'ink'), ('outback', 'spin')]) {
+  test('Smudge, Dusty and Drift ask about their own places', () {
+    for (final (place, word) in [
+      ('reef', 'ink'),
+      ('outback', 'spin'),
+      ('snow', 'nose')
+    ]) {
       final boss = WorldBoss(place, level: 1);
       while (!boss.fight.won) {
         boss.answer(boss.ask(AdaptiveDifficultyService())!.correct);

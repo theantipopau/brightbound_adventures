@@ -11,24 +11,11 @@ const outbackTopics = <String, Item Function(int level, Random r)>{
   'sky': _sky,
 };
 
-/// A temperature, with a real minus sign.
-String _deg(int t) => '${t < 0 ? '−${-t}' : t} °C';
-
-/// Temperatures, where wrong answers may be below zero.
-Item _temp(String text, int right, List<int> wrong, String why) => placeItem(
-      text,
-      _deg(right),
-      [
-        for (final w in [...wrong, right + 1, right - 2, right + 3]) _deg(w)
-      ],
-      why,
-    );
-
 Item _heat(int level, Random r) {
   switch (level) {
     case 1:
       final noon = within(r, 24, 38), drop = within(r, 5, 18);
-      return _temp(
+      return tempItem(
           'It is $noon °C in the desert at noon. At night it is $drop degrees '
               'cooler. How warm is it at night?',
           noon - drop,
@@ -48,7 +35,7 @@ Item _heat(int level, Random r) {
     case 3:
       final start = within(r, 4, 12), up = within(r, 2, 4);
       final hours = within(r, 3, 6);
-      return _temp(
+      return tempItem(
           'It is $start °C at 6 am. The temperature rises $up degrees every '
               'hour. What is it at ${6 + hours == 12 ? '12 noon' : '${6 + hours} am'}?',
           start + up * hours,
@@ -59,13 +46,13 @@ Item _heat(int level, Random r) {
       final sunset = within(r, 6, 15), down = within(r, 2, 4);
       final hours = sunset ~/ down + within(r, 1, 3),
           end = sunset - down * hours;
-      return _temp(
+      return tempItem(
           'It is $sunset °C at sunset in winter. The temperature falls $down '
               'degrees every hour. What is it $hours hours later?',
           end,
           [-end, end - down, end + down, down * hours],
           '$hours × $down = ${down * hours} degrees. From $sunset, count back '
-              'past zero to ${_deg(end)}.');
+              'past zero to ${degrees(end)}.');
     case 5:
       final low = -within(r, 2, 6), high = within(r, 19, 36);
       final rest = [
@@ -73,22 +60,22 @@ Item _heat(int level, Random r) {
       ];
       final all = [low, high, ...rest]..shuffle(r);
       return placeItem(
-          'These are temperatures from one desert: ${all.map(_deg).join(', ')}.'
+          'These are temperatures from one desert: ${all.map(degrees).join(', ')}.'
               ' What is the range, from the coldest to the warmest?',
           '${high - low} degrees',
           [
             for (final w in [high + low, high, high - low + 10, high - low - 1])
               '$w degrees',
           ],
-          'From ${_deg(low)} up to zero is ${-low}, and up to $high is '
+          'From ${degrees(low)} up to zero is ${-low}, and up to $high is '
               '$high more: ${high - low}.');
     case 6:
       final mean = within(r, 1, 6), a = -within(r, 1, 4), b = within(r, 0, 9);
       final c = within(r, 0, 9), d = mean * 4 - a - b - c;
       if (d < -5 || d > 18) return _heat(level, r);
-      return _temp(
-          'Four winter nights were ${_deg(a)}, ${_deg(b)}, ${_deg(c)} and '
-              '${_deg(d)}. What was the mean temperature?',
+      return tempItem(
+          'Four winter nights were ${degrees(a)}, ${degrees(b)}, ${degrees(c)} and '
+              '${degrees(d)}. What was the mean temperature?',
           mean,
           [mean * 4, mean * 2, mean + 1, mean - 1],
           'The total is ${mean * 4}, and ${mean * 4} ÷ 4 = $mean.');
@@ -96,7 +83,7 @@ Item _heat(int level, Random r) {
       final top = within(r, 9, 13) * 5, step = within(r, 6, 14);
       final deep = within(r, 2, 4);
       if ((step * deep).isOdd) return _heat(level, r);
-      return _temp(
+      return tempItem(
         'A model for one hot afternoon says T = $top − ${step}d. T is the '
             'temperature of the sand in °C, d metres down. What is T when '
             'd = ${tidy(deep * 50)}?',
@@ -110,15 +97,15 @@ Item _heat(int level, Random r) {
       final fall = within(r, 2, 4), hours = within(r, 3, 8);
       final start = within(r, 18, 29), end = start - fall * hours;
       return placeItem(
-          'The air is ${_deg(start)} at 6 pm and cools at a steady rate of '
-              '$fall degrees an hour. At what time does it reach ${_deg(end)}?',
+          'The air is ${degrees(start)} at 6 pm and cools at a steady rate of '
+              '$fall degrees an hour. At what time does it reach ${degrees(end)}?',
           _clock(18 + hours, 0),
           [
             _clock(17 + hours, 0),
             _clock(19 + hours, 0),
             _clock(20 + hours, 0),
           ],
-          'Solve $start − ${fall}h = ${_deg(end).replaceAll(' °C', '')}. '
+          'Solve $start − ${fall}h = ${degrees(end).replaceAll(' °C', '')}. '
               'It falls ${fall * hours} degrees, so h = ${fall * hours} ÷ $fall = '
               '$hours.');
   }

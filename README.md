@@ -40,7 +40,9 @@ A buoy in Story Springs leads under the water to a coral reef. Children swim whe
 
 A hot air balloon at Science Explorers flies to the red centre. Children wake the rain clouds so that flowers bloom, light up a crystal cave and find real constellations in the desert sky, with questions about temperature, distance and the stars.
 
-Every finished quest, every boss who becomes a friend and every part of the reef and the red centre gives a star. Stars open the next island, and the star button shows what is left to do.
+Another balloon, at Puzzle Peaks, flies to the high country. Children dig out snowed-in burrows, light lanterns on a frozen lake, ride a ski lift and ski down between the flags, with questions about cold, angles and graphs.
+
+Every finished quest, every boss who becomes a friend and every part of the reef, the red centre and the high country gives a star. Stars open the next island, and the star button shows what is left to do.
 
 Each day brings one short trip with three stops: a question, a mini game and something buried to find. Every third trip brings something new, missing a day loses nothing, and parents can turn trips off.
 

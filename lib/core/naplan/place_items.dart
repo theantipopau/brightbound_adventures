@@ -33,3 +33,16 @@ String tidy(int hundredths) {
   final s = (hundredths / 100).toStringAsFixed(2);
   return s.replaceFirst(RegExp(r'\.?0+$'), '');
 }
+
+/// A temperature, with a real minus sign.
+String degrees(int t) => '${t < 0 ? '−${-t}' : t} °C';
+
+/// Temperatures, where wrong answers may be below zero.
+Item tempItem(String text, int right, List<int> wrong, String why) => placeItem(
+      text,
+      degrees(right),
+      [
+        for (final w in [...wrong, right + 1, right - 2, right + 3]) degrees(w)
+      ],
+      why,
+    );

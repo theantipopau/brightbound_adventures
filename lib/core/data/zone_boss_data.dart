@@ -108,6 +108,17 @@ const _bosses = {
     farewell: 'You stayed outside with me! I only wanted somebody to dance '
         'with. I will blow softly from now on.',
   ),
+  // At the end of the trail of snowballs in the high country.
+  'snow': ZoneBoss(
+    name: 'Drift',
+    model: 'drift',
+    accessoryId: 'accessory_beanie',
+    taunt: 'Brrr! I will bury you in snow, right up to your nose! Everybody '
+        'runs away when I do.',
+    farewell:
+        'You did not run! I only wanted to give everyone a blanket. It is '
+        'warm under the snow, you know. Next time I will ask first.',
+  ),
 };
 
 /// Accepts `word_woods` and `word-woods`.

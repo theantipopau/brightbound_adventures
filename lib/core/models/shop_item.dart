@@ -21,6 +21,8 @@ enum Challenge {
   reefAnimals,
   outback,
   outbackAnimals,
+  snow,
+  snowAnimals,
   trips,
   medals;
 
@@ -46,6 +48,13 @@ enum Challenge {
             _ => 'Follow the trail of dust in the red centre',
           },
         outbackAnimals => 'Meet $goal desert animals',
+        snow => switch (goal) {
+            1 => 'Dig out the burrows in the high country',
+            2 => 'Light the lake in the high country',
+            3 => 'Open the ski run in the high country',
+            _ => 'Follow the snowballs in the high country',
+          },
+        snowAnimals => 'Meet $goal mountain animals',
         trips => 'Finish $goal daily trips',
         medals => 'Win $goal mini game medals',
       };
@@ -340,6 +349,14 @@ class ShopDatabase {
       emoji: '🏜️',
       category: ShopCategory.effects,
       starCost: 85,
+    ),
+    ShopItem(
+      id: 'effect_snow',
+      name: 'Snowflake Trail',
+      description: 'No two are the same.',
+      emoji: '❄️',
+      category: ShopCategory.effects,
+      need: (Challenge.snowAnimals, 8),
     ),
     ShopItem(
       id: 'effect_ink',
@@ -662,6 +679,30 @@ class ShopDatabase {
       emoji: '🌪️',
       category: ShopCategory.avatarAccessories,
       need: (Challenge.outback, 4),
+    ),
+    ShopItem(
+      id: 'accessory_earmuffs',
+      name: 'Fluffy Earmuffs',
+      description: 'Warm ears, happy bears.',
+      emoji: '🎧',
+      category: ShopCategory.avatarAccessories,
+      starCost: 110,
+    ),
+    ShopItem(
+      id: 'back_skis',
+      name: 'Skis',
+      description: 'Point them downhill and hold on.',
+      emoji: '🎿',
+      category: ShopCategory.avatarAccessories,
+      starCost: 160,
+    ),
+    ShopItem(
+      id: 'accessory_drift',
+      name: 'Little Snowdrift',
+      description: 'It promises not to melt.',
+      emoji: '⛄',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.snow, 4),
     ),
     ShopItem(
       id: 'accessory_cuttlefish',
@@ -1588,6 +1629,31 @@ class ShopDatabase {
       emoji: '🌌',
       category: ShopCategory.home,
       need: (Challenge.outback, 3),
+    ),
+    // From the high country
+    ShopItem(
+      id: 'home_snow_gum',
+      name: 'Snow Gum',
+      description: 'It bends, so it never breaks.',
+      emoji: '🌳',
+      category: ShopCategory.home,
+      need: (Challenge.snow, 1),
+    ),
+    ShopItem(
+      id: 'home_ice_lanterns',
+      name: 'Ice Lanterns',
+      description: 'Warm light, cold lantern.',
+      emoji: '🏮',
+      category: ShopCategory.home,
+      need: (Challenge.snow, 2),
+    ),
+    ShopItem(
+      id: 'home_snow_wombat',
+      name: 'Snow Wombat',
+      description: 'Somebody rolled two snowballs and got carried away.',
+      emoji: '☃️',
+      category: ShopCategory.home,
+      need: (Challenge.snow, 3),
     ),
     ShopItem(
       id: 'home_fish_tank',

@@ -11,6 +11,7 @@ void main() {
     for (final MapEntry(key: topic, value: make) in {
       ...placeTopics['reef']!,
       ...placeTopics['outback']!,
+      ...placeTopics['snow']!,
     }.entries) {
       for (var level = 1; level <= maxLevel; level++) {
         final met = <String>{};
@@ -68,7 +69,11 @@ void main() {
     expect((await placeProgress('outback')).parts, 1);
     expect((await placeProgress('outback')).seen, ['bilby']);
     expect((await placeProgress('reef')).parts, 1);
-    for (final (place, block) in [('reef', 'pearl'), ('outback', 'outback')]) {
+    for (final (place, block) in [
+      ('reef', 'pearl'),
+      ('outback', 'outback'),
+      ('snow', 'snow'),
+    ]) {
       final found = {for (var k = 0; k < 5; k++) '$block-0-$k'};
       expect(allFound(place, 0, found), isTrue);
       expect(allFound(place, 1, found), isFalse);

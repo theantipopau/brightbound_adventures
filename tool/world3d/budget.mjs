@@ -87,6 +87,12 @@ try {
   await until('!!world.place() && !world.state().paused');
   await js('for (const k of [1, 0]) { world.place().hunt(k); for (const c of world.place().finds) c.win(); }'); // flowers, rain and crystals together
   for (const [name, at] of [['plain', [-20, 3, 3]], ['cave', [22, 3, -8]], ['hill', [2, 6, -40]]]) await measure(`outback ${name}`, [0, 1.57, -1.57], `world.at(${at})`);
+  await js('world.leave()');
+  await until('!world.place() && !world.state().paused');
+  await js(`world.visitPlace('snow')`);
+  await until('!!world.place() && !world.state().paused');
+  await js('for (const k of [1, 0]) { world.place().hunt(k); for (const c of world.place().finds) c.win(); }');
+  for (const [name, at] of [['woods', [20, 3, 3]], ['lake', [-20, 3, -2]], ['run', [0, 20, -66]]]) await measure(`snow ${name}`, [0, 1.57, 3.14, -1.57], `world.at(${at})`);
   ws.close();
 } finally {
   browser.kill();

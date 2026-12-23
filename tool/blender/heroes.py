@@ -808,6 +808,45 @@ def bilby_ears():
         orb("head", p, .24, .055, s * .30, HEAD + .92, (.22, .64, 1.50))
 
 
+def earmuffs():
+    """Fluffy earmuffs on a band over the top."""
+    b, f, i = mat((.95, .36, .42), .5), mat((1, .97, .94), .95), mat((.99, .82, .86), .95)
+    arc = [(-.02, math.cos(k * math.pi / 10) * .74, HEAD + .10 + math.sin(k * math.pi / 10) * .72) for k in range(11)]
+    for p, q in zip(arc, arc[1:]):
+        rod("head", b, .05, .05, p, q, .01)
+    for s in (-1, 1):
+        orb("head", f, .25, -.02, s * .72, HEAD + .10, (1, .62, 1))
+        for k in range(6):
+            a = k * math.pi / 3
+            orb("head", (f, i)[k % 2], .12, -.02 + math.cos(a) * .17, s * .78, HEAD + .10 + math.sin(a) * .17)
+
+
+def snowdrift():
+    """A little heap of snow that sits on top, with a face and a gum leaf."""
+    w, c = mat((.97, .985, 1), .9), mat((.84, .91, .98), .9)
+    orb("head", w, .42, -.06, 0, HEAD + .74, (1.05, 1.15, .72))
+    orb("head", w, .30, -.06, 0, HEAD + 1.08)
+    for s in (-1, 1):
+        orb("head", c, .16, .10, s * .40, HEAD + .72)
+        orb("head", mat(DARK), .055, .20, s * .11, HEAD + 1.13, (.6, .9, 1.1))
+        orb("head", mat((1, .62, .75)), .05, .20, s * .19, HEAD + 1.03, (.5, 1, .7))
+    orb("head", mat(DARK), .045, .235, 0, HEAD + 1.03, (.5, 1.3, .6))
+    orb("head", mat((.37, .56, .38)), .13, -.06, .06, HEAD + 1.42, (.6, 1.3, .35))
+    rod("head", mat((.50, .36, .24)), .02, .02, (-.06, 0, HEAD + 1.32), (-.06, 0, HEAD + 1.44), .005)
+
+
+def skis():
+    """Two skis crossed on the back, with a strap."""
+    r, w, d = mat((.94, .28, .32), .4), mat((1, .84, .22), .4), mat((.18, .16, .28), .7)
+    for s in (-1, 1):
+        x = -.60 - (s > 0) * .13
+        low, high = (x, -s * .34, .28), (x, s * .34, 1.86)
+        rod("body", r if s < 0 else w, .085, .085, low, high, .02)
+        orb("body", r if s < 0 else w, .15, x + .06, s * .37, 1.92, (.8, .8, 1.1))
+        rod("body", d, .11, .11, (x, -s * .05, .95), (x, s * .05, 1.18), .02)
+    straps(d)
+
+
 def shell():
     """A green turtle shell, worn like a backpack."""
     g, d, c = mat((.36, .54, .20), .55), mat((.20, .38, .14), .5), mat((.94, .85, .58), .7)
@@ -950,7 +989,7 @@ WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_ha
         "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack,
         "cork_hat": cork_hat, "surf_cap": surf_cap, "cricket_hat": cricket_hat, "galah": galah, "zinc": zinc,
         "towel": towel, "surfboard": surfboard, "joey": joey, "cricket_bat": cricket_bat,
-        "cuttlefish": cuttlefish, "whirlwind": whirlwind, "bilby_ears": bilby_ears, "shell": shell, "headlamp": headlamp, "swag": swag,
+        "cuttlefish": cuttlefish, "whirlwind": whirlwind, "earmuffs": earmuffs, "snowdrift": snowdrift, "skis": skis, "bilby_ears": bilby_ears, "shell": shell, "headlamp": headlamp, "swag": swag,
         "pavlova": pavlova, "bee": bee, "space_helmet": space_helmet, "laurel": laurel,
         "heart_glasses": heart_glasses, "goggles": goggles, "shark": shark, "guitar": guitar}
 BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat", "shell", "swag", "guitar")

@@ -34,6 +34,7 @@ import { balloon, chest, crystal, muddlet, paint as prop, props } from './things
 import { BESIDE, BURIED, nextStop, stopText, warmth } from './trip.js';
 import * as reef from './depths.js';
 import * as outback from './outback.js';
+import * as snow from './snow.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (type, data = {}) => parent.postMessage({ bb: type, ...data }, location.origin);
@@ -52,6 +53,7 @@ const TRAILS = {
   effect_sparkles: [0xffffff, 0xffe066], effect_fireworks: [0xff4d4d, 0xffc21a, 0x4dabff],
   effect_rainbow: [0xff5d5d, 0xffa63d, 0xffe14d, 0x5fd068, 0x4dabff, 0xb07cff], effect_stars: [0xffd23f],
   effect_bubbles: [0x9fe0ff, 0xffffff, 0xd9c8ff], effect_leaves: [0x6fae5a, 0x9cc46a, 0xc98b5a],
+  effect_snow: [0xffffff, 0xcfe8ff, 0x9fd0ff, 0xf0f8ff],
   effect_petals: [0xffffff, 0xffd84d, 0xff9fd0, 0xc79bff],
   effect_ink: [0x8a5cf0, 0xff8fc0, 0x58d6b4, 0x5aa9ff],
   effect_wattle: [0xffd84d, 0xffb800, 0xfff0a0], effect_dust: [0xc8643c, 0xe08a55, 0xb5502b],
@@ -941,7 +943,7 @@ function medals(id, best = 0) {
   row.append(...MEDALS[id].map((n, k) => Object.assign(document.createElement('i'), { className: k < won ? 'on' : '', textContent: `${CUPS[k]} ${k < won ? '\u2713' : n}` })));
   $('pread').replaceChildren(row);
 }
-const PLACES = { reef, outback };
+const PLACES = { reef, outback, snow };
 /** The mini games and the places, which wait until a child wants one. */
 const fetchMore = () => import('./more.js');
 function brief(id) {
@@ -2077,6 +2079,8 @@ function leaveBattle() {
   send('bossLeave');
   close();
 }
+/** The hero goes on the left of a battle in a place, so the camera looks from the north or the south. */
+const sideOn = () => (place.data.HIDE[0] > place.data.STAND[0] ? 0 : Math.PI);
 /** Flutter sends the state of the fight after every step. */
 function fight(d) {
   const i = cfg.zones.findIndex((z) => z.id === d.zone), z = PLACES[d.zone] ? { id: d.zone, boss: saved(d.zone).boss } : cfg.zones[i], name = z.boss.name;
@@ -2085,7 +2089,7 @@ function fight(d) {
   if (!npc) return;
   if (d.step === 'meet') {
     npc.a.cheer = 1;
-    if (!battle && place) foe = talking = { mid: pos.clone().add(npc.at).multiplyScalar(.5), yaw: Math.PI, at: npc.at };
+    if (!battle && place) foe = talking = { mid: pos.clone().add(npc.at).multiplyScalar(.5), yaw: sideOn(), at: npc.at };
     else if (!battle) frameTalk(npc.at);
     const how = ['Right answers knock off a star. A wrong answer costs a heart. Three right answers charge your star power.',
       `New move! ${name} can blow a bubble. One right answer pops it.`,
@@ -2098,7 +2102,7 @@ function fight(d) {
         if (pal) { resting = pal; pal = null; crumbs.length = 0; }
         battle?.end(hero);
         talking = null;
-        foe = battle = new Battle(i, z.id, npc, place?.scene ?? scene, cfg.reduceMotion, place && { x: place.data.STAND[0], y: goalShy().y - .4, z: place.data.STAND[1], yaw: Math.PI });
+        foe = battle = new Battle(i, z.id, npc, place?.scene ?? scene, cfg.reduceMotion, place && { x: place.data.STAND[0], y: goalShy().y - .4, z: place.data.STAND[1], yaw: sideOn() });
         battle.name = name;
         battle.show(d, 'You', name);
         sfx('whoosh');
@@ -2294,7 +2298,7 @@ let moon = 0; // seconds of moon gravity left
 const playground = { pos, vel, burst, sfx, cry, tone, get ground() { return ground; }, get still() { return cfg.reduceMotion; },
   fly(up, floaty = 0) { halt(); vel.y = up; ground = false; moon = floaty; if (!cfg.reduceMotion && !floaty) hero.act = { name: 'flip', at: 0, air: true }; } };
 
-// ---- places of their own: the reef and the red centre ----------------------
+// ---- places of their own: the reef, the red centre and the high country ----
 
 const LIFT = { Space: 1, KeyC: -1 }, rise = new Set(); // up and down in the water
 let place = null, leaving = false, shore = null, trip = null; // shore: where the hero left the islands. trip: the id of the place
@@ -2412,7 +2416,8 @@ const placeSpots = () => {
     [place.host.root.position, 3.4, `Talk to ${hostName()}`, talkHost, 1.2],
     ...(place.shy.root.visible ? [[place.shy.root.position, 5.6, `Talk to ${boss?.beaten ? boss.name : SAY.shy}`, meetShy, 1.5]] : []),
     [place.ring.position, 2.6, goBack[0], leave, .6],
-    ...place.herd.map((v) => [v.g.position, 4.4, `Look at the ${ANIMALS[v.id].name}`, () => meet(v.id), .3]),
+    ...(SAY.lift ? [[place.data.LIFT[0], SAY.lift, rideUp], ...(place.run ? [[place.data.TOP, SAY.ski, readyToSki]] : [])].map(([[x, z], text, run]) => [{ x, y: place.data.bed(x, z), z }, 3.6, text, run, 1.2]) : []),
+    ...place.herd.map((v) => [v.g.position, 4.4, `Look at the ${ANIMALS[v.id].name}`, () => meet(v.id), .3, true]),
   ];
 };
 /** Sends the hero somewhere: straight through the water, or round things on land. */
@@ -2490,7 +2495,7 @@ function roam(dt) {
   const l = Math.hypot(x, z);
   if (l > 1 || path.length && l) { x /= l; z /= l; }
   if (l) place.sight = 0; // the child wants to see where they walk
-  const pace = SPEED * (1 + .12 * power('feet')), ease = 1 - Math.exp(-dt * 12);
+  const pace = SPEED * (1 + .12 * power('feet')), ease = 1 - Math.exp(-dt * (place.data.onIce?.(pos.x, pos.z) && !path.length ? 1.5 : 12)); // ice is slippery
   vel.x += (x * pace - vel.x) * ease; vel.z += (z * pace - vel.z) * ease;
   wantJump = Math.max(0, wantJump - dt);
   if (ground) hops = power('jump');
@@ -2506,12 +2511,54 @@ function roam(dt) {
   if (l > .1) turnTo(dt, 14);
   if (ground && Math.hypot(vel.x, vel.z) > 2 && (footT -= dt * Math.hypot(vel.x, vel.z)) < 0) { footT = 2.6; cry('step'); }
 }
+/** On the ski lift or on skis. */
+function rideUp() { halt(); vel.set(0, 0, 0); place.trick = { lift: true, v: 0 }; sfx('whoosh'); }
+function ski() {
+  const { TOP: [x, z], bed } = place.data;
+  halt(); vel.set(0, 0, 3); pos.set(x, bed(x, z), z + 1); ground = true; facing = 0; hero.root.rotation.y = 0;
+  place.trick = { time: 0, got: 0, was: zoom };
+  yaw = Math.PI; pitch = .42; zoom = camera.aspect < 1 ? .55 : .85; // close, so the top of the hill hides nobody
+  sfx('whoosh');
+}
+const readyToSki = () => open('Ready to ski?', 'Steer left and right, and go between the poles.', [['Go!', () => { close(); ski(); }, 'go'], ['Not yet', close]]);
+function glide(dt) {
+  const { trick } = place, { GATES, WIDE, END, bed, ride } = place.data;
+  action = null; prev.copy(pos);
+  if (trick.lift) {
+    halt();
+    trick.v = Math.min(1, trick.v + dt / 9);
+    const [x, y, z] = ride(trick.v);
+    pos.set(x + 1.1, y + .12, z); facing = Math.PI; ground = true;
+    if (trick.v === 1) { place.trick = null; pos.x += 1.8; pos.y = bed(pos.x, pos.z); sfx('unlock'); if (place.run) { yaw = Math.PI; placeTo({ x: place.data.TOP[0], y: 0, z: place.data.TOP[1] }); } }
+    return;
+  }
+  const [x, z] = wish(), to = path.length && !x ? THREE.MathUtils.clamp((path[0][0] - pos.x) / 2, -1, 1) : THREE.MathUtils.clamp(x, -1, 1);
+  trick.time += dt;
+  vel.x += (to * 7 - vel.x) * (1 - Math.exp(-dt * 4.5));
+  vel.z += ((z < -.4 ? 4.5 : cfg.reduceMotion ? 6 : 8.5) - vel.z) * (1 - Math.exp(-dt * 1.1)); // pulling back slows down
+  wantJump = Math.max(0, wantJump - dt);
+  if (wantJump && ground) { vel.y = JUMP * .7; ground = false; wantJump = 0; sfx('whoosh'); }
+  if (!ground) vel.y -= GRAVITY * dt;
+  pos.addScaledVector(vel, dt);
+  place.keepIn(pos);
+  const low = bed(pos.x, pos.z);
+  if (ground || pos.y <= low) { pos.y = low; vel.y = 0; ground = true; if (Math.random() < dt * 30) burst(pos.x, low + .1, pos.z, [0xffffff, 0xdcebff], 2, 2); }
+  turnTo(dt, 8);
+  const gate = GATES.findIndex((g) => prev.z < g[1] && pos.z >= g[1]);
+  if (gate >= 0 && Math.abs(pos.x - GATES[gate][0]) < WIDE) { trick.got++; tone(262 * 2 ** (trick.got / 7)); burst(pos.x, pos.y + 1.4, pos.z, [0xffd23f, 0xff5a5f, 0x35b8f0], 18, 6); }
+  if (pos.z < END) return;
+  const { got, time, was } = trick, all = got === GATES.length;
+  place.trick = null; vel.set(0, 0, 0); halt(); yaw = 0; zoom = was;
+  if (all) celebrate(pos); else hero.cheer = 1.6;
+  open(all ? 'A perfect run!' : 'What a run!', `You went between ${got} of the ${GATES.length} pairs of poles in ${time.toFixed(1)} seconds.`, [['Go up again', () => { close(); wipe(() => { const [x, z] = place.data.TOP; pos.set(x, bed(x, z), z); ski(); }); }, 'go'], ['Keep exploring', close]]);
+}
 /** The closest useful thing goes on the yellow button. */
 function reachable() {
   action = null;
   let near = Infinity;
   const { swims } = place.data.SAY;
-  for (const [p, room, text, run, up] of placeSpots()) { // on land an eagle counts from underneath
+  for (const [p, room, text, run, up, animal] of placeSpots()) { // on land an eagle counts from underneath
+    if (animal && action) continue; // one that wanders by does not take the button from a find
     const d = Math.hypot(p.x - pos.x, swims ? p.y + up - pos.y - 1 : 0, p.z - pos.z) / room;
     if (d < 1 && d < near) { near = d; action = { text, run }; }
   }
@@ -2523,7 +2570,7 @@ function pointAway(t) {
   const text = c ? `${SAY.goal}: ${place.found} of 5` : parts < 3 ? `Talk to ${hostName()}` : ink ? SAY.clue : SAY.look, at = c ? { x: c.m.position.x, y: c.m.position.y + 1.2, z: c.m.position.z + 1.8, run: () => ask(c) } : ink ? { ...goalShy(), run: meetShy } : { ...goalHost(), run: talkHost };
   if (goal?.key !== text) { $('goaltext').textContent = text; $('goalwhy').textContent = parts < 3 ? '1 star for each part' : ink ? '1 star at the end of it' : ''; $('goal').setAttribute('aria-label', `Next: ${text}. Take me there.`); }
   goal = { key: text, text, at };
-  const high = SAY.swims ? at.y - pos.y : 0, far = Math.hypot(at.x - pos.x, high, at.z - pos.z), on = far > 4 && !paused;
+  const high = SAY.swims ? at.y - pos.y : 0, far = Math.hypot(at.x - pos.x, high, at.z - pos.z), on = far > 4 && !paused && !place.trick;
   $('goal').style.display = on ? '' : 'none';
   guide.visible = on;
   const a = Math.atan2(at.x - pos.x, at.z - pos.z), out = 1.9 + (cfg.reduceMotion ? 0 : Math.sin(t * 4) * .15), x = pos.x + Math.sin(a) * out, z = pos.z + Math.cos(a) * out;
@@ -2532,9 +2579,9 @@ function pointAway(t) {
 }
 function away(t, dt) {
   const { swims } = place.data.SAY;
-  if (paused) { vel.multiplyScalar(Math.exp(-dt * 5)); if (!swims) { vel.set(0, 0, 0); pos.y = Math.max(place.data.bed(pos.x, pos.z), pos.y - 9 * dt); ground = true; } } else { (swims ? swim : roam)(dt); reachable(); }
+  if (paused) { vel.multiplyScalar(Math.exp(-dt * 5)); if (!swims) { vel.set(0, 0, 0); pos.y = Math.max(place.data.bed(pos.x, pos.z), pos.y - 9 * dt); ground = true; } } else if (place.trick) glide(dt); else { (swims ? swim : roam)(dt); reachable(); }
   hero.root.position.copy(pos);
-  hero.root.rotation.set(swims ? -Math.atan2(vel.y, Math.max(2.5, Math.hypot(vel.x, vel.z))) * .7 : 0, facing, 0);
+  hero.root.rotation.set(swims ? -Math.atan2(vel.y, Math.max(2.5, Math.hypot(vel.x, vel.z))) * .7 : 0, facing, place.trick && !place.trick.lift ? -vel.x * .045 : 0);
   hero.ghost.visible = false;
   hero.think = panelOpen() && !!asking;
   if (talking) facing = Math.atan2(talking.at.x - pos.x, talking.at.z - pos.z) - .5;
@@ -2543,7 +2590,7 @@ function away(t, dt) {
     battle.npc.a.root.rotation.y = battle.facing + Math.PI + .65;
     battle.animate(dt, hero, pos);
   }
-  hero.animate(dt, paused ? 0 : swims ? vel.length() : Math.hypot(vel.x, vel.z), !ground);
+  hero.animate(dt, paused || place.trick ? 0 : swims ? vel.length() : Math.hypot(vel.x, vel.z), !ground);
   if (!panelOpen()) place.sight = Math.max(0, (place.sight ?? 0) - dt);
   place.step(dt, t, pos);
   stepBits(dt); music(); tally(dt);
@@ -3132,4 +3179,4 @@ addEventListener('message', (e) => {
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { use: useThing, brief, offer, move: (name) => { hero.act = { name, at: 0 }; }, place: () => place, visitPlace: visit, leave, talkHost, meet, placeTo, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { use: useThing, brief, offer, move: (name) => { hero.act = { name, at: 0 }; }, place: () => place, visitPlace: visit, leave, talkHost, meet, placeTo, ski, rideUp, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

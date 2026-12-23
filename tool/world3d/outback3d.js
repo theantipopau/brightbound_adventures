@@ -1,12 +1,11 @@
 // The red centre: a plain that flowers after rain, a dark cave full of crystals
 // and a hill to watch the stars from. Where things are is in outback.js.
 import * as THREE from 'three';
-import { DARK, Land, Shy, ball, cone, dice, eyes, heavens, lumpy, many, matte, part, solid, tube } from './land.js';
+import { DARK, Land, Shy, ball, cone, dice, eyes, heavens, line, lumpy, many, matte, part, smooth, solid, tube } from './land.js';
 import { AREAS, CAVE, HIDE, SOLIDS, STARS, TRAIL, TREES, WATER, bed, inCave, toward } from './outback.js';
 
 const V = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
 const hex = (c) => new THREE.Color(c), GEMS = [0xff5fa8, 0x4dd8ff, 0xffc83d, 0x8a7bff, 0x5be0a0];
-const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Day, sunset and night: sky top, sky low, far hills, sun, its strength, light from above and from the sand, their strength. */
 const MOODS = [
   [0x0f66d8, 0xb4defa, 0xb5624a, 0xfff0d6, 3, 0xd6e8ff, 0xe0996a, 1.35],
@@ -25,7 +24,6 @@ const gum = () => [part(tube(.16, .34, 3.4, 9), 0xf6efe2, 0, 1.7), part(tube(.08
 
 // ---- animals, all facing +z ------------------------------------------------
 
-const line = (r, list, c) => list.map(([x, y, z], k) => part(ball(r - k * r * .12), c, x, y, z));
 const LOOKS = {
   kangaroo: { size: .95,
     body: [part(ball(.62), 0xb8603a, 0, 1.05, -.15, [.85, 1, 1.1]), part(ball(.46), 0xf0d8bc, 0, 1.02, .12, [.8, 1, .9]), part(ball(.38), 0xb8603a, 0, 1.75, .3, [.85, 1.15, .85]), part(ball(.3), 0xb8603a, 0, 2.28, .5, [.85, .85, 1.1]), part(ball(.18), 0xe8c4a0, 0, 2.2, .8, [.9, .8, 1.1]), part(ball(.07), DARK, 0, 2.27, .98),

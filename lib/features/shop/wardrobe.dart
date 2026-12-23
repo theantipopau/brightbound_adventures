@@ -15,17 +15,16 @@ Future<ChallengeProgress> challengeProgress(BuildContext context) async {
   final level = context.read<AvatarProvider>().avatar?.level ?? 1;
   final skills = context.read<SkillProvider>().getProgressionStats().mastered;
   final bosses = await BossBattleScreen.beaten();
-  final reef = await placeProgress('reef');
-  final outback = await placeProgress('outback');
   return {
     Challenge.level: level,
     Challenge.skills: skills,
     Challenge.bosses: bosses.length,
     Challenge.crystals: wholeCrystals(await crystalShards()),
-    Challenge.reef: reef.parts + (bosses.contains('reef') ? 1 : 0),
-    Challenge.reefAnimals: reef.seen.length,
-    Challenge.outback: outback.parts + (bosses.contains('outback') ? 1 : 0),
-    Challenge.outbackAnimals: outback.seen.length,
+    for (final MapEntry(key: id, value: prize) in placePrizes.entries) ...{
+      prize.story:
+          (await placeProgress(id)).parts + (bosses.contains(id) ? 1 : 0),
+      prize.animals: (await placeProgress(id)).seen.length,
+    },
     Challenge.trips: await tripsDone(),
     Challenge.medals: medalCount(await gameBests()),
   };

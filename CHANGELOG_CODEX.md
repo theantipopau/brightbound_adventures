@@ -2,6 +2,24 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-23 - The high country
+
+A hot air balloon at Puzzle Peaks now flies to the snow, the third place away from the islands.
+
+**A story in three parts.** A blizzard has covered everything. Answer questions to dig out the burrows in the snow gum woods and see who looks out, light the ice lanterns on a frozen lake, then stand the flags up on the ski run. The sky clears with each part, and the last one brings the southern lights.
+
+**Skiing.** Ride the ski lift up the mountain at any time. Once the run is open, ski down between eight pairs of poles, as often as you like. The lake is slippery to walk on. Children who have asked for less motion go more slowly.
+
+**Drift.** A trail of snowballs leads to a big snowdrift who buries everything, because it thought everyone was cold and needed a blanket.
+
+**Eight animals to meet.** A wombat, a mountain pygmy possum, a lyrebird, an echidna, a dingo, a wallaby, a broad-toothed rat and a yellow-tailed black cockatoo, each with a true fact.
+
+**New questions.** Snow and temperature, turns, angles and slopes, tables and picture graphs, and eight texts to read about the mountains, one for each level. No teacher has reviewed them yet.
+
+**Things to earn.** A snow gum, ice lanterns and a snow wombat for home, a little snowdrift to wear and a snowflake trail. Fluffy earmuffs and skis are in the shop. There is new music too.
+
+**Also fixed.** An animal that wanders past no longer takes the button away from the thing a child is trying to help. This helps in the red centre too.
+
 ## 2026-12-23 - The red centre
 
 A hot air balloon at Science Explorers now flies to a desert, the second place away from the islands.

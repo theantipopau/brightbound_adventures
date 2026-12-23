@@ -28,6 +28,7 @@ void main() {
     'assets/sounds/music/home.mp3',
     'assets/sounds/music/reef.mp3',
     'assets/sounds/music/outback.mp3',
+    'assets/sounds/music/snow.mp3',
     'assets/sounds/music/splash.mp3',
   ];
 

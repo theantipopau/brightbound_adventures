@@ -7,6 +7,7 @@ import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:brightbound_adventures/core/naplan/reef_items.dart';
 import 'package:brightbound_adventures/core/naplan/outback_items.dart';
+import 'package:brightbound_adventures/core/naplan/snow_items.dart';
 import 'package:brightbound_adventures/core/utils/science_question_bank.dart';
 
 /// One multiple-choice question, ready to show.
@@ -219,7 +220,11 @@ List<BankQuestion> drawQuestions(
 
 /// Questions set in each place to visit. Every place has texts too, whose kind
 /// is its name.
-const placeTopics = {'reef': reefTopics, 'outback': outbackTopics};
+const placeTopics = {
+  'reef': reefTopics,
+  'outback': outbackTopics,
+  'snow': snowTopics,
+};
 
 /// One question for a find in a [place]: `reading`, or one of [placeTopics], at
 /// the child's own level.
@@ -236,6 +241,8 @@ BankQuestion drawPlace(
     'reading' || 'chain' => 'science',
     'fractions' => kind,
     'sky' => 'time',
+    'slope' => 'shape',
+    'graph' => 'data',
     _ => 'measurement',
   };
   final level = levelOf(subjectOf(topic));

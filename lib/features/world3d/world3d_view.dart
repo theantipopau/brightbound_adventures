@@ -431,10 +431,7 @@ class _World3DViewState extends State<World3DView> {
       case 'spotted':
         final place = '${data['place']}';
         if (!await spotAnimal(place, '${data['id']}')) return;
-        await _payStep(
-            place == 'reef' ? Challenge.reefAnimals : Challenge.outbackAnimals,
-            spotPrize,
-            reply);
+        await _payStep(placePrizes[place]!.animals, spotPrize, reply);
       case 'part':
         final place = '${data['place']}', part = data['part'];
         if (part is! num || !allFound(place, part.toInt(), _found)) return;
@@ -442,8 +439,7 @@ class _World3DViewState extends State<World3DView> {
         final skills = context.read<SkillProvider>();
         if (!await finishPart(place, part.toInt())) return;
         await countWorldStars(skills);
-        await _payStep(place == 'reef' ? Challenge.reef : Challenge.outback,
-            partPrize, reply);
+        await _payStep(placePrizes[place]!.story, partPrize, reply);
       case 'game':
         final id = '${data['id']}';
         final subject = gameSubjects[id];
@@ -571,11 +567,7 @@ class _World3DViewState extends State<World3DView> {
       boss.paid = true;
       prize = await BossBattleScreen.claimWin(context, boss.zoneId);
       await countWorldStars(skills);
-      final story = switch (boss.zoneId) {
-        'reef' => Challenge.reef,
-        'outback' => Challenge.outback,
-        _ => null,
-      };
+      final story = placePrizes[boss.zoneId]?.story;
       if (story != null && boss.fight.rank == 0) {
         for (final item in ShopDatabase.earned(story, 3, 4)) {
           prize = '$prize\nNew for you: ${item.name}!';
