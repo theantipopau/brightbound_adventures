@@ -19,6 +19,6 @@ See [DEV_SETUP.md](DEV_SETUP.md) for instructions on setting up your development
 ## Content Guidelines
 
 When adding new questions or educational content:
-- Follow Australian English spelling conventions.
-- Ensure content is age-appropriate (Ages 4-7).
-- Align with NAPLAN / Australian Curriculum standards where applicable.
+- Follow [Australian English spelling](AUSTRALIAN_ENGLISH_QUICK_REFERENCE.md).
+- Ensure content is age-appropriate (ages 4 to 12).
+- Write original questions. Do not copy NAPLAN papers. Match them to a year level and skill in `lib/core/naplan`.
