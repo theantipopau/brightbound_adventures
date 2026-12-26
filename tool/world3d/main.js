@@ -10,6 +10,7 @@ import { FRIENDS, GIFTS, TIES, favourOf, greeting, heartsOf, topics } from './fr
 import { aloud, choices, hardWord, pieces, stress } from './wording.js';
 import { dotsAlong, mapLine, nextGoal, starLine, starRows } from './goal.js';
 import { grain } from './grain.js';
+import { rough } from './far.js';
 import { bouncer, horizon } from './horizon.js';
 import { BACK, BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, buriedOf, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
 import { toy } from './toys.js';
@@ -571,6 +572,7 @@ async function buildIsland(i) {
   const land = new THREE.Mesh(melt(plain, [g]), LAND);
   plain.forEach((m) => m.removeFromParent());
   g.add(land);
+  g.far = [land, land.geometry, Object.assign(new THREE.BufferGeometry().setIndex(rough(land.geometry, .2)), { attributes: land.geometry.attributes })];
   shade(g);
   g.rotation.y = -Math.PI / 4;
   g.scale.setScalar(S);
@@ -2987,6 +2989,7 @@ function farOff(render) {
     }
     if (ball.radius > 40) continue; // the sky and the sea
     const gap = eyeTo.copy(o.position).add(ball.center).distanceTo(camera.position);
+    if (o.far) o.far[0].geometry = o.far[gap > 70 ? 2 : 1];
     if (gap - ball.radius > HAZE || ball.radius < 6 && gap > 26 + ball.radius * 16) { o.visible = false; hidden.push(o); }
   }
   render();

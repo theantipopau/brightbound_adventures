@@ -21,7 +21,7 @@ v3 turned the game into one 3D world with quests, bosses, a shop, a story and pa
 - [x] **Download order.** The game's own code comes first. A new player's island models wait until the hero maker is up.
 - [ ] **Real devices.** One phone, one older tablet, one touchscreen laptop: walk every bridge, write down where it stutters.
 - [x] **Smaller first download.** The game's own code is 963 KB zipped, down from 1,501 KB. The questions come down once the world is up, and the older screens when somebody opens one. The checks stop it growing past 1,050 KB. What is left is almost all Flutter itself.
-- [ ] **Simpler ground for far islands.** Each one is 9,000 to 17,000 triangles however far away it is.
+- [x] **Simpler ground for far islands.** An island more than one bridge away is drawn with far fewer triangles. It saves 12,000 to 21,000 in the most expensive view on every island.
 
 **Done when** an older school tablet holds 30 frames a second on every bridge.
 
@@ -89,7 +89,7 @@ Asked for after the daily trips.
 
 ## Alongside every stage
 
-- [ ] **Watch children play.** Five children, 20 minutes each. Note where they stop, ask for help or smile.
+- [ ] **Watch children play.** Five children, 20 minutes each. Note where they stop, ask for help or smile. [The sheet](PLAYTEST_SHEET.md) is ready to print.
 - [ ] **Teacher review.** A qualified teacher checks a sample from every topic and level. Nobody has yet.
 - [x] **Words you can read and buttons you can press.** Contrast, button size and button names measured on every main screen, with a test that keeps them that way.
 - [ ] **Access check** with a real screen reader and a switch.

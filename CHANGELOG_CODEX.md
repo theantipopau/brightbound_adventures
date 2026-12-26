@@ -2,6 +2,12 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-26 - Lighter far islands and a play test sheet
+
+**Far islands cost less.** Each island now has a rougher copy of its ground and landmark, made in the browser from the same points, so there is nothing more to download. It is used once the island is more than one bridge away. The most expensive view on every island is 12,000 to 21,000 triangles cheaper, which helps older tablets.
+
+**A sheet for play tests.** `docs/PLAYTEST_SHEET.md` is one page for each child: what to say, what to watch for and what to ask at the end.
+
 ## 2026-12-26 - Thirty-two more Australian reading stories
 
 **Life here, at every level.** 32 new texts and 160 questions, four texts at each of the eight levels: a magpie and a painted helmet, a first day at nippers, rain after a long drought, backyard cricket, a cyclone checklist, a night harvest, a town pool worth saving, the last shift at a mill. The science is Australian too: cube-shaped wombat droppings, the red crabs of Christmas Island, fairy-wrens that sing to their eggs, mountain ash and fire, quolls and cane toads, and the kitchen microwave that fooled the Parkes telescope.
