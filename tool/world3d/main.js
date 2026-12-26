@@ -15,7 +15,7 @@ import { bouncer, horizon } from './horizon.js';
 import { BACK, BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, buriedOf, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
 import { toy } from './toys.js';
 import { picture, shape } from './pictures.js';
-import { fits } from './course.js';
+import { fits } from './fits.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
 import { verb } from './verbs.js';
@@ -720,7 +720,7 @@ function mend(site) {
     site.mend(still);
     burst(site.x, 2, site.z, [0xffd23f, 0xffffff, 0xff6b9d], 24, 7);
     sfx('mend');
-    banner(`${n} of 5 ${site.pieces}`, all ? 'That is the last one!' : `The ${site.thing} is coming together`, '#6b3fd4', 1700);
+    banner(`${n} of 5 ${site.pieces}`, all ? 'That is the last one!' : `The ${site.thing} ${/s$/.test(site.thing) ? 'are' : 'is'} coming together`, '#6b3fd4', 1700);
   }, 500);
   setTimeout(all ? () => lastJob(site) : () => { mending = null; next(); }, 2100);
 }
@@ -988,7 +988,7 @@ async function skyPath() {
   yaw = 0;
   wipe(() => {
     document.body.classList.add('running');
-    begins({ id: 'sky', ...quest.run, colour: quest.colour, gates: quest.word.length - quest.found.length, done: quest.found.length, io }, Game, ({ extra }) => {
+    begins({ id: 'sky', zone: quest.zone, ...quest.run, colour: quest.colour, gates: quest.word.length - quest.found.length, done: quest.found.length, io }, Game, ({ extra }) => {
       wipe(() => {
         arcade.close(); arcade = null; asking = null; hero.act = null; paused = false;
         document.body.classList.remove('running');

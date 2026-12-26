@@ -179,6 +179,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
   #atop p { font-size: 19px; }
   #apicks button { font-size: 17px; padding: 4px 8px; }
   .running #atop { position: static; width: min(560px, 74%); } .running #atop > .card:first-child { grid-column: auto; grid-row: span 2; } .running #atop p { font-size: 17px; } .running #atop #aline { font-size: 15px; }
+  .running #atop > .card:first-child { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; } .running #aclock { grid-column: 1 / -1; } .running #aask, .running #aline { grid-column: 1; } .running #aread { grid-area: 2 / 2 / span 2; align-self: center; margin: 4px 0 0; }
 }
 #apicks .shape svg { display: block; width: clamp(56px, 15vmin, 96px); fill: #2b1c50; }
 #fight span { display: block; font-size: 24px; line-height: 1; letter-spacing: 1px; }

@@ -45,6 +45,8 @@ void main() {
       expect(words, hasLength(4));
       for (final w in words) {
         expect((w['options']! as List).toSet(), hasLength(3));
+        expect(w['correct'], inInclusiveRange(0, 2));
+        expect(w['word'] ?? w['ask'], isNotEmpty);
       }
     }
   });

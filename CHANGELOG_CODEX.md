@@ -2,6 +2,22 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-27 - A sky path for every island
+
+**Seven places to run.** The sky path now looks like the island it starts from: trees, purple crystals, stacked blocks, toadstools, glowing lamps, giant pencils or snowy pines.
+
+**New puzzles in the middle.** Maths quests now have three kinds: a number pattern, four sums where each answer starts the next, or four numbers that must each be bigger than the last. Year 3 compares hundreds, Year 5 decimals, Year 7 negative numbers and Year 9 square roots. Other quests match meanings or pick the right spelling. A test works out every sum and checks that one answer is right. No teacher has reviewed them yet.
+
+**Two new ways across.** Platforms that rise and fall, and pairs that blink in turn. The next one is always back before the last one goes.
+
+**Fixed.**
+- One tap on an answer often walked the hero under the block without jumping. It now jumps.
+- After a second wrong answer the card kept saying "Try again!" It now says which letter was found.
+- On a phone held sideways, the question card no longer covers the answer blocks.
+- "The story stones is coming together" is now "are".
+
+**Checked.** The sky path with reduced motion, the returning question block and the panel after a second wrong answer were looked at on screen. A script ran all six new paths from start to balloon.
+
 ## 2026-12-26 - The sky path
 
 **A quest you can run.** After their first quest, children choose between looking for letters on the island and taking the sky path. It is a run across floating islands with a clear start and finish. It uses the quest's own five questions, scores and rewards.

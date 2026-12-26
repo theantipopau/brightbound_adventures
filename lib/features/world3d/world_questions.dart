@@ -45,16 +45,35 @@ Map<String, Object> skyMessage(String subject, AdaptiveDifficultyService levels,
     {Random? random}) {
   final numbers = subject == 'numeracy';
   final level = levels.levelOf(numbers ? subject : 'language');
+  final r = random ?? Random();
   return {
     'year': yearOf(level),
     if (!numbers)
       'words': [
-        for (final row in wordRounds(level, random ?? Random()))
+        for (final row
+            in r.nextBool() ? _spellings(level, r) : wordRounds(level, r))
           if ((row['options'] as List<String>).every((o) => o.length <= 11))
             row,
       ].take(4).toList(),
   };
 }
+
+/// One right spelling and two wrong ones, with the sentence the word fills.
+List<Map<String, Object>> _spellings(int level, Random r) => [
+      for (final line in spellingLines[level]!.trim().split('\n'))
+        if (line.split('|') case [final right, final a, final b, _, final text]
+            when text.length <= 60)
+          _spelling(right, [right, a, b]..shuffle(r), text),
+    ]..shuffle(r);
+
+Map<String, Object> _spelling(
+        String right, List<String> options, String text) =>
+    {
+      'ask': 'Jump to the right spelling.',
+      'line': text,
+      'options': options,
+      'correct': options.indexOf(right),
+    };
 
 /// Words to spell, with the sentence each one fills. Very long words would
 /// not fit in the sand.

@@ -111,6 +111,9 @@ Asked for after the daily trips.
 - [x] **A puzzle to cross.** Four rows of platforms, where only the next number in the pattern or the right word holds.
 - [x] **Second goes everywhere it counts.** Bosses now give a hint and a second go, which blocks the hit.
 - [x] **Tricky ones come back.** A missed skill returns in a question block, with a cheer when it is right.
+- [x] **A path for every island.** Seven looks, from purple crystals to snow and giant pencils.
+- [x] **More puzzles to cross.** Sums that run on from each other, numbers that climb, and right spellings.
+- [x] **More ways across.** Platforms that rise and fall, and pairs that blink in turn.
 - [ ] **Watch children play it.** Are the jumps too easy or too hard on a phone?
 - [ ] **Offline and home-screen install** (waiting for a decision).
 
