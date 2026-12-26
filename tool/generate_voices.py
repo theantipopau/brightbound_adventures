@@ -43,6 +43,7 @@ CAST = {
     'Smudge': ({'af_nova': .7, 'af_bella': .3}, .89, 1),
     'Dusty': ({'am_fenrir': .5, 'am_puck': .5}, .92, 1),
     'Drift': ({'bf_emma': .8, 'bf_isabella': .2}, .87, .45),
+    'Twine': ({'af_bella': .5, 'bf_emma': .5}, .9, .75),
 }
 
 LONG_A = re.compile(r'(?<!\w)([ɐ-ʯa-zˌˈ]*?[ˈˌ](?:[lfphkvmb]|ɡɹ|ɡl|kl|bɹ)?)a(?=s[ktp ]|s$|s[.,!?;:]|θ|ft|fˈ|stə|nsə)')

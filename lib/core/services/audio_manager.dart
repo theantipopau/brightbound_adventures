@@ -249,7 +249,8 @@ class AudioManager extends ChangeNotifier {
         'menu',
         'reef',
         'outback',
-        'snow'
+        'snow',
+        'rainforest'
       }.contains(place)
           ? playMusic('sounds/music/$place.mp3')
           : playZoneMusic(place.replaceAll('-', '_'));

@@ -332,6 +332,7 @@
     sand: function () { hiss(0, 0.13, 0.11, 1900 + Math.random() * 500, 800); },
     snow: function () { hiss(0, 0.07, 0.15, 2600 + Math.random() * 600, 1300); hiss(0.06, 0.09, 0.15, 1500, 600); },
     ice: function () { slide('sine', 1500 + Math.random() * 400, 900, 0, 0.05, 0.05); hiss(0, 0.18, 0.07, 4200, 2600); },
+    water: function () { hiss(0, 0.16, 0.13, 700 + Math.random() * 400, 1500); slide('sine', 380 + Math.random() * 120, 620, 0.02, 0.07, 0.05); },
     ski: function () { hiss(0, 0.36, 0.1, 2400 + Math.random() * 900, 1500); },
   };
 
@@ -386,7 +387,7 @@
 
   const AIR = { // [wind or water level, its pitch, seconds between swells, who calls]
     day: [0.016, 520, 7, 'bird'], night: [0.009, 380, 9, 'cricket'], space: [0.012, 240, 11, 'twinkle'],
-    reef: [0.03, 300, 6, 'bubble'], outback: [0.02, 700, 9, 'bird'], snow: [0.026, 900, 8, ''],
+    reef: [0.03, 300, 6, 'bubble'], outback: [0.02, 700, 9, 'bird'], snow: [0.026, 900, 8, ''], rainforest: [0.026, 480, 5, 'frog'],
   };
   let air = null; // { kind, gain, stop }
 
@@ -409,6 +410,12 @@
         osc.stop(t + d + 0.01);
         t += d + 0.03 + Math.random() * 0.08;
       }
+    },
+    // One frog asks and another answers, or a bird does.
+    frog: function () {
+      if (Math.random() < 0.4) return CALLS.bird();
+      const low = 170 + Math.random() * 150, times = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < times; i++) { slide('triangle', low, low * 1.7, i * 0.17, 0.07, 0.03); slide('triangle', low * 1.5, low * 2.1, 0.75 + i * 0.17, 0.06, 0.014); }
     },
     cricket: function () {
       const ctx = getCtx();

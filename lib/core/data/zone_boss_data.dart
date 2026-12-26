@@ -119,6 +119,17 @@ const _bosses = {
         'You did not run! I only wanted to give everyone a blanket. It is '
         'warm under the snow, you know. Next time I will ask first.',
   ),
+  // At the end of the trail of knotted leaves in the rainforest.
+  'rainforest': ZoneBoss(
+    name: 'Twine',
+    model: 'twine',
+    accessoryId: 'accessory_flower_crown',
+    taunt: 'Got you! Nobody leaves my forest. I am holding on to every leaf, '
+        'every frog and every one of your toes!',
+    farewell: 'You let go, and you still came back! I only held on so tight '
+        'because the wind took everything else. I think I can wave now. '
+        'Look, it is just like holding, but nicer.',
+  ),
 };
 
 /// Accepts `word_woods` and `word-woods`.

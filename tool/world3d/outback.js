@@ -1,5 +1,7 @@
 // The shape of the red centre and where everything is. Run `npm test` after
 // changing it. Behind the camera is north, so the sky turns the right way.
+import { DOORS } from './doors.js';
+
 export const ARRIVE = [0, 7], HOST = [3.4, 1.8], RING = [-5.6, 8];
 
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -83,7 +85,7 @@ export const STORY = [
 
 /** Words for the panels, and where the way in is on the island. */
 export const SAY = {
-  title: 'The red centre', scene: 'Outback', zone: 'science-explorers', colour: '#b5502b', gate: [-9.5, -13.6], from: [-8, -10.5], near: 3.6, go: 'Fly to the red centre',
+  ...DOORS.outback,
   tips: ['Follow the arrow, or tap where you want to go.', 'Follow the arrow, or click where you want to go.'], puff: 0xd98a5a,
   story: 'After the dust', more: 'It is a lovely day for a walk. Where shall we go?', idle: 'Just look around',
   open: 'Help here', goal: 'Look for the beams of light', look: 'See where to go next', kind: 'desert', on: 'Walk on', stay: 'Keep exploring',

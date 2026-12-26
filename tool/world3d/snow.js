@@ -1,5 +1,7 @@
 // The shape of the high country and where everything is. Run `npm test` after
 // changing it.
+import { DOORS } from './doors.js';
+
 export const ARRIVE = [0, 7], HOST = [3.4, 1.8], RING = [-5.6, 8];
 
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -90,7 +92,7 @@ export const STORY = [
 
 /** Words for the panels, and where the way in is on the island. */
 export const SAY = {
-  title: 'The high country', scene: 'Snow', zone: 'puzzle-peaks', colour: '#2b69a3', gate: [-9.5, -13.6], from: [-8, -10.5], near: 3.6, go: 'Fly to the high country',
+  ...DOORS.snow,
   tips: ['Follow the arrow, or tap where you want to go.', 'Follow the arrow, or click where you want to go.'], puff: 0xffffff,
   story: 'After the blizzard', more: 'What a day to be outside! Where shall we go?', idle: 'Just look around',
   open: 'Help here', goal: 'Look for the beams of light', look: 'See where to go next', kind: 'mountain', on: 'Walk on', stay: 'Keep exploring',

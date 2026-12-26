@@ -2,6 +2,22 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-26 - The rainforest
+
+**A fourth place to visit.** A balloon at Creative Corner flies to a tropical rainforest. A storm has been through. Children free three seedlings, wake the frogs and uncover the glowing logs, and the weather changes with each part: storm, warm rain, a night with fireflies. Then a trail of knotted leaves leads to Twine, a ball of vines who holds on too tight. When Twine lets go, the sun comes out.
+
+**A flying fox.** From the ridge, children ride a cable through the trees and lean left and right to catch eight blue quandongs.
+
+**Eight animals.** Cassowary, tree-kangaroo, musky rat-kangaroo, spectacled flying fox, Ulysses butterfly, white-lipped tree frog, Boyd's forest dragon and platypus, each with a true fact. They were modelled in Blender for this game.
+
+**New questions.** Rainfall, growth and wildlife surveys at all eight levels, with new numbers each time, and eight reading texts. All are original. No teacher has reviewed them yet.
+
+**Things to earn.** A rain hat and Ulysses wings in the shop. A vine crown, a tree fern, a frog pond, a glowing log and a blue trail from playing. The place has its own music, sounds and recorded voices.
+
+**A smaller start.** What the world knows about its four places is now fetched when a child first needs it, so the world's own code is 293 KB zipped, down from 304 KB with the new place in it.
+
+**Fixed.** The weather in the high country and the rainforest now clears as soon as the boss becomes a friend. Before, it waited until the next visit.
+
 ## 2026-12-26 - Lighter far islands and a play test sheet
 
 **Far islands cost less.** Each island now has a rougher copy of its ground and landmark, made in the browser from the same points, so there is nothing more to download. It is used once the island is more than one bridge away. The most expensive view on every island is 12,000 to 21,000 triangles cheaper, which helps older tablets.

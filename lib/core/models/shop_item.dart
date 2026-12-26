@@ -23,6 +23,8 @@ enum Challenge {
   outbackAnimals,
   snow,
   snowAnimals,
+  rainforest,
+  rainforestAnimals,
   trips,
   medals;
 
@@ -55,6 +57,13 @@ enum Challenge {
             _ => 'Follow the snowballs in the high country',
           },
         snowAnimals => 'Meet $goal mountain animals',
+        rainforest => switch (goal) {
+            1 => 'Free the seedlings in the rainforest',
+            2 => 'Wake the frogs in the rainforest',
+            3 => 'Uncover the glowing logs in the rainforest',
+            _ => 'Follow the knotted leaves in the rainforest',
+          },
+        rainforestAnimals => 'Meet $goal rainforest animals',
         trips => 'Finish $goal daily trips',
         medals => 'Win $goal mini game medals',
       };
@@ -357,6 +366,14 @@ class ShopDatabase {
       emoji: '❄️',
       category: ShopCategory.effects,
       need: (Challenge.snowAnimals, 8),
+    ),
+    ShopItem(
+      id: 'effect_rainforest',
+      name: 'Butterfly Blue Trail',
+      description: 'A flash of blue between the trees.',
+      emoji: '🦋',
+      category: ShopCategory.effects,
+      need: (Challenge.rainforestAnimals, 8),
     ),
     ShopItem(
       id: 'effect_ink',
@@ -703,6 +720,30 @@ class ShopDatabase {
       emoji: '⛄',
       category: ShopCategory.avatarAccessories,
       need: (Challenge.snow, 4),
+    ),
+    ShopItem(
+      id: 'accessory_rain_hat',
+      name: 'Rain Hat',
+      description: 'For a place that gets metres of rain.',
+      emoji: '☔',
+      category: ShopCategory.avatarAccessories,
+      starCost: 90,
+    ),
+    ShopItem(
+      id: 'back_ulysses',
+      name: 'Ulysses Wings',
+      description: 'As blue as a butterfly in the sun.',
+      emoji: '🦋',
+      category: ShopCategory.avatarAccessories,
+      starCost: 170,
+    ),
+    ShopItem(
+      id: 'accessory_twine',
+      name: 'Vine Crown',
+      description: 'It only holds on a little bit.',
+      emoji: '🌿',
+      category: ShopCategory.avatarAccessories,
+      need: (Challenge.rainforest, 4),
     ),
     ShopItem(
       id: 'accessory_cuttlefish',
@@ -1654,6 +1695,31 @@ class ShopDatabase {
       emoji: '☃️',
       category: ShopCategory.home,
       need: (Challenge.snow, 3),
+    ),
+    // From the rainforest
+    ShopItem(
+      id: 'home_tree_fern',
+      name: 'Tree Fern',
+      description: 'Shade for one hero and one book.',
+      emoji: '🌴',
+      category: ShopCategory.home,
+      need: (Challenge.rainforest, 1),
+    ),
+    ShopItem(
+      id: 'home_frog_pond',
+      name: 'Frog Pond',
+      description: 'The frogs moved in by themselves.',
+      emoji: '🐸',
+      category: ShopCategory.home,
+      need: (Challenge.rainforest, 2),
+    ),
+    ShopItem(
+      id: 'home_glow_log',
+      name: 'Glowing Log',
+      description: 'A night light that grew.',
+      emoji: '🍄',
+      category: ShopCategory.home,
+      need: (Challenge.rainforest, 3),
     ),
     ShopItem(
       id: 'home_fish_tank',

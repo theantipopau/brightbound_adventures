@@ -14,6 +14,7 @@ void main() {
       ...placeTopics['reef']!,
       ...placeTopics['outback']!,
       ...placeTopics['snow']!,
+      ...placeTopics['rainforest']!,
     }.entries) {
       for (var level = 1; level <= maxLevel; level++) {
         final met = <String>{};
@@ -75,6 +76,7 @@ void main() {
       ('reef', 'pearl'),
       ('outback', 'outback'),
       ('snow', 'snow'),
+      ('rainforest', 'rainforest'),
     ]) {
       final found = {for (var k = 0; k < 5; k++) '$block-0-$k'};
       expect(allFound(place, 0, found), isTrue);

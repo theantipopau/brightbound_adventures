@@ -17,7 +17,7 @@ const wrong = [], check = (what, value, most) => { if (value > most) wrong.push(
 
 const zipped = (f) => gzipSync(fs.readFileSync(`${web}/world3d/${f}`)).length / 1024; // more.js waits until a game or a place is opened
 check('world.js and chunk.js, KB to download', Math.round(zipped('world.js') + zipped('chunk.js')), LIMIT.codeKb);
-check('more.js, KB to download', Math.round(zipped('more.js')), 60);
+check('more.js, KB to download', Math.round(zipped('more.js')), 64);
 for (const f of fs.readdirSync(`${web}/world3d/models`)) check(`${f}, KB`, Math.round(fs.statSync(`${web}/world3d/models/${f}`).size / 1024), LIMIT.modelKb);
 
 const type = { '.html': 'text/html', '.js': 'text/javascript' };
@@ -93,6 +93,12 @@ try {
   await until('!!world.place() && !world.state().paused');
   await js('for (const k of [1, 0]) { world.place().hunt(k); for (const c of world.place().finds) c.win(); }');
   for (const [name, at] of [['woods', [20, 3, 3]], ['lake', [-20, 3, -2]], ['run', [0, 20, -66]]]) await measure(`snow ${name}`, [0, 1.57, 3.14, -1.57], `world.at(${at})`);
+  await js('world.leave()');
+  await until('!world.place() && !world.state().paused');
+  await js(`world.visitPlace('rainforest')`);
+  await until('!!world.place() && !world.state().paused');
+  await js('for (const k of [1, 0]) { world.place().hunt(k); for (const c of world.place().finds) c.win(); }');
+  for (const [name, at] of [['floor', [19, 3, 3]], ['pool', [-19, 3, -8]], ['logs', [0, 3, -46]]]) await measure(`forest ${name}`, [0, 1.57, 3.14, -1.57], `world.at(${at})`);
   ws.close();
 } finally {
   browser.kill();

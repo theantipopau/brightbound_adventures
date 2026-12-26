@@ -32,9 +32,7 @@ import { keepsake } from './keepsakes.js';
 import { CHAPTERS, bare, tale } from './story.js';
 import { balloon, chest, crystal, muddlet, paint as prop, props } from './things.js';
 import { BESIDE, BURIED, nextStop, stopText, warmth } from './trip.js';
-import * as reef from './depths.js';
-import * as outback from './outback.js';
-import * as snow from './snow.js';
+import { DOORS } from './doors.js';
 
 const $ = (id) => document.getElementById(id);
 const send = (type, data = {}) => parent.postMessage({ bb: type, ...data }, location.origin);
@@ -54,6 +52,7 @@ const TRAILS = {
   effect_rainbow: [0xff5d5d, 0xffa63d, 0xffe14d, 0x5fd068, 0x4dabff, 0xb07cff], effect_stars: [0xffd23f],
   effect_bubbles: [0x9fe0ff, 0xffffff, 0xd9c8ff], effect_leaves: [0x6fae5a, 0x9cc46a, 0xc98b5a],
   effect_snow: [0xffffff, 0xcfe8ff, 0x9fd0ff, 0xf0f8ff],
+  effect_rainforest: [0x18a8ff, 0x7fd6ff, 0x2f6bf0],
   effect_petals: [0xffffff, 0xffd84d, 0xff9fd0, 0xc79bff],
   effect_ink: [0x8a5cf0, 0xff8fc0, 0x58d6b4, 0x5aa9ff],
   effect_wattle: [0xffd84d, 0xffb800, 0xfff0a0], effect_dust: [0xc8643c, 0xe08a55, 0xb5502b],
@@ -946,7 +945,6 @@ function medals(id, best = 0) {
   row.append(...MEDALS[id].map((n, k) => Object.assign(document.createElement('i'), { className: k < won ? 'on' : '', textContent: `${CUPS[k]} ${k < won ? '\u2713' : n}` })));
   $('pread').replaceChildren(row);
 }
-const PLACES = { reef, outback, snow };
 /** The mini games and the places, which wait until a child wants one. */
 const fetchMore = () => import('./more.js');
 function brief(id) {
@@ -1102,7 +1100,7 @@ function fill(k) {
 /** The hero in front of the cottage with every boss they won over, and the book beside them. */
 let guests = [];
 async function book(d) {
-  const { openBook } = await fetchMore();
+  const { openBook, PLACES } = await fetchMore();
   if (!atHome || panelOpen() || battle) return;
   halt(); keys.clear();
   paused = closable = true;
@@ -1425,7 +1423,7 @@ $('mystars').onclick = () => {
   const grid = made('div', { className: 'starrows' });
   grid.append(made('b', { textContent: 'Island' }), made('b', { textContent: 'Quests' }), made('b', { textContent: 'Boss' }));
   for (const [name, quests, boss] of starRows(cfg.zones)) grid.append(made('span', { textContent: name }), quests === null ? made('span') : row(quests, 3), row(boss, 1));
-  for (const { gate } of cfg.zones) if (gate) grid.append(made('span', { textContent: PLACES[gate.id].SAY.title }), row(cfg[gate.id]?.parts ?? 0, 3), row(+!!cfg[gate.id]?.boss?.beaten, 1));
+  for (const { gate } of cfg.zones) if (gate) grid.append(made('span', { textContent: DOORS[gate.id].title }), row(cfg[gate.id]?.parts ?? 0, 3), row(+!!cfg[gate.id]?.boss?.beaten, 1));
   $('phint').replaceChildren(grid);
 };
 /** What Flutter sent while a panel was open waits its turn. */
@@ -1602,7 +1600,7 @@ $('map').onclick = () => {
   const spots = cfg.zones.flatMap((z, i) => [
     { name: z.name, line: mapLine(z, { stars: cfg.stars, here: here === i }), pic: `../assets/assets/images/zones/${z.id}/island.webp`, on: here === i, shut: !z.unlocked, next: goal?.zone === i && here !== i,
       run: here === i ? close : z.unlocked ? to(() => arriveAt(centre(i).x + 1.3, centre(i).z + 5)) : () => { close(); $('mystars').click(); } },
-    ...(z.gate ? [{ name: PLACES[z.gate.id].SAY.title, line: `${saved(z.gate.id).parts + +!!saved(z.gate.id).boss?.beaten} of 4 stars`, icon: z.gate.id === 'reef' ? '🐠' : z.gate.id === 'snow' ? '❄️' : '🦘', run: to(() => arriveAt(z.gate.at.x, z.gate.at.z)) }] : []),
+    ...(z.gate ? [{ name: DOORS[z.gate.id].title, line: `${saved(z.gate.id).parts + +!!saved(z.gate.id).boss?.beaten} of 4 stars`, icon: z.gate.id === 'reef' ? '🐠' : { snow: '❄️', rainforest: '🦋' }[z.gate.id] ?? '🦘', run: to(() => arriveAt(z.gate.at.x, z.gate.at.z)) }] : []),
   ]);
   spots.push({ name: 'My island', line: atHome ? 'You are here' : 'Your own place', icon: '🏠', on: atHome, run: atHome ? close : to(travel) });
   open('Where to?', '', [...spots.map((s) => [s.name, s.run]), ['Use the flat map', () => send('map'), 'skip']]);
@@ -2173,8 +2171,8 @@ function leaveBattle() {
 const sideOn = () => (place.data.HIDE[0] > place.data.STAND[0] ? 0 : Math.PI);
 /** Flutter sends the state of the fight after every step. */
 function fight(d) {
-  const i = cfg.zones.findIndex((z) => z.id === d.zone), z = PLACES[d.zone] ? { id: d.zone, boss: saved(d.zone).boss } : cfg.zones[i], name = z.boss.name;
-  if (PLACES[d.zone] && d.zone !== trip) return;
+  const i = cfg.zones.findIndex((z) => z.id === d.zone), z = DOORS[d.zone] ? { id: d.zone, boss: saved(d.zone).boss } : cfg.zones[i], name = z.boss.name;
+  if (DOORS[d.zone] && d.zone !== trip) return;
   const npc = place ? { a: place.shy, at: place.shy.root.position } : npcs.find((n) => n.boss && n.home === i);
   if (!npc) return;
   if (d.step === 'meet') {
@@ -2393,12 +2391,12 @@ const playground = { pos, vel, burst, sfx, cry, tone, get ground() { return grou
 
 const LIFT = { Space: 1, KeyC: -1 }, rise = new Set(); // up and down in the water
 let place = null, leaving = false, shore = null, trip = null; // shore: where the hero left the islands. trip: the id of the place
-const zoneOf = (id) => cfg.zones.findIndex((z) => z.id === PLACES[id].SAY.zone);
+const zoneOf = (id) => cfg.zones.findIndex((z) => z.id === DOORS[id].zone);
 /** What is saved about the place the hero is in. */
 const saved = (id = trip) => (cfg[id] ??= { parts: 0, seen: [] });
 /** Something to see at each island that has a way out: a buoy, or a balloon. */
 function gates() {
-  for (const [id, { SAY }] of Object.entries(PLACES)) {
+  for (const [id, SAY] of Object.entries(DOORS)) {
     const i = zoneOf(id), c = islands[i];
     if (i < 0 || !cfg.zones[i].unlocked) continue;
     const g = id === 'reef' ? buoy() : new THREE.Mesh(balloon(), prop), l = label(SAY.title, '#fff', SAY.colour, 3.4);
@@ -2421,15 +2419,16 @@ async function visit(id) {
   if (place || leaving || battle || mending) return;
   leaving = true;
   close(); halt(); keys.clear(); paused = true;
-  const data = PLACES[id], { SAY, ARRIVE, bed } = data, { guardian } = cfg.zones[zoneOf(id)];
-  let host, Place;
+  const { guardian } = cfg.zones[zoneOf(id)];
+  let host, more, extra;
   try {
-    [host, { [SAY.scene]: Place }] = await Promise.all([Actor.make(guardian.model, { accessory: guardian.wears }), fetchMore()]);
+    [host, more, extra] = await Promise.all([Actor.make(guardian.model, { accessory: guardian.wears }), fetchMore(), id === 'rainforest' && model(id)]);
   } catch (_) {
     leaving = false; paused = false;
     open('That place could not be fetched', 'Check the internet, then load the page again.', [['Done', close, 'go']]);
     return;
   }
+  const data = more.PLACES[id], { SAY, ARRIVE, bed } = data, Place = more[SAY.scene];
   wipe(() => {
     leaving = false;
     trip = id;
@@ -2439,7 +2438,7 @@ async function visit(id) {
     pos.set(ARRIVE[0], swims ? 5 : bed(...ARRIVE), ARRIVE[1]); vel.set(0, swims ? -2 : 0, 0);
     hero.root.position.copy(pos); hero.root.rotation.order = 'YXZ';
     hero.wet = host.wet = swims; hero.act = null; ground = true;
-    place = new Place({ data, hero, bits, extras: [guide, ring], host, light: scene.environment, parts, friend: boss?.beaten, still: cfg.reduceMotion, share: THICK[quality], shade: sun.shadow.mapSize.x });
+    place = new Place({ data, extra, hero, bits, extras: [guide, ring], host, light: scene.environment, parts, friend: boss?.beaten, still: cfg.reduceMotion, share: THICK[quality], shade: sun.shadow.mapSize.x });
     here = -1; facing = Math.PI; yaw = 0; pitch = swims ? .2 : .26; zoom = 1; look.copy(pos); reach = 12;
     goal = null; way = []; dots.visible = marker.visible = light.visible = false;
     document.body.classList.add('away'); document.body.classList.toggle('diving', swims);
@@ -2603,8 +2602,31 @@ function roam(dt) {
   if (l > .1) turnTo(dt, 14);
   if (ground && Math.hypot(vel.x, vel.z) > 2 && (footT -= dt * Math.hypot(vel.x, vel.z)) < 0) { footT = 2.6; cry('step', underfoot()); }
 }
-/** On the ski lift or on skis. */
-function rideUp() { halt(); vel.set(0, 0, 0); place.trick = { lift: true, v: 0 }; sfx('whoosh'); }
+/** On the ski lift, the flying fox or skis. */
+function rideUp() {
+  halt(); vel.set(0, 0, 0); place.trick = { lift: true, v: 0, lean: 0, got: 0, had: [], was: zoom }; sfx('whoosh');
+  const { WAY } = place.data;
+  if (WAY) { facing = Math.atan2(...WAY); yaw = facing + Math.PI; pitch = .3; zoom = camera.aspect < 1 ? .7 : .85; }
+}
+/** Hanging from the flying fox, leaning to each side to catch fruit. */
+function hang(dt) {
+  const { trick } = place, { FRUIT, LEFT, LIFT, REACHED, bed, ride } = place.data, from = trick.v;
+  halt();
+  const [x, z] = wish(), to = THREE.MathUtils.clamp(x * LEFT[0] + z * LEFT[1], -1, 1);
+  trick.lean += (to - trick.lean) * (1 - Math.exp(-dt * 6));
+  trick.v = Math.min(1, trick.v + dt / (cfg.reduceMotion ? 12 : 9));
+  const [a, y, b] = ride(trick.v);
+  pos.set(a + LEFT[0] * trick.lean * .9, y, b + LEFT[1] * trick.lean * .9); ground = false;
+  FRUIT.forEach(([v, side], k) => {
+    if (from >= v || trick.v < v || trick.lean * side < REACHED) return;
+    trick.had[k] = true; tone(262 * 2 ** (++trick.got / 7)); burst(pos.x, pos.y + 1.9, pos.z, [0x2f6bf0, 0x9fd0ff, 0xffd23f], 16, 5);
+  });
+  if (trick.v < 1) return;
+  const { got, was } = trick, all = got === FRUIT.length;
+  place.trick = null; zoom = was; yaw = 0; pos.y = bed(pos.x, pos.z); ground = true; sfx('land');
+  if (all) celebrate(pos); else hero.cheer = 1.6;
+  open(all ? 'Every single one!' : 'Wheee!', `You caught ${got} of the ${FRUIT.length} blue quandongs. ${got ? 'The cassowary will eat them, and plant the seeds.' : 'Lean left and right to catch them next time.'}`, [['Ride again', () => { close(); wipe(() => { pos.set(LIFT[0][0], bed(...LIFT[0]), LIFT[0][1]); rideUp(); }); }, 'go'], ['Keep exploring', close]]);
+}
 function ski() {
   const { TOP: [x, z], bed } = place.data;
   halt(); vel.set(0, 0, 3); pos.set(x, bed(x, z), z + 1); ground = true; facing = 0; hero.root.rotation.y = 0;
@@ -2616,6 +2638,7 @@ const readyToSki = () => open('Ready to ski?', 'Steer left and right, and go bet
 function glide(dt) {
   const { trick } = place, { GATES, WIDE, END, bed, ride } = place.data;
   action = null; prev.copy(pos);
+  if (place.data.FRUIT) return hang(dt);
   if (trick.lift) {
     halt();
     trick.v = Math.min(1, trick.v + dt / 9);
@@ -2697,7 +2720,7 @@ function away(t, dt) {
 
 let footT = 0, trailT = 0, wasMoving = false;
 /** What the hero is walking on. */
-const underfoot = () => (place ? place.data.onIce?.(pos.x, pos.z) ? 'ice' : trip === 'snow' ? 'snow' : 'sand' : here < 0 && !atHome ? 'wood' : 'grass');
+const underfoot = () => (place ? place.data.onIce?.(pos.x, pos.z) ? 'ice' : place.data.inWater?.(pos.x, pos.z) ? 'water' : trip === 'snow' ? 'snow' : trip === 'rainforest' ? 'grass' : 'sand' : here < 0 && !atHome ? 'wood' : 'grass');
 /** What the air sounds like where the hero is: a key of AIR in web/sounds.js. */
 const around = () => (!cfg.sound || shutting ? '' : place ? trip : !atHome && cfg.zones[here]?.id === 'number-nebula' ? 'space' : air.hour === 'night' ? 'night' : 'day');
 let shutting = false, airy = '';
@@ -2777,7 +2800,7 @@ function step(dt) {
     const gap = (p) => Math.hypot(pos.x - p.x, pos.z - p.z), toGo = zone.toy?.text ? gap(zone.toy.position) : 9;
     const play = toGo < 1.9 && !(n && gap(n.at) < toGo) && !finds.some((f) => !f.done && gap(f.m.position) < toGo);
     if (play) action = { text: zone.toy.text, run: () => zone.toy.go(playground) };
-    else if (zone.gate && !(n && gap(n.at) < 2) && gap(zone.gate.at) < PLACES[zone.gate.id].SAY.near) action = zone.gate;
+    else if (zone.gate && !(n && gap(n.at) < 2) && gap(zone.gate.at) < DOORS[zone.gate.id].near) action = zone.gate;
     else if (zone.pad && Math.hypot(pos.x - zone.pad.x, pos.z - zone.pad.z) < 1.5) action = { text: 'Practise any skill', run: () => enter(i) };
     else if (n) action = errand?.got && [n.name, n.text].some((v) => v === errand.to || v === `Talk to ${errand.to}`) ? { text: `Give it to ${errand.to}`, run: n.run } : n;
     else if (!action && zone.note && Math.hypot(pos.x - zone.note.position.x, pos.z - zone.note.position.z) < 1.5) action = { text: 'Read the note', run: () => readNote(zone) };

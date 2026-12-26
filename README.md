@@ -44,7 +44,9 @@ A hot air balloon at Science Explorers flies to the red centre. Children wake th
 
 Another balloon, at Puzzle Peaks, flies to the high country. Children dig out snowed-in burrows, light lanterns on a frozen lake, ride a ski lift and ski down between the flags, with questions about cold, angles and graphs.
 
-Every finished quest, every boss who becomes a friend and every part of the reef, the red centre and the high country gives a star. Stars open the next island, and the star button shows what is left to do.
+A third balloon, at Creative Corner, flies to the rainforest. Children free seedlings after a storm, wake the frogs, uncover logs that glow at night and ride a flying fox through the trees, with questions about rainfall, growth and wildlife surveys. Eight animals live there, from a cassowary to a platypus.
+
+Every finished quest, every boss who becomes a friend and every part of the reef, the red centre, the high country and the rainforest gives a star. Stars open the next island, and the star button shows what is left to do.
 
 Each day brings one short trip with three stops: a question, a mini game and something buried to find. Every third trip brings something new, missing a day loses nothing, and parents can turn trips off.
 

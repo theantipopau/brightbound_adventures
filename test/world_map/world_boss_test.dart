@@ -35,11 +35,12 @@ void main() {
         allOf(containsPair('lost', true), containsPair('hearts', 0)));
   });
 
-  test('Smudge, Dusty and Drift ask about their own places', () {
+  test('Smudge, Dusty, Drift and Twine ask about their own places', () {
     for (final (place, word) in [
       ('reef', 'ink'),
       ('outback', 'spin'),
-      ('snow', 'nose')
+      ('snow', 'nose'),
+      ('rainforest', 'toes')
     ]) {
       final boss = WorldBoss(place, level: 1);
       while (!boss.fight.won) {

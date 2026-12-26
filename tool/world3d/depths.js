@@ -1,6 +1,8 @@
 // The shape of the reef and where everything is. Run `npm test` after changing
 // it. Heights are in metres from the sandy clearing where children arrive.
 export const TOP = 13; // as high as a swimmer can go, just under the surface
+import { DOORS } from './doors.js';
+
 export const ARRIVE = [0, 3], HOST = [3.4, -1.6], RING = [-4.2, 3.4];
 
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -85,7 +87,7 @@ export const STORY = [
 
 /** Words for the panels, and where the way in is on the island. */
 export const SAY = {
-  title: 'The reef', scene: 'Reef', swims: true, zone: 'story-springs', colour: '#126a9c', gate: [1.3, 0], from: [0, -1.5], stand: [1.3, 3], near: 5, go: 'Dive to the reef',
+  ...DOORS.reef,
   tips: ['Hold Up and Down to swim higher and deeper.', 'Space swims up. C swims down.'],
   story: 'The lost colours', more: 'Some clams have made new pearls. Where shall we look today?', idle: 'Just swim',
   open: 'Open the clam', goal: 'Open the glowing clams', look: 'Look for new pearls', kind: 'reef', on: 'Swim on', stay: 'Keep swimming',

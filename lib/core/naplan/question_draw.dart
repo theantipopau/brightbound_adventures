@@ -12,6 +12,7 @@ import 'package:brightbound_adventures/core/naplan/question_pack.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:brightbound_adventures/core/naplan/reef_items.dart';
 import 'package:brightbound_adventures/core/naplan/outback_items.dart';
+import 'package:brightbound_adventures/core/naplan/rainforest_items.dart';
 import 'package:brightbound_adventures/core/naplan/snow_items.dart';
 import 'package:brightbound_adventures/core/utils/science_question_bank.dart';
 
@@ -91,6 +92,7 @@ const placeTopics = {
   'reef': reefTopics,
   'outback': outbackTopics,
   'snow': snowTopics,
+  'rainforest': rainforestTopics,
 };
 
 /// One question for a find in a [place]: `reading`, or one of [placeTopics], at
@@ -109,7 +111,8 @@ BankQuestion drawPlace(
     'fractions' => kind,
     'sky' => 'time',
     'slope' => 'shape',
-    'graph' => 'data',
+    'graph' || 'survey' => 'data',
+    'growth' => 'problems',
     _ => 'measurement',
   };
   final level = levelOf(subjectOf(topic));

@@ -847,6 +847,45 @@ def skis():
     straps(d)
 
 
+def rain_hat():
+    """A yellow hat with a brim that is longer at the back."""
+    y, d = mat((1, .78, .10), .3), mat((.90, .62, .05), .4)
+    orb("head", y, .62, -.02, 0, HEAD + .42, (1, 1.02, .80))
+    part("head", cone(y, .90, .60, .16, at(-.08, 0, HEAD + .40), bevel=.03))
+    part("head", ring(d, .60, .045, at(-.03, 0, HEAD + .50)))
+    orb("head", y, .40, -.66, 0, HEAD + .26, (1.35, .75, .22), (.45, 0, YAW))
+    orb("head", d, .07, -.02, 0, HEAD + .92)
+
+
+def vine_crown():
+    """Three vines twisted together, with leaves and pink flowers."""
+    g, l = mat((.24, .46, .16)), mat((.48, .74, .26))
+    for k in range(3):
+        pts = [(math.cos(a) * (.60 + .05 * math.sin(a * 4 + k * 2.1)), math.sin(a) * (.62 + .05 * math.sin(a * 4 + k * 2.1)), HEAD + .44 + .06 * math.cos(a * 4 + k * 2.1)) for a in [i * math.tau / 28 for i in range(29)]]
+        for p, q in zip(pts, pts[1:]):
+            rod("head", (g, l, g)[k], .042, .042, p, q, .005)
+    for i in range(12):
+        a = i * math.tau / 12
+        orb("head", l, .15, math.cos(a) * .66, math.sin(a) * .68, HEAD + .53 + (i % 2) * .05, (.45, .22, 1.1), (0, (i % 2 - .5) * .9, math.pi / 2 + YAW + a))
+    for i in range(5):
+        a = i * math.tau / 5 + .3
+        for k in range(5):
+            b = k * math.tau / 5
+            orb("head", mat((1, .56, .78)), .06, math.cos(a) * .70 - math.sin(a) * math.cos(b) * .08, math.sin(a) * .72 + math.cos(a) * math.cos(b) * .08, HEAD + .47 + math.sin(b) * .08)
+        orb("head", mat((1, .85, .35)), .045, math.cos(a) * .75, math.sin(a) * .77, HEAD + .47)
+
+
+def ulysses():
+    """The wings of a Ulysses butterfly: bright blue with a black edge and tails."""
+    k, b, l = mat((.05, .05, .10), .5), mat((.05, .48, 1), .35), mat((.40, .80, 1), .35)
+    for s in (-1, 1):
+        for m, x, grow in ((k, -.66, 1), (b, -.70, .78), (l, -.735, .40)):
+            orb("body", m, .50 * grow, x, s * .58, 1.30, (1.2, .10, .86), (0, -s * .55, YAW + s * .30))
+            orb("body", m, .34 * grow, x, s * .46, .70, (1.05, .13, 1.05), (0, s * .45, YAW + s * .30))
+        orb("body", k, .09, -.66, s * .66, .34, (.8, .5, 2), (0, -s * .3, YAW))
+    rod("body", k, .07, .045, (-.66, 0, 1.24), (-.66, 0, .56), .02)
+
+
 def shell():
     """A green turtle shell, worn like a backpack."""
     g, d, c = mat((.36, .54, .20), .55), mat((.20, .38, .14), .5), mat((.94, .85, .58), .7)
@@ -989,10 +1028,10 @@ WEAR = {"crown": crown, "glasses": glasses, "wizard_hat": wizard_hat, "pirate_ha
         "cape": cape, "backpack": backpack, "wings": wings, "jetpack": jetpack,
         "cork_hat": cork_hat, "surf_cap": surf_cap, "cricket_hat": cricket_hat, "galah": galah, "zinc": zinc,
         "towel": towel, "surfboard": surfboard, "joey": joey, "cricket_bat": cricket_bat,
-        "cuttlefish": cuttlefish, "whirlwind": whirlwind, "earmuffs": earmuffs, "snowdrift": snowdrift, "skis": skis, "bilby_ears": bilby_ears, "shell": shell, "headlamp": headlamp, "swag": swag,
+        "cuttlefish": cuttlefish, "whirlwind": whirlwind, "earmuffs": earmuffs, "snowdrift": snowdrift, "skis": skis, "rain_hat": rain_hat, "vine_crown": vine_crown, "ulysses": ulysses, "bilby_ears": bilby_ears, "shell": shell, "headlamp": headlamp, "swag": swag,
         "pavlova": pavlova, "bee": bee, "space_helmet": space_helmet, "laurel": laurel,
         "heart_glasses": heart_glasses, "goggles": goggles, "shark": shark, "guitar": guitar}
-BACK = ("cape", "backpack", "wings", "jetpack", "surfboard", "joey", "cricket_bat", "shell", "swag", "guitar")
+BACK = ("cape", "backpack", "wings", "ulysses", "jetpack", "surfboard", "joey", "cricket_bat", "shell", "swag", "guitar")
 NECK = ("scarf", "bow_tie", "medal", "wattle", "towel", *BACK)
 
 # pivot: (axis, degrees); "side" swings limbs forwards and back

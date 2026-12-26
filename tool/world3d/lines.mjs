@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import * as depths from './depths.js';
 import * as outback from './outback.js';
 import * as snow from './snow.js';
+import * as rainforest from './rainforest.js';
 import { CHAPTERS, tale } from './story.js';
 import { keyOf } from './voice.js';
 
@@ -31,7 +32,7 @@ export function lines() {
   for (const [id, block] of Object.entries(bosses)) {
     say(field(block, 'name'), field(block, 'taunt'), [field(block, 'farewell'), CHAPTERS[id]?.clue].filter(Boolean).join(' '));
   }
-  for (const { SAY, STORY } of [depths, outback, snow]) say(nameOf(SAY.zone), ...STORY.map((s) => s.says)); // the guardian who lives beside each place
+  for (const { SAY, STORY } of [depths, outback, snow, rainforest]) say(nameOf(SAY.zone), ...STORY.map((s) => s.says)); // the guardian who lives beside each place
   return list;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(JSON.stringify(lines()));

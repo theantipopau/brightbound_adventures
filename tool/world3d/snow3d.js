@@ -89,7 +89,6 @@ export class Snow extends Land {
     this.asks = ['Dig out the door', 'Light the lantern', 'Stand up the flag'];
     this.from = new THREE.Vector3(.5, .72, .45).normalize();
     this.on = AREAS.map((_, k) => Array(5).fill(k < parts ? 1 : 0)); this.want = this.on.map((l) => [...l]);
-    this.fine = o.friend; // the sun is out for good
     this.u = { t: { value: 0 }, lamp: { value: this.on[1] }, lampAt: { value: AREAS[1].finds.map(([x, z]) => new THREE.Vector3(x, bed(x, z) + .9, z)) }, night: { value: 0 }, much: { value: 0 }, dpr: { value: Math.min(devicePixelRatio, 2) }, top: { value: hex(0) }, low: { value: hex(0) }, far: { value: hex(0) } };
     this.skin = matte();
     scene.fog = new THREE.Fog(0, 22, 90); scene.background = this.u.low.value;
@@ -233,7 +232,7 @@ export class Snow extends Land {
 
   /** The weather clears with each part. The last night has southern lights, until Drift is a friend. */
   mood(ease) {
-    const { u } = this, k = this.fine ? 2 : Math.min(3, this.parts), to = MOODS[k], now = this.now ??= to.map((v) => (v.isColor ? v.clone() : v));
+    const { u } = this, k = this.shy.calm ? 2 : Math.min(3, this.parts), to = MOODS[k], now = this.now ??= to.map((v) => (v.isColor ? v.clone() : v));
     to.forEach((v, i) => { if (v.isColor) now[i].lerp(v, ease); else now[i] += (v - now[i]) * ease; });
     u.top.value.copy(now[0]); u.low.value.copy(now[1]); u.far.value.copy(now[2]);
     this.sun.color.copy(now[3]); this.sun.intensity = now[4];

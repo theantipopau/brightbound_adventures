@@ -11,6 +11,7 @@ v3 turned the game into one 3D world with quests, bosses, a shop, a story and pa
 | 3 | Daily expeditions | Medium | Nothing, better with stage 2 |
 | 4 | More mini games, and two players | Medium | Some belong to new places |
 | 5 | The outback and the high country | Large | What we learn from the reef |
+| 7 | The rainforest | Large | Stage 5 |
 
 ## Stage 1: Fast on every device
 
@@ -86,6 +87,16 @@ Asked for after the daily trips.
 - [x] **Changes from the first play tests.** One letter at a time, quests counted, a hands-on first lesson, a quieter start, and a menu to change player or hero.
 - [x] **More Australian reading.** Four texts at every level about life and nature here, 32 in all, with the evidence marked in each.
 - [x] **Website shows the game as it is now,** with a film of real play.
+
+## Stage 7: The rainforest
+
+- [x] **The place.** A balloon from Creative Corner, a creek with a waterfall, a frog pool, giant fig trees and eight animals.
+- [x] **A story in three parts and its own boss.** A storm, warm rain, a glowing night, then sunshine once Twine lets go.
+- [x] **Learning.** Rainfall, growth and wildlife surveys at every level, and eight reading texts.
+- [x] **A ride worth repeating.** A flying fox, with eight blue quandongs to lean out and catch.
+- [x] **Things to earn.** Three things to wear, three for home and a trail.
+
+**Done when** a child can fly in, finish the story, meet the boss and come home with something new.
 
 ## Alongside every stage
 
