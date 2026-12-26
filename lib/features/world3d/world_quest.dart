@@ -112,6 +112,9 @@ class WorldQuest {
   late final sessionId =
       'world_${skill.id}_${startedAt.microsecondsSinceEpoch}';
 
+  /// What the sky path needs, when this quest can be played as a run.
+  Map<String, Object>? run;
+
   /// Which letters are home, in the order they were found.
   final List<int> found = [];
   final _firstTries = <bool>[];
@@ -119,6 +122,8 @@ class WorldQuest {
 
   bool get done => found.length == questions.length;
   BankQuestion? get current => done ? null : questions[found.length];
+  String? get currentSkillId =>
+      done ? null : returning[found.length] ?? skill.id;
   bool get currentReturns => returning.containsKey(found.length);
 
   /// How each older skill went, once the quest is done.
@@ -149,6 +154,7 @@ class WorldQuest {
         'word': words[zone.id]![turn],
         'turn': turn,
         'found': found,
+        'run': run,
       };
 
   QuestSessionSummary summary(int difficulty) => QuestSessionSummary(

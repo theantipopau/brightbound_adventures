@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild world=main.js --bundle --minify --format=esm --splitting --chunk-names=[name] --target=es2020 --legal-comments=eof --outdir=../../web/world3d",
-    "test": "node check.mjs && node verbs.test.mjs && node shop.test.mjs && node speech.test.mjs && node far.test.mjs && node goal.test.mjs && node friend.test.mjs && node story.test.mjs && node book.test.mjs && node season.test.mjs && node rounds.test.mjs && node rounds2.test.mjs && node rounds3.test.mjs && node depths.test.mjs && node outback.test.mjs && node snow.test.mjs && node rainforest.test.mjs && node trip.test.mjs && node wording.test.mjs && node homeplay.test.mjs && node pals.test.mjs && node voice.test.mjs",
+    "test": "node check.mjs && node verbs.test.mjs && node shop.test.mjs && node speech.test.mjs && node far.test.mjs && node goal.test.mjs && node friend.test.mjs && node story.test.mjs && node book.test.mjs && node season.test.mjs && node rounds.test.mjs && node rounds2.test.mjs && node rounds3.test.mjs && node course.test.mjs && node depths.test.mjs && node outback.test.mjs && node snow.test.mjs && node rainforest.test.mjs && node trip.test.mjs && node wording.test.mjs && node homeplay.test.mjs && node pals.test.mjs && node voice.test.mjs",
     "models": "node optimise.mjs"
   },
   "dependencies": {

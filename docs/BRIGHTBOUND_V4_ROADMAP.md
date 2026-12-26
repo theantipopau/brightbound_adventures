@@ -105,6 +105,15 @@ Asked for after the daily trips.
 - [x] **Second visits that differ.** Forty story sums, five at each level, join the questions in all four places.
 - [x] **More to use at home.** Eight more things on the child's own island do something.
 
+## Stage 9: Playing is the learning
+
+- [x] **The sky path.** Any quest after the first can be a run with a start and a finish. Answers are blocks to jump into, and each one builds the way on.
+- [x] **A puzzle to cross.** Four rows of platforms, where only the next number in the pattern or the right word holds.
+- [x] **Second goes everywhere it counts.** Bosses now give a hint and a second go, which blocks the hit.
+- [x] **Tricky ones come back.** A missed skill returns in a question block, with a cheer when it is right.
+- [ ] **Watch children play it.** Are the jumps too easy or too hard on a phone?
+- [ ] **Offline and home-screen install** (waiting for a decision).
+
 ## Alongside every stage
 
 - [ ] **Watch children play.** Five children, 20 minutes each. Note where they stop, ask for help or smile. [The sheet](PLAYTEST_SHEET.md) is ready to print.

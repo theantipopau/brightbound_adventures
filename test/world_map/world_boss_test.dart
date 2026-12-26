@@ -35,6 +35,22 @@ void main() {
         allOf(containsPair('lost', true), containsPair('hearts', 0)));
   });
 
+  test('a second go blocks the hit but wins nothing', () {
+    final levels = AdaptiveDifficultyService();
+    final boss = WorldBoss('math-facts', level: 1);
+    final q = boss.ask(levels)!;
+    final hearts = boss.fight.hearts, health = boss.fight.bossHealth;
+    expect(boss.answer((q.correct + 1) % q.options.length), isFalse);
+    expect(boss.fight.hearts, hearts, reason: 'the first miss is free');
+    expect(identical(boss.ask(levels), q), isTrue);
+    expect(boss.answer(q.correct), isTrue);
+    expect((boss.fight.hearts, boss.fight.bossHealth), (hearts, health));
+    expect(boss.question, isNull);
+    final next = boss.ask(levels)!;
+    expect(boss.answer(next.correct), isTrue);
+    expect(boss.fight.bossHealth, health - 1);
+  });
+
   test('Smudge, Dusty, Drift and Twine ask about their own places', () {
     for (final (place, word) in [
       ('reef', 'ink'),

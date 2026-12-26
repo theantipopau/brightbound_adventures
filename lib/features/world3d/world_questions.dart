@@ -9,6 +9,7 @@ import 'package:brightbound_adventures/core/naplan/language_items.dart';
 import 'package:brightbound_adventures/core/naplan/missing_marks.dart';
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
+import 'package:brightbound_adventures/core/services/adaptive_difficulty_service.dart';
 
 export 'package:brightbound_adventures/features/world3d/answer_way.dart';
 
@@ -35,6 +36,23 @@ Map<String, Object?> gameMessage(String id, int level, {Random? random}) {
         ],
       _ => const <Object>[],
     },
+  };
+}
+
+/// What the sky path's puzzle needs: the year, and four words to match when the
+/// quest is not about numbers. The world makes its own number patterns.
+Map<String, Object> skyMessage(String subject, AdaptiveDifficultyService levels,
+    {Random? random}) {
+  final numbers = subject == 'numeracy';
+  final level = levels.levelOf(numbers ? subject : 'language');
+  return {
+    'year': yearOf(level),
+    if (!numbers)
+      'words': [
+        for (final row in wordRounds(level, random ?? Random()))
+          if ((row['options'] as List<String>).every((o) => o.length <= 11))
+            row,
+      ].take(4).toList(),
   };
 }
 

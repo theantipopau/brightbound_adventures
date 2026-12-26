@@ -15,6 +15,7 @@ import { bouncer, horizon } from './horizon.js';
 import { BACK, BODY, DESK, DOOR, HOME, HOUSE, RADIUS, S, SOLID, SPOTS, buriedOf, bushesOf, gardenOf, noteOf, ringOf, visitorOf, bossOf, bounceOf, centreOf, chestOf, crystalOf, free, friendsOf, guardianOf, keepOf, muddletsOf, padOf, pathOn, setHome, siteOf, toyOf } from './layout.js';
 import { toy } from './toys.js';
 import { picture, shape } from './pictures.js';
+import { fits } from './course.js';
 import { Quest, tiles } from './quest.js';
 import { Site } from './sites.js';
 import { verb } from './verbs.js';
@@ -967,14 +968,35 @@ async function openGame(d) {
     open('The game could not be fetched', 'Check the internet, then load the page again.', [['Done', close, 'go']]);
   }
 }
-function begins(d, Game) {
+function begins(d, Game, over) {
   if (arcade) return;
   hush(); halt(); keys.clear();
   $('panel').classList.remove('on');
   paused = true;
   $('ascore').textContent = 0;
   hero.ghost.visible = false; hero.think = false;
-  arcade = new Game(d, { hero, bits, burst, still: cfg.reduceMotion, sfx, tone, speak: (w) => cfg.sound && speak(w), over: (r) => { played = r; if (r.right) sfx('unlock'); wipe(() => { arcade.close(); arcade = null; hero.act = null; send('played', r); }); } });
+  arcade = new Game(d, { hero, bits, burst, still: cfg.reduceMotion, sfx, tone, speak: (w) => cfg.sound && speak(w), over: over ?? ((r) => { played = r; if (r.right) sfx('unlock'); wipe(() => { arcade.close(); arcade = null; hero.act = null; send('played', r); }); }) });
+}
+/** The sky path: this quest's questions as a run with a start and a finish. */
+const running = () => arcade?.d.id === 'sky';
+async function skyPath() {
+  let Game;
+  try { ({ Game } = await fetchMore()); } catch (_) { open('The sky path could not be fetched', 'You can still find the letters here on the island.', [['Keep looking', close, 'go']]); return; }
+  close();
+  if (!quest?.run || paused || battle) return;
+  const io = { wish, jump: () => wantJump > 0, jumped: () => { wantJump = 0; }, hops: () => power('jump'), step: () => cry('step', 'grass'), panel: panelOpen, read: () => cfg.read, found: () => quest?.found.length ?? 9, ask: () => { if (quest) ask(quest.letters[0]); } };
+  yaw = 0;
+  wipe(() => {
+    document.body.classList.add('running');
+    begins({ id: 'sky', ...quest.run, colour: quest.colour, gates: quest.word.length - quest.found.length, done: quest.found.length, io }, Game, ({ extra }) => {
+      wipe(() => {
+        arcade.close(); arcade = null; asking = null; hero.act = null; paused = false;
+        document.body.classList.remove('running');
+        if (extra.done) news = { title: 'You reached the end!', says: `${extra.got} of ${extra.of} sparkles`, party: true };
+        next();
+      });
+    });
+  });
 }
 let played = null;
 function results(d) {
@@ -1563,7 +1585,7 @@ const PITCHED = .36;
 let yaw = 0, pitch = PITCHED, zoom = 1; // the player's own view
 const MOVE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
 addEventListener('keydown', (e) => {
-  if (arcade) return arcade.key(e);
+  if (arcade && !(running() && (panelOpen() || MOVE[e.code] || e.code === 'Space'))) return arcade.key(e);
   if (panelOpen()) { if (e.code === 'Escape' && shopping() && $('panel').classList.contains('on')) $('panel').classList.remove('on'); else if (e.code === 'Escape' && closable) close(); else if (!e.repeat) typing?.(e); return; }
   if (MOVE[e.code]) { keys.add(e.code); halt(); e.preventDefault(); }
   if (/^Digit[1-9]$/.test(e.code) && !e.repeat) { const m = moves()[+e.code[5] - 1]; if (m) act(m.id); }
@@ -2080,7 +2102,7 @@ function talk(i) {
     return;
   }
   open(story ? `${z.guardian.name}: ${story.title}` : `${z.guardian.name}, ${z.guardian.title}`, says, [
-    ...(on ? [['Keep looking', close, 'go']] : z.guardian.quests ? [['Start a quest', start(false), 'go'], ...(cfg.place && !fresh ? [['Find my trail', start(true)]] : [])] : []),
+    ...(on ? [...(quest.run ? [['Take the sky path', skyPath, 'go']] : []), ['Keep looking', close, 'go']] : z.guardian.quests ? [['Start a quest', start(false), 'go'], ...(cfg.place && !fresh ? [['Find my trail', start(true)]] : [])] : []),
     ...(fresh ? [] : [['Practise any skill', () => enter(i), on || z.guardian.quests ? '' : 'go']]),
     ...(z.gate && !on ? [[z.gate.text, z.gate.run]] : []),
     ...(on ? [] : [['Keep exploring', close]]),
@@ -2099,10 +2121,12 @@ function begin(q) {
 function questReply(q) {
   if (!q) { open('No quest just now', 'Go inside to see what you can practise.', [['Keep exploring', close, 'go']]); return; }
   begin(q);
+  quest.run = q.run;
   sfx('quest');
   const s = cfg.zones.find((z) => z.id === q.zone).site;
   const what = q.trail ? 'Ten questions show me which quests suit you best. Go to five tall lights, one after the other, with two questions at each. Some are meant to be tricky, and nothing is marked.' : `Find five lost letters, one after the other. A tall light shows where the next one is. Each question you answer wins a ${s.piece}.`;
-  open(`Quest: ${q.skill}`, `${s.broken}\n\n${what}`, [["Let's go!", close, 'go']]);
+  if (q.run) open(`Quest: ${q.skill}`, `${s.broken}\n\nThe letters blew up into the sky! Run along the sky path and jump into the right answers. Each one builds more of the path.`, [['Take the sky path', skyPath, 'go'], ['Look on the island', close]]);
+  else open(`Quest: ${q.skill}`, `${s.broken}\n\n${what}`, [["Let's go!", close, 'go']]);
   const z = cfg.zones.find((v) => v.id === q.zone);
   if (talking) converse(npcs.find((n) => n.text === `Talk to ${z.guardian?.name}`)?.a, s.broken, 1150);
 }
@@ -2215,7 +2239,7 @@ function fight(d) {
     const power = (use) => (b) => { $('popts').querySelectorAll('button').forEach((v) => { v.disabled = true; }); send('bossPower', { use }); };
     const extra = [popped && 'You popped the bubble!', blown && `${name} blew a bubble! The next hit will pop it.`, d.powerReady && 'Star power is ready!', d.dares && `${name} dares you! A harder question is worth two stars. A normal one is worth one.`].filter(Boolean);
     const next = (dare) => (b) => { b.disabled = true; send('bossAsk', { dare }); };
-    open(d.step === 'power' ? 'Star power!' : d.right ? 'Great hit!' : 'Good try.', [d.says, ...extra].filter(Boolean).join('\n'), [
+    open(d.step === 'power' ? 'Star power!' : d.blocked ? 'Blocked!' : d.right ? 'Great hit!' : 'Good try.', [d.says, ...extra].filter(Boolean).join('\n'), [
       ...(d.powerReady ? [[`Mega hit: ${d.mega ?? 2} stars`, power('mega'), 'go']] : []),
       ...(d.canHeal ? [['Heal: 1 heart', power('heal'), 'go']] : []),
       ...(d.dares ? [['Take the dare', next(true), d.powerReady ? '' : 'go'], ['Normal question', next(false)]] : [[d.powerReady ? 'Save it for later' : 'Continue', next(false), d.powerReady ? '' : 'go']]),
@@ -2223,6 +2247,7 @@ function fight(d) {
   };
   // The panel steps aside so the hit can be seen.
   $('panel').classList.remove('on');
+  if (d.blocked) { hero.cheer = 1.2; burst(pos.x, pos.y + 1.6, pos.z, [0x9fe3ff, 0xffffff], 34, 6); sfx('unlock'); later(700, after); return; }
   if (d.use === 'heal') { hero.cheer = 1.2; burst(pos.x, pos.y + 2.4, pos.z, [0xff6b9d, 0xffffff], 30, 6); sfx('heal'); later(700, after); return; }
   const hit = d.right || d.use === 'mega', at = hit ? battle.home : battle.stand;
   (hit ? hero : npc.a).cheer = 1;
@@ -2234,13 +2259,23 @@ function fight(d) {
     later(650, after);
   });
 }
+let secondGo = null; // lets the child have a second go at a boss's question
 function bossQuestion(q) {
   if (!battle || !q) return;
   let sent = false;
-  pose(`${battle.name} asks`, q, (i) => {
+  pose(`${battle.name} asks`, q, (i, text, clear) => {
     if (sent) return;
     sent = true;
-    $('popts').querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    const off = [...$('popts').querySelectorAll('button')].filter((b) => !b.disabled);
+    off.forEach((b) => { b.disabled = true; });
+    secondGo = (hint) => {
+      sent = false; secondGo = null;
+      off.forEach((b) => { b.disabled = false; });
+      clear?.();
+      sfx('wrong');
+      $('ptitle').textContent = `Not ${text}. Block it!`;
+      $('phint').textContent = `Get it right now and you lose no heart.${hint ? ` Hint: ${hint}` : ''}`;
+    };
     send('bossAnswer', { choice: i });
   });
   if (!cfg.reduceMotion) battle.npc.a.say(q.question.slice(-90)); // the lips move; the words are all there at once
@@ -2283,6 +2318,19 @@ function question(q) {
     return;
   }
   let tries = 0, helped = false;
+  if (running() && fits(q) && !q.options.every(shape)) { // the answers are blocks to jump into
+    paused = false;
+    arcade.play.pose(q, (i) => {
+      const right = i === q.correct, why = q.explanation || `The answer is ${q.options[q.correct]}.`;
+      if (!tries++) send('answered', { block: b.id, right, hint: false });
+      if (right || tries > 1) {
+        asking = null; quest.take(b); setTimeout(sfx, 380, 'letter'); send('solved', { block: b.id });
+        if (!right) setTimeout(() => open('Here is how it works', why.includes(q.options[q.correct]) ? why : `The answer is ${q.options[q.correct]}. ${why}`, [['Keep going', close, 'go']]), 500);
+      }
+      return { right, why, hint: q.hint, letter: b.letter };
+    });
+    return;
+  }
   const hint = () => { $('phint').textContent = `Hint: ${q.hint}`; $('tip').hidden = true; };
   const last = b.letter && quest.found.length + 1 === quest.word.length;
   const finish = (title) => {
@@ -2300,10 +2348,10 @@ function question(q) {
     send('solved', { block: b.id });
     const right = q.options[q.correct], why = q.explanation || '';
     const told = `The answer is ${right}${/[.!?]$/.test(right) ? '' : '.'}`;
-    open(title ?? (b.letter ? `You found the ${b.letter}!` : b.won ?? `You got it! +${money(5)} to spend`),
+    open(title ?? (b.letter ? `You found the ${b.letter}!` : q.back && !tries ? `You cracked it this time! +${money(5)} to spend` : b.won ?? `You got it! +${money(5)} to spend`),
       title && !why.includes(right) ? `${told} ${why}`.trim() : why || told, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
   };
-  pose(q.trail ? `Question ${quest.found.length * 2 + q.trail} of 10` : b.letter ? `${q.again ? 'Warm-up: letter' : 'Letter'} ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Bonus question', q, (i, text, clear) => {
+  pose(q.trail ? `Question ${quest.found.length * 2 + q.trail} of 10` : b.letter ? `${q.again ? 'Warm-up: letter' : 'Letter'} ${quest.found.length + 1} of ${quest.word.length}` : q.back ? 'Another go at a tricky one' : b.title ?? 'Bonus question', q, (i, text, clear) => {
     if (asking !== b) return;
     // Only the first try counts. After the second the worked answer is shown.
     if (!tries) send('answered', { block: b.id, right: i === q.correct, hint: helped });
@@ -2912,7 +2960,7 @@ function frame(now) {
   timer.update(now);
   renderer.shadowMap.needsUpdate = !(renderer.info.render.frame & 1);
   const dt = Math.min(timer.getDelta(), .05), t = timer.getElapsed();
-  if (arcade) { stepBits(dt); arcade.frame(t, dt, renderer); tune(timer.getDelta()); return; }
+  if (arcade) { wantJump = Math.max(0, wantJump - dt); stepBits(dt); arcade.frame(t, dt, renderer); tune(timer.getDelta()); return; }
   if (place) { away(t, dt); return; }
   opening(t, dt);
   if (ride) stepRide(dt); else if (!paused) step(dt); else { vel.x = vel.z = 0; if (!ground) { pos.y = Math.max(0, pos.y - 9 * dt); ground = pos.y === 0; } }
@@ -3325,7 +3373,7 @@ addEventListener('message', (e) => {
   if (d?.bb === 'trip') tripped(d);
   if (d?.bb === 'pal') closer(d);
   if (d?.bb === 'question') question(d.q);
-  if (d?.bb === 'offline') open('The questions are stuck', 'Check the internet, then try again.', [['Try again', (b) => { b.disabled = true; send(d.type, d.data); }, 'go'], ...(battle ? [] : [['Keep exploring', close]])]);
+  if (d?.bb === 'offline') open('The questions are stuck', 'Check the internet, then try again.', [['Try again', (b) => { b.disabled = true; send(d.type, d.data); }, 'go'], ...(battle || running() ? [] : [['Keep exploring', close]])]);
   if (d?.bb === 'me') book(d);
   if (d?.bb === 'game') openGame(d);
   if (d?.bb === 'played') results(d);
@@ -3344,7 +3392,8 @@ addEventListener('message', (e) => {
     next();
   }
   if (d?.bb === 'bossQuestion') bossQuestion(d.q);
+  if (d?.bb === 'bossAgain') secondGo?.(d.hint);
 });
 send('ready');
 // Window for browser checks; a hidden tab looks slow, so it can hold quality.
-window.world = { use: useThing, brief, offer, move: (name) => { hero.act = { name, at: 0 }; }, place: () => place, visitPlace: visit, leave, talkHost, meet, placeTo, ski, rideUp, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };
+window.world = { sky: skyPath, use: useThing, brief, offer, move: (name) => { hero.act = { name, at: 0 }; }, place: () => place, visitPlace: visit, leave, talkHost, meet, placeTo, ski, rideUp, at: (x, y, z) => { pos.set(x, y, z); vel.set(0, 0, 0); look.copy(pos); }, rest: (s) => { clocked.s = s; clocked.at = 0; }, z: (i) => cfg.zones[i], game: () => arcade, info: () => renderer.info.memory, begins, springs, clock: () => timer.getElapsed(), scene, chat, talk, npc: (k) => npcs[k] ?? npcs.find((n) => n.name === k),  quiz: (q) => { asking = null; const b = blocks[0] ?? finds[0]; b.done = false; ask(b); question(q); }, hero: () => hero, goTo, close, view: (y, p, z, names = true) => { yaw = y; pitch = p; zoom = z; scene.traverse((o) => { if (o.isSprite) o.material.opacity = +names; }); }, unlock: (i) => unlock(i), test: () => { quest.take(quest.letters[0]); next(); }, letters: () => quest?.letters.map((b) => [b.m.position.x, b.m.position.z]), visit: (i) => pos.set(centre(i).x + 1.3, 0, centre(i).z + 5), best: () => { quality = BEST; sun.castShadow = true; resize(); },  state: () => ({ x: pos.x, y: pos.y, z: pos.z, here, paused, awake, frames: renderer.info.render.frame, action: action?.text, npcs: npcs.map((n) => n.text), yaw, pitch, zoom, quality, path: path.length, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }) };

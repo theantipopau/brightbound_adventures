@@ -134,6 +134,9 @@ body:has(#banner.on) #hint { visibility: hidden; }
 .still #wipe { -webkit-mask: none; mask: none; opacity: 0; transition: opacity .15s; }
 .still #wipe.on { opacity: 1; }
 .arcade #top, .arcade #guide, .arcade #hint, .arcade #act, .arcade #stick, .arcade #jump, .arcade #moves, .arcade #tray, .arcade #banner { display: none !important; }
+.running.touch #stick, .running.touch #jump { display: block !important; z-index: 5; }
+#aread { min-height: 44px; margin-top: 6px; padding: 2px 14px; font-size: 16px; pointer-events: auto; } #aread[hidden] { display: none; }
+.running #aclock { height: 12px; border-radius: 6px; } .running #atop .star { clip-path: polygon(50% 0, 88% 50%, 50% 100%, 12% 50%); } .running #apicks button { font-size: clamp(17px, 2.1vw, 28px); padding: 4px 6px; min-height: 44px; } .running #apicks .miss { opacity: .55; text-decoration: line-through; }
 #arcade { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
 #arcade[hidden] { display: none; }
 #atop { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; width: min(720px, 100%); margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 12px 0; }
@@ -175,6 +178,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
   #atop > .card:first-child { grid-column: 1 / -1; grid-row: auto; }
   #atop p { font-size: 19px; }
   #apicks button { font-size: 17px; padding: 4px 8px; }
+  .running #atop { position: static; width: min(560px, 74%); } .running #atop > .card:first-child { grid-column: auto; grid-row: span 2; } .running #atop p { font-size: 17px; } .running #atop #aline { font-size: 15px; }
 }
 #apicks .shape svg { display: block; width: clamp(56px, 15vmin, 96px); fill: #2b1c50; }
 #fight span { display: block; font-size: 24px; line-height: 1; letter-spacing: 1px; }
@@ -377,7 +381,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
 <div id="closet" role="dialog" aria-modal="true" aria-labelledby="ctitle"><div class="card"><div id="chead"><h2 id="ctitle">Shop</h2><span class="pill"><span class="dot" aria-hidden="true"></span><span id="cpurse" aria-label="Money to spend"></span></span><button id="cclose" class="card">Done</button></div><div id="ckinds" role="group" aria-label="Kinds of things"></div><div id="citems"></div><div id="cabout" role="status" hidden></div></div></div>
 <div id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div id="sheet" class="card"><div id="phead"><h2 id="ptitle"></h2><button id="say" hidden>Read aloud</button><button id="tip" hidden>Hint</button><button id="ask" hidden></button></div><p id="pread"></p><p id="ptext"></p><p id="phint" role="status"></p><div id="popts" class="opts"></div></div></div>
 <div id="wipe" aria-hidden="true"></div>
-<div id="arcade" hidden><div id="atop"><div class="card"><div id="aclock" aria-hidden="true"><i></i></div><p id="aask" role="status"></p><p id="aline" role="status"></p></div><div class="card pill"><span class="star" aria-hidden="true"></span><span id="ascore" aria-label="Score">0</span></div><button id="aleave" class="card">Stop</button></div><div id="apicks"></div></div>
+<div id="arcade" hidden><div id="atop"><div class="card"><div id="aclock" aria-hidden="true"><i></i></div><p id="aask" role="status"></p><p id="aline" role="status"></p><button id="aread" class="card" hidden>Read aloud</button></div><div class="card pill"><span class="star" aria-hidden="true"></span><span id="ascore" aria-label="Score">0</span></div><button id="aleave" class="card">Stop</button></div><div id="apicks"></div></div>
 <div id="load" role="status"><div id="walk"></div><div id="loadtext">Packing your backpack</div><div id="bar" class="card"><div id="fill"></div></div></div>
 <link rel="modulepreload" href="chunk.js">
 <script type="module" src="world.js"></script>

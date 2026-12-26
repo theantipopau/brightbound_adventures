@@ -32,6 +32,7 @@ class AdaptiveDifficultyService extends ChangeNotifier {
   final Set<String> _sessions = {};
   SeenQuestions _seen = SeenQuestions();
   final Map<String, List<bool>> _history = {};
+  final List<String> _again = [];
   bool _placed = false;
   bool _held = false;
   String? _focus;
@@ -53,6 +54,22 @@ class AdaptiveDifficultyService extends ChangeNotifier {
 
   /// The child's last answers in [subject], newest last, at most 40.
   List<bool> answersIn(String subject) => _history[subject] ?? const [];
+
+  /// Skills missed lately, oldest first. A similar question comes back later.
+  List<String> get toTryAgain => List.unmodifiable(_again);
+
+  /// Keeps [skillId] for another go after a miss, or lets it go once a later
+  /// question is right. Reading comes as whole texts, so it is left out.
+  Future<void> tryAgain(String skillId, {required bool missed}) async {
+    _again.remove(skillId);
+    if (missed &&
+        topicsFor(skillId).any((t) => subjectOf(t) != 'reading') &&
+        skillTopics.containsKey(skillId)) {
+      _again.add(skillId);
+      if (_again.length > 5) _again.removeAt(0);
+    }
+    await _save();
+  }
 
   Future<void> setHeld(bool held) async {
     _held = held;
@@ -104,6 +121,8 @@ class AdaptiveDifficultyService extends ChangeNotifier {
         _seen = SeenQuestions(List<int>.from(data['seen'] as List));
         _held = data['held'] as bool? ?? false;
         _focus = data['focus'] as String?;
+        // Absent in older saves.
+        _again.addAll(List<String>.from(data['again'] as List? ?? const []));
         (data['history'] as Map<String, dynamic>? ?? const {})
             .forEach((subject, answers) {
           _history[subject] = List<bool>.from(answers as List);
@@ -286,6 +305,7 @@ class AdaptiveDifficultyService extends ChangeNotifier {
           'held': _held,
           'focus': _focus,
           'history': _history,
+          'again': _again,
         }),
       );
     } catch (e) {

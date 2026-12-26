@@ -68,6 +68,9 @@ class _World3DViewState extends State<World3DView> {
   static int? _opened;
   Timer? _watchdog;
   String? _askedSubject;
+
+  /// The skill missed before that this question goes back to, if any.
+  String? _askedAgain;
   WorldQuest? _quest;
   TrailQuest? _trail;
   WorldBoss? _boss;
@@ -292,15 +295,21 @@ class _World3DViewState extends State<World3DView> {
         final q = _boss?.question;
         final choice = data['choice'];
         if (q == null || choice is! num) return;
+        final retry = _boss!.second;
         final right = _boss!.answer(choice.toInt())!;
-        // Missing a question above the child's level says nothing about it.
-        if (right || _boss!.harder == 0) {
+        // Only the first go says whether the child knew it, and missing a
+        // question above their level says nothing about it.
+        if (!retry && (right || _boss!.harder == 0)) {
           unawaited(context.read<AdaptiveDifficultyService>().recordAnswer(
               skillId: '', subject: q.subject, wasCorrect: right));
+        }
+        if (_boss!.question != null) {
+          return reply('bossAgain', {'hint': q.hint});
         }
         await _sendFight(reply, {
           'step': 'answer',
           'right': right,
+          'blocked': retry && right,
           'says': [
             if (!right) 'The answer is ${q.options[q.correct]}.',
             q.explanation,
@@ -347,12 +356,19 @@ class _World3DViewState extends State<World3DView> {
               context.read<SpacedRepetitionService>().dueSkillIds.toSet(),
           practised: context.read<SpacedRepetitionService>().skillIdsByReview,
         );
+        // A child's first quest is on the island. After that they may take the
+        // sky path instead.
+        if (lit > 0 || widget.totalStars > 0) {
+          _quest?.run = asking.skyMessage(subjectOfSkill(_quest!.skill.id),
+              context.read<AdaptiveDifficultyService>());
+        }
         reply('quest', {'quest': _quest?.toMessage()});
       case 'claim':
         await (_trail == null ? _finishQuest(reply) : _finishTrail(reply));
       case 'ask':
         final BankQuestion q;
         var again = false;
+        _askedAgain = null;
         if (_letterOf(data) != null) {
           final next = _trail?.current ?? _quest?.current;
           if (next == null) return reply('question', {'q': null});
@@ -368,14 +384,17 @@ class _World3DViewState extends State<World3DView> {
           q = visitorPuzzle(helped, yearOf(levels.levelOf('numeracy')));
           _askedSubject = null;
         } else {
-          q = pickWorldQuestion(
-              '${data['zone']}', context.read<AdaptiveDifficultyService>());
+          final levels = context.read<AdaptiveDifficultyService>();
+          final (picked, owed) = pickBlockQuestion('${data['zone']}', levels);
+          q = picked;
           _askedSubject = q.subject;
+          _askedAgain = owed;
         }
         reply('question', {
           'q': {
             'question': q.question,
             'again': again,
+            'back': _askedAgain != null,
             'options': q.options,
             'way': asking.answerWay(q),
             'correct': q.correct,
@@ -402,19 +421,31 @@ class _World3DViewState extends State<World3DView> {
         if (_letterOf(data) != null) {
           _trail?.answer(right: data['right'] == true);
           // The quest's score moves the level once, when it is finished.
+          final missed = _quest?.currentSkillId;
           _quest?.answer(right: data['right'] == true);
+          if (missed != null && data['right'] != true) {
+            await context
+                .read<AdaptiveDifficultyService>()
+                .tryAgain(missed, missed: true);
+          }
           if (data['hint'] == true) _quest?.hintsUsed++;
           return;
         }
         // Only the first try says whether the child knew it.
         final subject = _askedSubject;
         _askedSubject = null;
+        final owed = _askedAgain;
+        _askedAgain = null;
         if (subject == null) return;
-        await context.read<AdaptiveDifficultyService>().recordAnswer(
-              skillId: '',
-              subject: subject,
-              wasCorrect: data['right'] == true,
-            );
+        final levels = context.read<AdaptiveDifficultyService>();
+        if (owed != null) {
+          await levels.tryAgain(owed, missed: data['right'] != true);
+        }
+        await levels.recordAnswer(
+          skillId: '',
+          subject: subject,
+          wasCorrect: data['right'] == true,
+        );
       case 'solved':
         if (_letterOf(data) case final letter?) {
           if ((_trail?.collect(letter) ?? false) && _trail!.done) {

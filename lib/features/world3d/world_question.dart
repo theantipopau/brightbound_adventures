@@ -19,3 +19,18 @@ BankQuestion pickWorldQuestion(
           count: 1, singles: true, random: random, harder: harder)
       .single;
 }
+
+/// The question in a "?" block, and the skill it goes back to if the child
+/// missed one like it before. Half the time something new comes first, so
+/// tricky skills are spread out.
+(BankQuestion, String?) pickBlockQuestion(
+    String zoneId, AdaptiveDifficultyService levels,
+    {Random? random}) {
+  final r = random ?? Random(), owed = levels.toTryAgain.firstOrNull;
+  if (owed == null || r.nextBool()) {
+    return (pickWorldQuestion(zoneId, levels, random: r), null);
+  }
+  final q =
+      levels.questionsFor(owed, count: 1, singles: true, random: r).single;
+  return (q, owed);
+}

@@ -5,6 +5,7 @@ import { stars } from './air.js';
 import { between, buried, echo, gap, kites, shadow, star } from './rounds.js';
 import { cricket, market, reef, surf, treasure } from './moregames.js';
 import { frogs, wire } from './newgames.js';
+import { skypath } from './skypath.js';
 import { COLOURS, at, backdrop, box, ease, glowing, hills, mesh, row } from './stage.js';
 import { ball, muddlet, paint, part, tube } from './things.js';
 
@@ -39,6 +40,8 @@ export class Game {
 
   /** The stage is ten units wide and [tall] high, always whole. The question is above it, or beside it on a phone held sideways. */
   fit() {
+    if (!this.play) return; // still being built
+    if (this.play.fit) { this.play.fit(); return; }
     const { tall = 12, mid = [0, 6, 0], tilt = 0 } = this.play, w = innerWidth, h = innerHeight, side = h < 480 && w > h, card = $('atop'), top = side ? 8 : card.offsetHeight + 14, left = side ? card.offsetWidth : 0, half = Math.tan(this.camera.fov * Math.PI / 360);
     this.camera.aspect = w / h;
     const far = Math.max(tall / 2 / half * h / Math.max(120, h - top), 5.2 / half / this.camera.aspect * w / (w - left));
@@ -79,8 +82,10 @@ export class Game {
 
   frame(t, dt, renderer) {
     this.clock += dt;
-    this.left -= dt;
-    $('aclock').firstChild.style.transform = `scaleX(${Math.max(0, this.left / LONG)})`;
+    if (!this.play.endless) {
+      this.left -= dt;
+      $('aclock').firstChild.style.transform = `scaleX(${Math.max(0, this.left / LONG)})`;
+    }
     for (const job of this.later.filter(([at]) => at <= this.clock)) { this.later.splice(this.later.indexOf(job), 1); if (!this.ended) job[1](); }
     if (this.left <= 0) this.end();
     if (this.ended) { renderer.render(this.scene, this.camera); return; }
@@ -470,4 +475,4 @@ function shadows(g, d) {
 }
 
 /** What makes each game in gamelist.js. */
-export const MAKE = { dig, rocket: race, bridge, kite, cave, shadow: shadows, stars: maps, dive: reef, market, score: cricket, treasure, surf, hop: frogs, wire };
+export const MAKE = { dig, rocket: race, bridge, kite, cave, shadow: shadows, stars: maps, dive: reef, market, score: cricket, treasure, surf, hop: frogs, wire, sky: skypath };

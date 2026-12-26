@@ -2,6 +2,22 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-26 - The sky path
+
+**A quest you can run.** After their first quest, children choose between looking for letters on the island and taking the sky path. It is a run across floating islands with a clear start and finish. It uses the quest's own five questions, scores and rewards.
+
+**Answers are blocks.** On each island the choices sit on blocks, and children jump up into the one they want. The answer builds the next stretch: stepping stones, sliding platforms, a toadstool to bounce on, platforms that crumble or a lawn with purple puffs to dodge or jump on. The order changes each time. Reading texts and questions with pictures still open on the usual panel.
+
+**A puzzle in the middle.** Four rows of platforms appear one at a time, and only the right one holds. Maths quests follow a number pattern. Other quests match words that mean the same or the opposite.
+
+**Nobody gets stuck.** A fall goes back to the last island and costs nothing. After three falls the platforms grow wider and stop moving. After six, a cloud carries the child on. Tapping an answer walks there and jumps. Stopping halfway leaves the remaining letters on the island.
+
+**Second goes with bosses.** The first wrong answer now gives a hint and another go. Getting it right then blocks the hit, so no heart is lost and no star is won.
+
+**Tricky ones come back.** A skill missed in a quest is remembered, and a similar question turns up later in a question block. It leaves the list once it is right first time. Old saves work as they are.
+
+**Checked.** A test measures every jump against how far the hero can go. A script played whole runs from start to balloon without a fall. No child has played it yet.
+
 ## 2026-12-26 - Fresh every time
 
 A count of how many different questions each topic can ask at each level found two thin spots. Both are filled, and one of the fixes became a game.

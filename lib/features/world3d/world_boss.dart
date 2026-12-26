@@ -70,6 +70,9 @@ class WorldBoss {
   int harder = 0;
   bool _dared = false;
 
+  /// True once the waiting question has had its first miss.
+  bool second = false;
+
   /// The question waiting for an answer, if any.
   BankQuestion? question;
   bool paid = false;
@@ -87,16 +90,25 @@ class WorldBoss {
       next = pick(zoneId, levels, harder);
     }
     _asked.add(next.question);
+    second = false;
     return question = next;
   }
 
-  /// Scores the waiting question, once. Null when none is waiting.
+  /// Answers the waiting question. The first miss leaves it waiting for a
+  /// second go. Null when none is waiting.
   bool? answer(int choice) {
     final waiting = question;
     if (waiting == null) return null;
-    question = null;
     final right = choice == waiting.correct;
-    fight.answer(correct: right, worth: _dared ? 2 : 1);
+    if (!right && !second) {
+      second = true;
+      return false;
+    }
+    question = null;
+    // Right on the second go blocks the hit: no heart lost and no star won.
+    if (!right || !second) {
+      fight.answer(correct: right, worth: _dared ? 2 : 1);
+    }
     return right;
   }
 
