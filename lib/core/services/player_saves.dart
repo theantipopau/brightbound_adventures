@@ -75,7 +75,10 @@ class PlayerSaves {
     final box = await _open();
     final now = _idNow(box);
     if (id == now || !box.containsKey('$_save$id')) return;
-    await box.put('$_save$now', jsonEncode(await _pack()));
+    // Somebody who never made a hero has nothing to keep.
+    if (Hive.box(LocalStorageService.avatarBoxName).get('current') != null) {
+      await box.put('$_save$now', jsonEncode(await _pack()));
+    }
     // From here a closed tab is safe: the next start finishes the job.
     await box.put(_next, id);
     await finishSwitch();

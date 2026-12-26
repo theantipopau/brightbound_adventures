@@ -6,8 +6,8 @@ import 'package:brightbound_adventures/core/services/index.dart';
 import 'package:brightbound_adventures/features/world_map/services/recommendation_service.dart';
 
 /// One quest played inside the 3D world: five questions, each hidden behind a
-/// lost letter on the island. The letters can be found in any order; the
-/// questions stay in theirs, because a reading text builds up.
+/// lost letter on the island. The world puts the letters out one at a time, so
+/// there is always one next place to go.
 ///
 /// ponytail: lives as long as the world screen, so closing the app ends it.
 /// Save it if children lose quests that way.
@@ -65,7 +65,7 @@ class WorldQuest {
       (s) => s.id == next.skillId,
       orElse: () => taught.reduce((a, b) => b.accuracy < a.accuracy ? b : a),
     );
-    // Two older skills come back between the new questions. They share the
+    // Two older skills come first, as a warm-up. They share the
     // quest's subject, so its score still says how hard that subject should
     // be. A reading quest is one whole text and stays in one piece.
     final subject = subjectOfSkill(skill.id);
@@ -84,13 +84,12 @@ class WorldQuest {
         .toList();
     final returning = <int, String>{};
     for (final (i, id) in old.indexed) {
-      final at = i * 2 + 1;
       questions.insert(
-          at,
+          i,
           levels
               .questionsFor(id, count: 1, singles: true, random: random)
               .single);
-      returning[at] = id;
+      returning[i] = id;
     }
     return WorldQuest(
         zone: zone,

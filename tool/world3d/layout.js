@@ -154,8 +154,12 @@ const taken = (id) => [guardianOf(id), bossOf(id), padOf(id), crystalOf(id), che
 export const chestOf = (id) => openSpots(id).filter((p) => Math.abs(p[0]) > 7.5 && doorsOf(id).every((d) => gapTo(d, p) > 4))
   .reduce((a, b) => (b[1] < a[1] ? b : a));
 const once = (make) => { const kept = {}; return (id, n) => (kept[`${id} ${n}`] ??= make(id, n)); };
-/** Where a quest's five lost letters hide. */
-export const lettersOf = once((id) => spread(id, 5, taken(id)));
+/** Where a quest's five lost letters hide. Each is the closest one left to the last, starting from the guardian. */
+export const lettersOf = once((id) => {
+  const left = spread(id, 5, taken(id)), out = [];
+  for (let at = guardianOf(id); left.length; out.push(at)) at = left.splice(left.indexOf(left.reduce((a, b) => (gapTo(b, at) < gapTo(a, at) ? b : a))), 1)[0];
+  return out;
+});
 /** Where the island's friends stand, clear of the letters. */
 export const friendsOf = once((id, count) => (id === 'word-woods'
   ? [[4.2, 5.2], [-10.8, -.4], [10.8, -.6]] // the first island: seen at once, not behind the tree

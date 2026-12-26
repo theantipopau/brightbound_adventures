@@ -2,11 +2,12 @@ import assert from 'node:assert';
 import { dotsAlong, mapLine, nextGoal, starLine, starRows } from './goal.js';
 
 const zone = (name, more = {}) => ({ name, unlocked: true, required: 0, crystal: 0, guardian: { name: `${name} guide`, quests: true }, boss: { name: `${name} boss`, beaten: false }, ...more });
-const ask = (zones, more = {}) => nextGoal({ zones, at: 0, stars: 0, letters: false, ...more });
+const ask = (zones, more = {}) => nextGoal({ zones, at: 0, stars: 0, letters: 0, ...more });
 const shut = zone('C', { unlocked: false, required: 6 });
 
-assert.equal(ask([zone('A'), shut], { letters: true }).kind, 'letter');
+assert.equal(ask([zone('A'), shut], { letters: 2 }).text, 'Find letter 2 of 5');
 assert.equal(ask([zone('A'), shut]).text, 'Talk to A guide');
+assert.equal(ask([zone('A', { crystal: 1 }), shut]).why, 'Quest 2 of 3 wins a star');
 assert.equal(ask([zone('A', { crystal: 3 }), shut]).text, 'Challenge A boss');
 // Skipping the optional trail never hides the boss.
 assert.equal(ask([zone('A', { crystal: 3 }), shut], { place: true }).kind, 'boss');

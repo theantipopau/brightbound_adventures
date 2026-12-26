@@ -83,6 +83,7 @@ Asked for after the daily trips.
 - [x] **Voices and sound.** Guardians and bosses speak the main story out loud with an Australian accent. Every event has its own sound, feet and swimming sound like where they are, and each place has its own air. *No child has heard the voices yet.*
 - [x] **More kinds of question** in the topics that ran out soonest.
 - [x] **First quest.** Story first, one clear choice, and stars that add up.
+- [x] **Changes from the first play tests.** One letter at a time, quests counted, a hands-on first lesson, a quieter start, and a menu to change player or hero.
 - [x] **Website shows the game as it is now,** with a film of real play.
 
 ## Alongside every stage

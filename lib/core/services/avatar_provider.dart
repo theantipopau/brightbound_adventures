@@ -113,6 +113,8 @@ class AvatarProvider extends ChangeNotifier {
   // can never drift ahead of what's actually on disk. Callers still see
   // the exception (nothing here swallows it) and can react to it.
 
+  /// Makes the hero. A child who already has one keeps everything they have
+  /// won, and only the name and the looks change.
   Future<void> createAvatar({
     required String name,
     required String baseCharacter,
@@ -126,20 +128,28 @@ class AvatarProvider extends ChangeNotifier {
     ],
     List<String> unlockedAccessories = const ['acc_bow'],
   }) async {
-    final created = Avatar(
-      id: 'avatar_${DateTime.now().millisecondsSinceEpoch}',
-      name: name,
-      baseCharacter: baseCharacter,
-      skinColor: skinColor,
-      outfitId: outfitId,
-      accessoryId: accessoryId,
-      unlockedOutfits: unlockedOutfits,
-      unlockedAccessories: unlockedAccessories,
-      experiencePoints: 0,
-      level: 1,
-      createdAt: DateTime.now(),
-      lastModified: DateTime.now(),
-    );
+    final created = _avatar?.copyWith(
+          name: name,
+          baseCharacter: baseCharacter,
+          skinColor: skinColor,
+          outfitId: outfitId,
+          accessoryId: accessoryId,
+          lastModified: DateTime.now(),
+        ) ??
+        Avatar(
+          id: 'avatar_${DateTime.now().millisecondsSinceEpoch}',
+          name: name,
+          baseCharacter: baseCharacter,
+          skinColor: skinColor,
+          outfitId: outfitId,
+          accessoryId: accessoryId,
+          unlockedOutfits: unlockedOutfits,
+          unlockedAccessories: unlockedAccessories,
+          experiencePoints: 0,
+          level: 1,
+          createdAt: DateTime.now(),
+          lastModified: DateTime.now(),
+        );
 
     await _storageService.saveAvatar(created);
 

@@ -73,6 +73,29 @@ void main() {
     expect((await PlayerSaves.all()).single.name, 'Kit');
   });
 
+  test('a new player who goes back before making a hero leaves nothing',
+      () async {
+    final first = (await PlayerSaves.all()).single.id;
+    await PlayerSaves.switchTo(await PlayerSaves.add());
+    await PlayerSaves.switchTo(first);
+    expect((await PlayerSaves.all()).single.name, 'Kit');
+  });
+
+  test('changing a hero keeps the level and everything won', () async {
+    final heroes = AvatarProvider()..setStorageService(storage);
+    await heroes.loadAvatar();
+    await heroes.addExperience(5000);
+    final before = heroes.avatar!;
+    await heroes.createAvatar(
+        name: 'Kitty', baseCharacter: 'emu', skinColor: 'grey');
+    final after = (await storage.getAvatar())!;
+    expect((after.name, after.baseCharacter), ('Kitty', 'emu'));
+    expect((after.id, after.level, after.experiencePoints),
+        (before.id, before.level, before.experiencePoints));
+    expect(after.level, greaterThan(1));
+    expect(after.unlockedOutfits, before.unlockedOutfits);
+  });
+
   test('a switch that was cut short finishes at the next start', () async {
     final prefs = await SharedPreferences.getInstance();
     final second = await PlayerSaves.import(

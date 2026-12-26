@@ -2,6 +2,20 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-26 - What the first players told us
+
+Three things came back from children playing, and all three are changed.
+
+**Changing player.** The house button is now the child's own menu, with their hero's face on it. It has Change player, Change my hero, How to play, Grown-ups and My island. "Who is playing?" has a New player button, so nobody needs the parent page to start again, and Change player is always on the title screen. Somebody who starts as a new player can go back without leaving an empty player behind. Only a grown-up can delete a player.
+
+**Changing a hero keeps everything.** The hero maker now opens with the hero they have. Before, making a hero again from the flat map quietly set the level and XP back to the start.
+
+**One thing at a time.** All five letters of a quest used to light up at once, to be found in any order. Now there is one letter and one tall light, and the next appears when it is won, each a short walk from the last. The Go button counts them: "Find letter 2 of 5". On the way to a guardian it says "Quest 2 of 3 wins a star", then points to the boss. Older skills now come first in a quest, marked Warm-up, not mixed through it.
+
+**A first lesson.** A new player learns by doing: walk, jump, look around, then follow the dots to the guardian. Each step waits for them, and Skip is always there. How to play brings it back.
+
+**A quieter start.** Until the first star, the shop, moves, question blocks, chests, muddlets, favours and the first boss stay away, so the only thing to do is the first quest.
+
 ## 2026-12-24 - Easier to read, easier to press
 
 **Words you can read.** Every main screen was measured in light, dark and high contrast. The progress page, parent dashboard, trophy room, mini games and shop had pale words on pale cards, and in light mode the trophy room's filter names were white on white. All of them now have enough contrast.

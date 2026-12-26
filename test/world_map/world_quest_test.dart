@@ -100,10 +100,10 @@ void main() {
     ];
     final q = quest('number-nebula', practised: practised)!;
     expect(q.questions, hasLength(WorldQuest.length));
-    expect(q.returning, {1: 'skill_time_elapsed', 3: 'skill_shape_matching'});
+    expect(q.returning, {0: 'skill_time_elapsed', 1: 'skill_shape_matching'});
     for (var i = 0; i < WorldQuest.length; i++) {
-      expect(q.currentReturns, i.isOdd);
-      q.answer(right: i != 3);
+      expect(q.currentReturns, i < 2);
+      q.answer(right: i != 1);
       expect(q.collect(i), isTrue);
     }
     expect(q.recalled,

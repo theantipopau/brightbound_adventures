@@ -1,4 +1,4 @@
-// The lost letters of a quest, and the strip that shows which are found.
+// The lost letters of a quest, one at a time and in order, and the strip that shows which are found.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { lettersOf } from './layout.js';
@@ -35,19 +35,26 @@ export function tiles(word, found) {
 
 export class Quest {
   constructor({ zone, skill, word, found, trail }, index, [cx, , cz], colour, scene) {
-    Object.assign(this, { zone, skill, word, trail, found: [...found], scene, flying: [] });
-    this.letters = lettersOf(zone).flatMap(([x, z], k) => {
-      if (found.includes(k)) return [];
-      const m = new THREE.Mesh(cube, new THREE.MeshStandardMaterial({ map: face(word[k], colour), roughness: .45, emissive: colour, emissiveIntensity: .12 }));
-      m.position.set(cx + x, 1.5, cz + z);
-      m.castShadow = true;
-      const light = beam(0xffd23f);
-      light.position.set(cx + x, 0, cz + z);
-      light.scale.set(.7, 2, .7);
-      scene.add(m, light);
-      return [{ m, light, k, letter: word[k], id: `letter-${k}`, zone: index, done: false }];
-    });
+    Object.assign(this, { zone, skill, word, trail, index, colour, scene, found: [...found], flying: [], letters: [] });
+    this.spots = lettersOf(zone).map(([x, z]) => [cx + x, cz + z]);
+    this.bring();
     this.show();
+  }
+
+  /** Puts out the next letter, so there is only ever one place to go. */
+  bring() {
+    const { word, colour, scene, index } = this, k = [...word].findIndex((_, i) => !this.found.includes(i));
+    this.letters = [];
+    if (k < 0) return;
+    const [x, z] = this.spots[k];
+    const m = new THREE.Mesh(cube, new THREE.MeshStandardMaterial({ map: face(word[k], colour), roughness: .45, emissive: colour, emissiveIntensity: .12 }));
+    m.position.set(x, 1.5, z);
+    m.castShadow = true;
+    const light = beam(0xffd23f);
+    light.position.set(x, 0, z);
+    light.scale.set(.7, 2, .7);
+    scene.add(m, light);
+    this.letters = [{ m, light, k, letter: word[k], id: `letter-${k}`, zone: index, done: false }];
   }
 
   show() {
@@ -63,9 +70,9 @@ export class Quest {
     b.done = true;
     b.life = FLY;
     this.scene.remove(b.light);
-    this.letters.splice(this.letters.indexOf(b), 1);
     this.flying.push(b);
     this.found.push(b.k);
+    this.bring();
     this.show();
   }
 

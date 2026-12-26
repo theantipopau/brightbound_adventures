@@ -152,8 +152,6 @@ class _World3DViewState extends State<World3DView> {
         final places = {
           for (final id in placeAnimals.keys) id: await placeProgress(id),
         };
-        final players = (await PlayerSaves.all()).length;
-        if (!mounted) return;
         final settings = await _settings();
         if (!mounted) return;
         reply('init', {
@@ -176,7 +174,6 @@ class _World3DViewState extends State<World3DView> {
               },
             },
           ...settings,
-          'players': players,
           'visitor': visitorMessage(helped, today),
           'pals': {'points': friends, 'today': met},
           'home': {for (final e in things.entries) '${e.key}': e.value},
@@ -204,6 +201,8 @@ class _World3DViewState extends State<World3DView> {
         if (mounted) reply('settings', await _settings());
       case 'players':
         await pickPlayer(context);
+      case 'remake':
+        await Navigator.pushReplacementNamed(context, '/avatar-creator');
       case 'map':
         widget.onExit(chosen: true);
       case 'shop':

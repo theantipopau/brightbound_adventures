@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:hive/hive.dart';
 import 'package:brightbound_adventures/core/services/avatar_provider.dart';
 import 'package:brightbound_adventures/core/services/audio_manager.dart';
 import 'package:brightbound_adventures/main.dart';
@@ -10,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  setUpAll(() => Hive.init(Directory.systemTemp.createTempSync('maker').path));
   final viewportCases = <Size>[
     const Size(390, 844),
     const Size(768, 1024),
@@ -20,7 +24,7 @@ void main() {
     WidgetTester tester,
     Widget child, {
     Size size = const Size(390, 844),
-    bool withAvatarProvider = false,
+    bool withAvatarProvider = true,
     bool withAppProviders = false,
     TextScaler textScaler = TextScaler.noScaling,
   }) async {

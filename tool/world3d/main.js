@@ -778,7 +778,7 @@ function addBoss(i) {
   const z = cfg.zones[i], b = z.boss;
   return b && addNpc(i, b, bossOf(z.id), {
     text: b.beaten ? `Talk to ${b.name}` : `Challenge ${b.name}`,
-    run: () => { if (z.boss.beaten) return befriend(i); sfx('whoosh'); send('boss', { zone: z.id }); }, range: 2.1, boss: true, shadow: !b.beaten, stage: b.beaten ? b.stage ?? 0 : null,
+    run: () => { if (z.boss.beaten) return befriend(i); if (early()) { open(b.name, `Finish a quest for ${z.guardian.name} first. Then come back and challenge me!`, [['See you soon', close, 'go']]); return; } sfx('whoosh'); send('boss', { zone: z.id }); }, range: 2.1, boss: true, shadow: !b.beaten, stage: b.beaten ? b.stage ?? 0 : null,
   }).catch(() => {});
 }
 
@@ -1041,11 +1041,33 @@ function travel() {
   if (pal) pal.at.set(pos.x - 1.6, 0, pos.z + .6);
   burst(pos.x, 1.6, pos.z, [0xffffff, 0xffd23f, 0x4dabff], 40, 8);
   sfx('travel');
-  $('home').textContent = atHome ? '🗺️' : '🏠';
-  $('home').setAttribute('aria-label', atHome ? 'Back to the islands' : 'Go to my island');
+  corner();
   if (atHome) banner('My island', 'Walk to a spot to put something there.', '#2f7fd6', 3000);
 }
-$('home').onclick = () => { if (place) { leave(); return; } if (!paused && !battle && !mending) wipe(travel); $('home').blur(); };
+/** The corner button: the way back from a place or from home, or else the player's own menu. */
+function corner() {
+  const b = $('home'), away = !!place || atHome;
+  b.classList.toggle('me', !away);
+  if (away) b.textContent = place ? '🏝️' : '🗺️';
+  else b.replaceChildren(document.createElement('i'), el('small', 'Menu'));
+  if (!away) b.firstChild.style.backgroundImage = `url(../assets/assets/images/heroes/${cfg.hero}.webp)`;
+  b.setAttribute('aria-label', away ? 'Back to the islands' : `${cfg.name}'s menu`);
+}
+$('home').onclick = () => {
+  $('home').blur();
+  if (place) { leave(); return; }
+  if (paused || titled || battle || mending || ride) return;
+  if (atHome) { wipe(travel); return; }
+  sfx('popup');
+  open(cfg.name, quest ? 'If you change player or hero now, this quest starts again. Everything else is saved.' : 'Everything you have done is saved.', [
+    ['Keep playing', close, 'go'],
+    ['Change player', () => { close(); send('players'); }],
+    ['Change my hero', () => { close(); send('remake'); }],
+    ...(early() ? [] : [['Go to my island', () => { close(); if (!paused) wipe(travel); }]]),
+    ['How to play', () => { close(); learn(0); }],
+    ['Grown-ups', () => { close(); send('grownups'); }],
+  ]);
+};
 
 const owned = (id) => cfg.shop.items.find((i) => i.id === id);
 /** Everything on the island to walk up to: [place, words, run]. */
@@ -1293,7 +1315,7 @@ function stepErrand(t) {
   const bob = cfg.reduceMotion ? 0 : Math.sin(t * 3) * .1, quiet = battle || talking || titled || atHome || place || arcade;
   for (const n of npcs) {
     if (!n.talk) continue;
-    const on = !quiet && !errand && !helped(n.name) && !quest?.letters.length && n !== pal && Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 24;
+    const on = !quiet && !errand && !early() && !helped(n.name) && !quest?.letters.length && n !== pal && Math.hypot(n.at.x - pos.x, n.at.z - pos.z) < 24;
     if (on) (n.card ??= badge('!', .9)).position.set(n.at.x, n.at.y + (n.l.visible ? 5 : 3.7) + bob, n.at.z);
     if (n.card) n.card.visible = on;
   }
@@ -1381,7 +1403,9 @@ function walkPal(dt) {
 let progress = null, prize = null, shine = null;
 
 /** The stars at the top fill a bar towards the next island. */
+const early = () => !cfg.stars && !cfg.zones.some((z) => z.crystal);
 function showStars() {
+  document.body.classList.toggle('early', early());
   const shut = cfg.zones.findIndex((z) => !z.unlocked), from = shut > 0 ? cfg.zones[shut - 1].required : 0;
   $('stars').textContent = shut < 0 ? cfg.stars : `${cfg.stars}/${cfg.zones[shut].required}`;
   $('starbar').hidden = shut < 0;
@@ -1549,8 +1573,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { keys.delete(e.code); rise.delete(e.code); });
 addEventListener('blur', () => { keys.clear(); rise.clear(); });
-if (matchMedia('(pointer: coarse)').matches) { document.body.classList.add('touch'); $('guide').append($('hint')); }
-else $('hint').textContent = 'Click or use arrow keys to walk. Space to jump. Drag to look around.';
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 const pad = $('stick');
 const drag = (e) => {
   const r = pad.getBoundingClientRect();
@@ -1771,13 +1794,13 @@ function tripped(d) {
 const walkToGoal = () => { if (!paused && goal) { const { x, z, run, step = 0 } = goal.at; if (place) placeTo(goal.at, run); else goTo(x, z + step, run); } };
 $('goal').onclick = () => { if (goal?.search) asked = true; walkToGoal(); $('goal').blur(); };
 function pointTheWay(t, dt) {
-  const g = !atHome && !place && errandGoal() || !atHome && tripGoal() || !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, letters: !!quest?.letters.length, trail: quest?.trail, focus: cfg.focus });
-  const at = g && (g.at ?? goalSpot(g)), key = g && `${g.text} ${at.x} ${at.z} ${cfg.stars}`;
+  const g = lesson >= 0 && lesson < 3 ? null : !atHome && !place && errandGoal() || !atHome && tripGoal() || !atHome && nextGoal({ zones: cfg.zones, at: Math.max(0, visited), stars: cfg.stars, letters: quest?.letters.length ? quest.found.length + 1 : 0, focus: cfg.focus });
+  const at = g && (g.at ?? goalSpot(g)), key = g && `${g.text} ${g.why} ${at.x} ${at.z}`;
   if (key !== goal?.key) {
     goal = g && { ...g, at, key };
     way = []; thought = 0;
     $('goaltext').textContent = g?.text ?? '';
-    $('goalwhy').textContent = g?.why ?? (g && g.kind !== 'pad' && !quest?.trail ? starLine(cfg) : '');
+    $('goalwhy').textContent = g?.why ?? '';
     $('goal').setAttribute('aria-label', `Next: ${g?.text}. ${$('goalwhy').textContent}. Take me there.`);
   }
   const far = at ? Math.hypot(at.x - pos.x, at.z - pos.z) : 0, on = far > 3.2 && !paused && !mending && !battle && !talking;
@@ -1831,8 +1854,8 @@ function tap(px, py) {
   ] : [
     ...npcs.map((n) => [n.at, 1.5, () => goTo(n.at.x, n.at.z + 1.3, () => { facing = Math.PI; n.run(); })]),
     ...(quest?.letters ?? []).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => ask(b))]),
-    ...finds.filter((f) => !f.done).map((f) => [f.m.position, .8, () => goTo(f.m.position.x, f.m.position.z + 1, () => ask(f))]),
-    ...blocks.filter((b) => !b.done).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => { wantJump = .2; })]),
+    ...finds.filter((f) => !f.done && !early()).map((f) => [f.m.position, .8, () => goTo(f.m.position.x, f.m.position.z + 1, () => ask(f))]),
+    ...blocks.filter((b) => !b.done && !early()).map((b) => [b.m.position, 0, () => goTo(b.m.position.x, b.m.position.z, () => { wantJump = .2; })]),
     ...cfg.zones.flatMap((z) => (z.note ? [[z.note.position, .5, () => goTo(z.note.position.x, z.note.position.z, () => readNote(z))], ...z.bushes.map((b, k) => [b.position, .7, () => goTo(b.position.x, b.position.z, () => rustle(z, k))])] : [])),
     ...cfg.zones.flatMap((z) => (z.ring ? [[z.ring.position, .8, () => goTo(z.ring.position.x, z.ring.position.z, () => offer(z.id))]] : [])),
     ...cfg.zones.flatMap((z, k) => (z.gate ? [[z.gate.m.position, z.gate.id === 'reef' ? .8 : 1.5, () => goTo(centre(k).x + z.gate.stand[0], centre(k).z + z.gate.stand[1], z.gate.run)]] : [])),
@@ -2045,11 +2068,11 @@ function talk(i) {
   frameTalk(who.at);
   sfx('popup');
   if (deliver(z.guardian.name)) return;
-  const on = quest?.zone === z.id, left = on ? quest.letters.length : 0;
+  const on = quest?.zone === z.id, left = on ? quest.word.length - quest.found.length : 0;
   const fresh = !cfg.stars && z.guardian.quests && !on; // a new player: story first, and one thing to choose
   const story = !on && tale(cfg.zones, i);
   const start = (trail) => (b) => { b.disabled = true; send('quest', { zone: z.id, trail }); };
-  const says = on ? `${left === 1 ? 'One letter is' : `${left} letters are`} still lost. Look for the tall lights!` : story?.says ?? z.guardian.says;
+  const says = on ? `${left === 1 ? 'Only the last letter is' : `${left} letters are`} still lost. The next one is under the tall light. Follow the white dots!` : story?.says ?? z.guardian.says;
   if (story?.picks) {
     open(`${z.guardian.name}: ${story.title}`, says, story.picks.map(([id, name]) => [name, () => choose(i, id), 'go']));
     converse(who.a, says);
@@ -2076,9 +2099,8 @@ function questReply(q) {
   if (!q) { open('No quest just now', 'Go inside to see what you can practise.', [['Keep exploring', close, 'go']]); return; }
   begin(q);
   sfx('quest');
-  $('hint').style.opacity = 0;
   const s = cfg.zones.find((z) => z.id === q.zone).site;
-  const what = q.trail ? 'Ten questions show me which quests suit you best. Find five tall lights, with two questions at each. Some are meant to be tricky, and nothing is marked.' : `Find five lost letters by their tall lights. Each question you answer wins a ${s.piece}.`;
+  const what = q.trail ? 'Ten questions show me which quests suit you best. Go to five tall lights, one after the other, with two questions at each. Some are meant to be tricky, and nothing is marked.' : `Find five lost letters, one after the other. A tall light shows where the next one is. Each question you answer wins a ${s.piece}.`;
   open(`Quest: ${q.skill}`, `${s.broken}\n\n${what}`, [["Let's go!", close, 'go']]);
   const z = cfg.zones.find((v) => v.id === q.zone);
   if (talking) converse(npcs.find((n) => n.text === `Talk to ${z.guardian?.name}`)?.a, s.broken, 1150);
@@ -2095,7 +2117,9 @@ function reward(d) {
   quest = null;
   if (d.trail) cfg.place = false;
   purse(d.purse);
+  const first = early();
   if (d.stars) { cfg.stars += d.stars; showStars(); }
+  if (first && !early()) news ??= { title: 'There is more to do now!', says: 'Try the shop, question blocks and chests.' };
   hero.cheer = 3;
   if (d.garden) {
     const had = cfg.zones[i].plants.length;
@@ -2259,7 +2283,7 @@ function question(q) {
   }
   let tries = 0, helped = false;
   const hint = () => { $('phint').textContent = `Hint: ${q.hint}`; $('tip').hidden = true; };
-  const last = b.letter && quest.letters.length === 1;
+  const last = b.letter && quest.found.length + 1 === quest.word.length;
   const finish = (title) => {
     asking = null;
     const at = b.m.position;
@@ -2278,7 +2302,7 @@ function question(q) {
     open(title ?? (b.letter ? `You found the ${b.letter}!` : b.won ?? `You got it! +${money(5)} to spend`),
       title && !why.includes(right) ? `${told} ${why}`.trim() : why || told, [[last ? 'Finish the quest' : 'Keep going', close, 'go']]);
   };
-  pose(q.trail ? `Question ${quest.found.length * 2 + q.trail} of 10` : b.letter ? `${q.again ? 'Remember this? ' : ''}Letter ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Question block', q, (i, text, clear) => {
+  pose(q.trail ? `Question ${quest.found.length * 2 + q.trail} of 10` : b.letter ? `${q.again ? 'Warm-up: letter' : 'Letter'} ${quest.found.length + 1} of ${quest.word.length}` : b.title ?? 'Bonus question', q, (i, text, clear) => {
     if (asking !== b) return;
     // Only the first try counts. After the second the worked answer is shown.
     if (!tries) send('answered', { block: b.id, right: i === q.correct, hint: helped });
@@ -2418,7 +2442,7 @@ async function visit(id) {
     goal = null; way = []; dots.visible = marker.visible = light.visible = false;
     document.body.classList.add('away'); document.body.classList.toggle('diving', swims);
     if (swims) $('jump').textContent = 'Up';
-    $('home').textContent = '🏝️'; $('home').setAttribute('aria-label', 'Back to the islands');
+    corner();
     paused = false;
     sfx(swims ? 'splash' : 'travel');
     banner(SAY.title, SAY.tips[+!matchMedia('(pointer: coarse)').matches], SAY.colour, 4200);
@@ -2437,7 +2461,7 @@ function leave() {
     goal = null; way = [];
     document.body.classList.remove('away', 'diving');
     $('jump').textContent = 'Jump';
-    $('home').textContent = '🏠'; $('home').setAttribute('aria-label', 'Go to my island');
+    corner();
     if (swims) burst(pos.x, 1.4, pos.z, [0xffffff, 0x9fe0ff], 40, 8);
     sfx(swims ? 'splash' : 'travel');
     next();
@@ -2731,13 +2755,13 @@ function step(dt) {
   }
   action = null;
   for (const b of blocks) {
-    if (b.done) continue;
+    if (b.done || early()) continue;
     const near = Math.hypot(b.m.position.x - pos.x, b.m.position.z - pos.z);
     if (near < 1.5 && vel.y > 0 && pos.y + 2.5 > 4.25) { vel.y = 0; ask(b); }
     else if (near < 2.6) action = { text: 'Open the ? block', run: () => ask(b) };
   }
   if (mound && heading() === 2 && Math.hypot(mound.position.x - pos.x, mound.position.z - pos.z) < 1.8) action = { text: 'Dig here', run: digUp };
-  for (const f of finds) if (!f.done && Math.hypot(f.m.position.x - pos.x, f.m.position.z - pos.z) < 2.1) action = { text: f.text, run: () => ask(f) };
+  for (const f of finds) if (!f.done && !early() && Math.hypot(f.m.position.x - pos.x, f.m.position.z - pos.z) < 2.1) action = { text: f.text, run: () => ask(f) };
   for (const b of quest?.letters ?? []) {
     if (Math.hypot(b.m.position.x - pos.x, b.m.position.z - pos.z) < 1.25 && pos.y < 2) { halt(); ask(b); break; }
   }
@@ -2746,7 +2770,7 @@ function step(dt) {
     if (Math.hypot(pos.x - c.x, pos.z - c.z) > RADIUS + 1) return;
     here = i;
     const zone = cfg.zones[i];
-    const n = npcs.find((v) => v !== pal && v.zone === i && Math.hypot(pos.x - v.at.x, pos.z - v.at.z) < v.range);
+    const n = npcs.find((v) => v !== pal && !(v.boss && !cfg.zones[v.home].boss.beaten && early()) && v.zone === i && Math.hypot(pos.x - v.at.x, pos.z - v.at.z) < v.range);
     // A toy wins over whoever has wandered up behind the hero, but not over somebody closer.
     const gap = (p) => Math.hypot(pos.x - p.x, pos.z - p.z), toGo = zone.toy?.text ? gap(zone.toy.position) : 9;
     const play = toGo < 1.9 && !(n && gap(n.at) < toGo) && !finds.some((f) => !f.done && gap(f.m.position) < toGo);
@@ -2897,7 +2921,7 @@ function frame(now) {
     n.a.root.visible = Math.abs(n.at.x - pos.x) < 60 && (n === battle?.npc || n.at === talking?.at || !clear(n.at));
     n.l.visible = !battle && !talking && !titled && n.l.position.distanceTo(camera.position) > 7;
   }
-  for (const f of finds) f.m.visible = Math.abs(f.m.position.x - pos.x) < 60 && !clear(f.m.position);
+  for (const f of finds) f.m.visible = Math.abs(f.m.position.x - pos.x) < 60 && !early() && !clear(f.m.position);
   for (const c of [...coins, ...springs]) c.visible = !clear(c.position);
   cfg.zones.forEach((z, i) => {
     if (z.gem) z.gem.visible = !clear(z.gem.position);
@@ -2920,7 +2944,7 @@ function frame(now) {
   if (atHome) for (const m of kept) if (m.spin > 0) { m.spin = Math.max(0, m.spin - dt); m.rotation.y = m.spin * m.spin * 1.5 % (Math.PI * 2); }
   if (!cfg.reduceMotion) for (const s of spinners) s.rotation.y = t * 2.6;
   for (const s of springs) if (s.squash > 0) { s.squash = Math.max(0, s.squash - dt * 1.6); s.scale.y = 1 - Math.sin(s.squash * 14) * s.squash * .45; }
-  for (const b of blocks) { b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
+  for (const b of blocks) { b.m.visible = !early(); b.bump = Math.max(0, b.bump - dt * 3); b.m.position.y = 5.1 + Math.sin(b.bump * Math.PI) * .7; }
   thin(pos.x, THICK[quality]);
   if (!cfg.reduceMotion) {
     clock.value = t;
@@ -2938,6 +2962,7 @@ function frame(now) {
   for (const z of cfg.zones) z.site?.animate(dt, burst);
   if (mending?.fire?.visible) gaze.y = 1.6 + mending.fire.position.y * .8;
   pointTheWay(t, dt);
+  teach(dt);
   stepBits(dt);
   hud();
   follow(cfg.reduceMotion ? 1 : 1 - Math.exp(-dt * (gazing > 0 ? 3 : 6)));
@@ -3135,10 +3160,9 @@ function title() {
   titled = true;
   pitch = .24;
   document.body.classList.add('titled');
-  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, cfg.zones.findIndex((z) => z.id === cfg.at)), stars: cfg.stars, letters: !!cfg.quest, trail: cfg.quest?.trail, focus: cfg.focus });
+  const g = nextGoal({ zones: cfg.zones, at: Math.max(0, cfg.zones.findIndex((z) => z.id === cfg.at)), stars: cfg.stars, letters: cfg.quest ? cfg.quest.found.length + 1 : 0, focus: cfg.focus });
   $('intro').textContent = cfg.title === 'new' ? `A storm has mixed up the islands. Wake up, ${cfg.name}!` : `Welcome back, ${cfg.name}!${g ? ` Next: ${g.text}.` : ''}`;
   $('grown').onclick = () => send('grownups');
-  $('swap').hidden = !(cfg.players > 1);
   $('swap').onclick = () => send('players');
   $('play').onclick = () => {
     $('play').onclick = null;
@@ -3164,9 +3188,50 @@ function opening(t, dt) {
 function begun() {
   paused = false;
   focus();
-  setTimeout(() => { $('hint').hidden = false; }, 3200); // after the island's name
-  setTimeout(() => { $('hint').style.opacity = 0; }, 15000);
+  if (early() && !localStore(LESSON)) learn(0);
 }
+
+// ---- how to play -----------------------------------------------------------
+
+const LESSON = 'flutter.world3d_lesson'; // kept with the child's own save
+const localStore = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+let lesson = -1, since = null; // the step being taught, and where things were when it began
+const guideName = () => goal?.text.match(/^Talk to (.+)/)?.[1];
+const STEPS = [
+  { touch: 'Slide the white circle to walk.', mouse: 'Press the arrow keys to walk, or click the ground.', done: () => Math.hypot(pos.x - since.x, pos.z - since.z) > 3 },
+  { touch: 'Press Jump!', mouse: 'Press the space bar to jump.', done: () => !ground },
+  { touch: 'Drag the sky to look around.', mouse: 'Hold the mouse button and drag to look around.', done: () => Math.abs(yaw - since.yaw) + Math.abs(pitch - since.pitch) > .4 },
+  { touch: () => `Follow the white dots${guideName() ? ` to ${guideName()}` : ''}, or press Go.`, done: () => !goal || Math.hypot(goal.at.x - pos.x, goal.at.z - pos.z) < 3.4 },
+];
+/** Teaches step [k] by having the child do it. Past the last step, the lesson is over. */
+function learn(k) {
+  const s = STEPS[k];
+  lesson = s ? k : -1;
+  if (s) document.body.dataset.lesson = k; else delete document.body.dataset.lesson;
+  $('hint').hidden = !s;
+  if (!s) { try { localStorage.setItem(LESSON, 'true'); } catch (_) { /* private browsing */ } return; }
+  since = { x: pos.x, z: pos.z, yaw, pitch, at: 0, said: '' };
+}
+function teach(dt) {
+  if (lesson < 0) return;
+  const off = atHome || !!place, busy = paused || panelOpen();
+  if (off || quest) { learn(STEPS.length); return; } // they have found their own way
+  $('hint').hidden = busy;
+  if (busy) return;
+  const s = STEPS[lesson], put = document.body.classList.contains('touch') || !s.mouse ? s.touch : s.mouse, text = typeof put === 'string' ? put : put();
+  since.at += dt;
+  if (text !== since.said) {
+    since.said = text;
+    $('hinttext').textContent = text;
+    $('hintstep').textContent = `Step ${lesson + 1} of ${STEPS.length}`;
+    if (cfg.read && window.speechSynthesis) speak(text);
+  }
+  if (since.at < .6 || !s.done()) return;
+  sfx('correct');
+  burst(pos.x, pos.y + 2.4, pos.z, [0xffd23f, 0xffffff, 0x4dabff], 24, 6);
+  learn(lesson + 1);
+}
+$('hintskip').onclick = () => { $('hintskip').blur(); learn(STEPS.length); };
 
 /** Applies what a parent can change, at the start and after a visit to their page. */
 function settle(d) {
@@ -3183,6 +3248,7 @@ async function start(data) {
   cfg.pals ??= { points: {}, today: [] };
   settle(cfg);
   showStars();
+  corner();
   purse(cfg.shop.purse);
   $('walk').style.backgroundImage = `url(../assets/assets/images/heroes/${cfg.hero}.webp)`;
   try { localStorage.setItem('flutter.world3d_hero', JSON.stringify(cfg.hero)); } catch (_) { /* private browsing */ } // who walks on the loading screen

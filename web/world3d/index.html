@@ -36,8 +36,14 @@ body:has(#banner.on) #hint { visibility: hidden; }
 .touch.diving #down { display: block; }
 .away #hint, .away #trip, .away #shop, .away #map, .away #moves, .away #tray, .away #quest { display: none; }
 .touch #act { bottom: 172px; }
-#hint { position: fixed; left: 16px; bottom: 16px; padding: 8px 16px; font-size: 15px; background: #2b1c50; color: #fff; border-radius: 14px; }
-.touch #hint { position: static; }
+#hint { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 6px 6px 6px 16px; font-size: 19px; line-height: 1.2; background: #2b1c50; color: #fff; border-color: #ffd23f; box-shadow: none; pointer-events: auto; }
+#hint[hidden] { display: none; } #hint small { display: block; font-size: 14px; color: #ffe27a; }
+#hint button { flex: none; min-width: 56px; min-height: 48px; padding: 4px 12px; font-size: 16px; color: #fff; background: #54466f; border-radius: 14px; }
+#home.me { height: 62px; padding: 2px 0; background: #ffe27a; } #home.me i { display: block; width: 38px; height: 38px; margin: -2px auto 0; background-size: 500% 300%; } #home small { display: block; font-size: 14px; line-height: 1; }
+.early #shop, .early #moves, .early #tray { display: none; }
+[data-lesson="0"] #stick, [data-lesson="1"] #jump, [data-lesson="3"] #goal { outline: 5px solid #ffd23f; outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) { body:not(.still)[data-lesson="0"] #nub { animation: slide 1.6s ease-in-out infinite; } }
+@keyframes slide { 50% { transform: translateX(34px); } }
 #moves { position: fixed; right: 24px; bottom: 28px; min-height: 52px; padding: 6px 18px; background: #bfeab8; }
 .touch #moves { bottom: 152px; }
 #tray { position: fixed; right: 24px; bottom: 98px; width: min(330px, calc(100vw - 48px)); max-height: 50vh; overflow: auto; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -81,8 +87,6 @@ body:has(#banner.on) #hint { visibility: hidden; }
   #closet { align-items: flex-end; padding: 8px; }
   #closet > div { width: 100%; height: 62%; gap: 8px; padding: 10px; }
 }
-#hint { transition: opacity .6s; pointer-events: none; max-width: calc(100vw - 160px); }
-.touch #hint { max-width: 100%; }
 #panel { position: fixed; inset: 0; display: none; align-items: flex-end; justify-content: center; padding: 16px; background: #2b1c5055; }
 #panel.on { display: flex; }
 #sheet { width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 20px 22px 24px; touch-action: pan-y; animation: up .3s cubic-bezier(.2, 1.3, .4, 1); }
@@ -95,7 +99,7 @@ body:has(#banner.on) #hint { visibility: hidden; }
 #sheet #phint { font-size: 18px; }
 #guide { position: fixed; top: 78px; left: 12px; right: 78px; display: grid; justify-items: start; gap: 12px; pointer-events: none; }
 #goal { display: flex; align-items: center; gap: 12px; min-height: 52px; max-width: 100%; padding: 4px 6px 4px 16px; font-size: 18px; line-height: 1.15; text-align: left; background: #fff; pointer-events: auto; }
-#trip { position: absolute; right: 0; top: 122px; width: 56px; padding: 4px 0 6px; font-size: 24px; line-height: 1; }
+#trip { position: absolute; right: 0; top: 134px; width: 56px; padding: 4px 0 6px; font-size: 24px; line-height: 1; }
 #trip[hidden], .fighting #trip { display: none; }
 #trip small { display: block; margin-top: 2px; font-size: 14px; }
 #trip.new { background: #ffe27a; }
@@ -345,14 +349,13 @@ body:has(#banner.on) #hint { visibility: hidden; }
 @media (max-width: 420px) { #starbar { width: 34px; } }
 @media (max-width: 340px) { #top .pill { padding: 6px 8px; font-size: 16px; } #panel #sheet { padding: 14px 16px 18px; } #sheet #phead { gap: 6px; margin-bottom: 4px; } #sheet #phead h2 { flex-basis: 60px; font-size: 17px; line-height: 1.15; } #sheet #phead button { padding: 4px 8px; font-size: 14px; } #sheet .typed input { min-height: 48px; } }
 @media (max-width: 360px) { .base { gap: 3px; } .column .nudge button { min-width: 46px; } .column .count { font-size: 12.5px; } .stack { min-height: 78px; } .stack i { width: 11px; height: 11px; } .stack.b10 i { height: 34px; width: 9px; } .stack.b100 i, .stack.b1000 i { width: 16px; height: 16px; } .array { padding: 6px 2px; } .array div { gap: 4px; } .array i { width: 12px; height: 12px; } #sheet:has(.base, .array, .scales) p { margin-bottom: 6px; font-size: 18px; } .scales svg { width: 200px; } .does:has(.base, .array, .scales) { gap: 7px; } .working #popts .bank button { min-height: 48px; padding: 4px 10px; font-size: 19px; } .working .bank { gap: 7px; } .water { height: 80px; } .pathway { grid-template-columns: 18px repeat(3, 62px) 18px; gap: 4px; } #sheet:has(.pic, .compass, .drawn) p { font-size: 18px; margin-bottom: 6px; } #sheet:has(.pic) .does > p { display: none; } #sheet:has(.pic, .compass, .drawn) h2 { font-size: 17px; } .opts:has(.drawn), #sheet:has(.pic) .opts { gap: 8px; } #sheet:has(.pic) .opts button { min-height: 48px; } .compass + .time { font-size: 24px; line-height: 1; } .graph .row { grid-template-columns: 5.3em 1fr; font-size: 16px; } .signs { letter-spacing: 0; } #sheet:has(.squares) p { margin-bottom: 6px; font-size: 18px; } }
-@media (min-width: 561px) { #hint { max-width: calc(50vw - 170px); } }
 @media (max-width: 560px) { #act { bottom: 96px; } .touch #act { bottom: 216px; } }
 @media (prefers-reduced-motion: reduce) { .prize { animation: none; } .arrow, .tile svg, .scales .beam { transition: none; } .stack i, .array div { animation: none; } .water span { animation: none !important; } #walk, #sheet { animation: none; } }
 @media (max-width: 560px) { #phead h2 { font-size: 20px; } #phead button { padding: 6px 10px; } #top { gap: 6px; } .pill { padding: 6px 10px; gap: 5px; } #shop .dot { width: 18px; height: 18px; } #banner { font-size: 21px; } .opts button { font-size: 18px; } }
 </style>
 </head>
 <body>
-<div id="title"><img src="../assets/assets/images/logo.webp" alt="BrightBound Adventures"><p id="intro" class="card"></p><div id="start"><button id="play" class="card">Play</button><div><button id="swap" class="card" hidden>Change player</button><button id="grown" class="card">Grown-ups</button></div></div></div>
+<div id="title"><img src="../assets/assets/images/logo.webp" alt="BrightBound Adventures"><p id="intro" class="card"></p><div id="start"><button id="play" class="card">Play</button><div><button id="swap" class="card">Change player</button><button id="grown" class="card">Grown-ups</button></div></div></div>
 <div id="top">
   <button id="mystars" class="card pill"><span class="star" aria-hidden="true"></span><span id="stars">0</span><i id="starbar" aria-hidden="true"><i></i></i></button>
   <span class="spacer"></span>
@@ -361,10 +364,9 @@ body:has(#banner.on) #hint { visibility: hidden; }
   <button id="home" class="card" aria-label="Go to my island">🏠</button>
   <button id="trip" class="card" hidden><span aria-hidden="true">🧭</span><small id="tripn"></small></button>
 </div>
-<div id="guide"><div id="quest" class="card" role="status"></div><button id="goal" class="card" style="display:none"><span><span id="goaltext"></span><small id="goalwhy"></small></span><b>Go</b></button></div>
+<div id="guide"><div id="quest" class="card" role="status"></div><button id="goal" class="card" style="display:none"><span><span id="goaltext"></span><small id="goalwhy"></small></span><b>Go</b></button><div id="hint" class="card" hidden><span role="status"><small id="hintstep"></small><span id="hinttext"></span></span><button id="hintskip">Skip</button></div></div>
 <div id="fight"></div>
 <div id="banner" class="card" role="status"></div>
-<div id="hint" hidden>Tap to walk. Drag to look around. Pinch to zoom.</div>
 <div id="stick" aria-hidden="true"><div id="nub"></div></div>
 <button id="jump" class="card">Jump</button>
 <button id="down" class="card">Down</button>

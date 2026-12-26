@@ -2,6 +2,7 @@ import 'package:brightbound_adventures/core/models/shop_item.dart';
 import 'dart:math' as math;
 import 'package:brightbound_adventures/core/utils/boot_screen.dart';
 import 'package:brightbound_adventures/ui/widgets/loading_screen.dart';
+import 'package:brightbound_adventures/ui/widgets/player_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -47,6 +48,12 @@ class _AvatarCreatorState extends State<_AvatarCreator>
   int _currentStep = 0;
   (String, int)? _act;
   bool _starting = false;
+
+  /// They have a hero already, and are changing it.
+  bool _remaking = false;
+
+  /// Other children play on this device.
+  bool _others = false;
 
   /// Continue was pressed, so say what is still missing.
   bool _asked = false;
@@ -261,6 +268,14 @@ class _AvatarCreatorState extends State<_AvatarCreator>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => hideBootScreen());
     _nameController = TextEditingController();
+    // Changing a hero starts from the one they have.
+    final hero = context.read<AvatarProvider>().avatar;
+    _remaking = hero != null;
+    if (!_remaking) {
+      PlayerSaves.all().then((all) {
+        if (mounted) setState(() => _others = all.length > 1);
+      }).ignore();
+    }
     _pageController = PageController();
 
     _backgroundController = AnimationController(
@@ -270,6 +285,16 @@ class _AvatarCreatorState extends State<_AvatarCreator>
 
     _selectedColor =
         CosmeticsLibrary.getSkinColorsForCharacter(_selectedCharacter)[0];
+    if (hero != null) {
+      _nameController.text = hero.name;
+      _age = context.read<AdaptiveDifficultyService>().age;
+      if (_characters.any((c) => c['id'] == hero.baseCharacter)) {
+        _selectedCharacter = hero.baseCharacter;
+      }
+      _selectedColor = hero.skinColor;
+      _selectedOutfit = hero.outfitId;
+      _worn = hero.accessoryId;
+    }
   }
 
   @override
@@ -1310,13 +1335,16 @@ class _AvatarCreatorState extends State<_AvatarCreator>
           : const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Row(
         children: [
-          if (_currentStep > 0) ...[
+          if (_currentStep > 0 || _remaking || _others) ...[
             Expanded(
               child: GameLook.button(
                 main: false,
                 onPressed: () {
-                  _previousStep();
                   HapticFeedback.lightImpact();
+                  if (_currentStep > 0) return _previousStep();
+                  _remaking
+                      ? Navigator.of(context).pushReplacementNamed('/world-map')
+                      : pickPlayer(context);
                 },
                 child: const Text('Back'),
               ),
@@ -1331,7 +1359,9 @@ class _AvatarCreatorState extends State<_AvatarCreator>
                 HapticFeedback.mediumImpact();
               },
               child: Text(
-                last ? 'Start the adventure' : 'Continue',
+                last
+                    ? (_remaking ? 'Save my hero' : 'Start the adventure')
+                    : 'Continue',
                 textAlign: TextAlign.center,
               ),
             ),
