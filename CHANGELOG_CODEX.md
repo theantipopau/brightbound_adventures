@@ -2,6 +2,12 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-26 - Thirty-two more Australian reading stories
+
+**Life here, at every level.** 32 new texts and 160 questions, four texts at each of the eight levels: a magpie and a painted helmet, a first day at nippers, rain after a long drought, backyard cricket, a cyclone checklist, a night harvest, a town pool worth saving, the last shift at a mill. The science is Australian too: cube-shaped wombat droppings, the red crabs of Christmas Island, fairy-wrens that sing to their eggs, mountain ash and fire, quolls and cane toads, and the kitchen microwave that fooled the Parkes telescope.
+
+**In the same form as the rest.** Most questions can be answered by tapping the sentence that tells you. Each NAPLAN year now has 68 written story, science and other texts, up from 60, as well as the ones from the reef, the desert and the snow. All are original. The main claims in the science texts were checked against published sources, and one about cuckoo chicks was softened because the researchers say it is still untested. No teacher has reviewed the texts yet. None of them tells a First Nations story.
+
 ## 2026-12-26 - What the first players told us
 
 Three things came back from children playing, and all three are changed.

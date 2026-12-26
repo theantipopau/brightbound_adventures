@@ -84,6 +84,7 @@ Asked for after the daily trips.
 - [x] **More kinds of question** in the topics that ran out soonest.
 - [x] **First quest.** Story first, one clear choice, and stars that add up.
 - [x] **Changes from the first play tests.** One letter at a time, quests counted, a hands-on first lesson, a quieter start, and a menu to change player or hero.
+- [x] **More Australian reading.** Four texts at every level about life and nature here, 32 in all, with the evidence marked in each.
 - [x] **Website shows the game as it is now,** with a film of real play.
 
 ## Alongside every stage

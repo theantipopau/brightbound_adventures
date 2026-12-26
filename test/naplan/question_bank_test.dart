@@ -5,6 +5,8 @@ import 'package:brightbound_adventures/core/naplan/language_forms.dart';
 import 'package:brightbound_adventures/core/naplan/language_items.dart';
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
+import 'package:brightbound_adventures/core/naplan/reading_australia.dart';
+import 'package:brightbound_adventures/core/naplan/reading_evidence.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -117,6 +119,30 @@ void main() {
       final longest =
           all.where((q) => q.wrong.every((w) => w.length < q.right.length));
       expect(longest.length / all.length, lessThan(.5), reason: 'level $level');
+    }
+  });
+
+  test('the Australian texts are in play, and their evidence is in them', () {
+    expect(australianTexts.keys, List.generate(maxLevel, (i) => i + 1));
+    for (final MapEntry(key: level, value: texts) in australianTexts.entries) {
+      final titles = [
+        for (final l in texts.split('\n'))
+          if (l.startsWith('# ')) l.split('|').last,
+      ];
+      expect(titles, hasLength(4));
+      for (final title in titles) {
+        final set = readingSets(level)
+            .singleWhere((s) => s.first.text.startsWith('$title\n'));
+        for (final q in set) {
+          expect({q.right, ...q.wrong}, hasLength(4), reason: q.text);
+          for (final words in markedEvidence[q.text] ?? const <String>[]) {
+            expect(q.text, contains(words));
+          }
+          if (markedEvidence.containsKey(q.text)) {
+            expect(evidenceIn(q.text), isNotNull, reason: q.text);
+          }
+        }
+      }
     }
   });
 

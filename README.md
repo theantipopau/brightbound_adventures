@@ -65,7 +65,7 @@ After 30 minutes of play in a day, the hero gets sleepy and offers to sit by a c
 
 ## Questions that fit the child
 
-The player picks their age, and questions start at NAPLAN Year 3, 5, 7 or 9. Numeracy, language and reading then move up or down on their own, so a strong reader can be ahead in reading only. After the first star, an optional quest of ten questions can find a good level for each sooner. Each quest deals fresh questions first.
+The player picks their age, and questions start at NAPLAN Year 3, 5, 7 or 9. Numeracy, language and reading then move up or down on their own, so a strong reader can be ahead in reading only. After the first star, an optional quest of ten questions can find a good level for each sooner. Each quest deals fresh questions first. Every year level has at least 68 reading texts, and many are about life in Australia: nippers, magpies, drought, harvest and backyard cricket.
 
 In the 3D world, children answer by doing where they can: typing a number, building one from blocks, balancing scales, building a word from letters, tapping the word in its sentence, finding the evidence in a text, setting a clock, turning a compass, counting out money or putting numbers in order. Shapes, angles, fractions and graphs are drawn from the question's own numbers.
 
