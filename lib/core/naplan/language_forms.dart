@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/language_items.dart';
+import 'package:brightbound_adventures/core/naplan/missing_marks.dart';
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
 
 /// Language questions built from parts, so replaying a zone gives new
@@ -838,6 +839,7 @@ Item _colon(Random r) {
 }
 
 Item _punctuation(int level, Random r) {
+  if (r.nextInt(5) < 2) return missingMark(_near(level, r), r);
   if (r.nextInt(5) < 2) return _written(punctuationLines[_near(level, r)]!, r);
   return switch (level) {
     1 => _capitals(r),

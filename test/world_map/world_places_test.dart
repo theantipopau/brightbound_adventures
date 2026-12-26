@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:brightbound_adventures/core/naplan/place_stories.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/core/naplan/question_draw.dart'
     show placeTopics;
@@ -15,6 +16,8 @@ void main() {
       ...placeTopics['outback']!,
       ...placeTopics['snow']!,
       ...placeTopics['rainforest']!,
+      for (final p in placeTopics.keys)
+        '$p story': (int level, Random r) => placeStory(p, level, r),
     }.entries) {
       for (var level = 1; level <= maxLevel; level++) {
         final met = <String>{};

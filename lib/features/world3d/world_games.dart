@@ -14,6 +14,8 @@ const gameSubjects = {
   'score': 'numeracy',
   'treasure': 'numeracy',
   'surf': 'language',
+  'hop': 'numeracy',
+  'wire': 'language',
 };
 
 /// A child's best score in each game, saved as `game:score`.
@@ -51,6 +53,8 @@ const gameMedals = {
   'score': [6, 12, 18],
   'treasure': [5, 10, 15],
   'surf': [6, 12, 18],
+  'hop': [8, 16, 24],
+  'wire': [5, 10, 15],
 };
 
 /// Medals won so far: up to three for each game. They follow from the best

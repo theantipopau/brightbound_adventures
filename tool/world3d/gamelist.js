@@ -12,9 +12,11 @@ export const GAMES = {
   market: { name: 'Market Stall', zone: 'number-nebula', how: 'Serve your customers. Tap coins and notes to make the right money, then hand it over.' },
   score: { name: 'Backyard Cricket', zone: 'adventure-arena', how: 'Work out the score to hit the ball over the fence.' },
   treasure: { name: 'Treasure Map', zone: 'science-explorers', how: 'Follow the directions on the map, then dig in the right square.' },
+  hop: { name: 'Frog Hop', zone: 'math-facts', how: 'Work out the pattern, then hop to the number that comes next.' },
+  wire: { name: 'Birds on the Wire', zone: 'word-woods', how: 'A mark is missing from the sentence. Tap the word that needs it, and a lorikeet will land there.' },
   surf: { name: 'Word Surf', zone: 'creative-corner', how: 'Read the word, then ride the wave to the one that matches.' },
 };
 
 /** Right answers for bronze, silver and gold. Flutter holds the same numbers. */
-export const MEDALS = { dig: [3, 6, 9], rocket: [6, 12, 18], bridge: [3, 6, 9], kite: [8, 16, 24], cave: [3, 6, 9], shadow: [5, 10, 15], stars: [5, 10, 15], dive: [6, 12, 18], market: [3, 6, 9], score: [6, 12, 18], treasure: [5, 10, 15], surf: [6, 12, 18] };
+export const MEDALS = { dig: [3, 6, 9], rocket: [6, 12, 18], bridge: [3, 6, 9], kite: [8, 16, 24], cave: [3, 6, 9], shadow: [5, 10, 15], stars: [5, 10, 15], dive: [6, 12, 18], market: [3, 6, 9], score: [6, 12, 18], treasure: [5, 10, 15], surf: [6, 12, 18], hop: [8, 16, 24], wire: [5, 10, 15] };
 export const medalsFor = (id, best = 0) => MEDALS[id].filter((n) => best >= n).length;

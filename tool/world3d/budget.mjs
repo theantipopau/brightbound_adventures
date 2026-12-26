@@ -17,7 +17,7 @@ const wrong = [], check = (what, value, most) => { if (value > most) wrong.push(
 
 const zipped = (f) => gzipSync(fs.readFileSync(`${web}/world3d/${f}`)).length / 1024; // more.js waits until a game or a place is opened
 check('world.js and chunk.js, KB to download', Math.round(zipped('world.js') + zipped('chunk.js')), LIMIT.codeKb);
-check('more.js, KB to download', Math.round(zipped('more.js')), 64);
+check('more.js, KB to download', Math.round(zipped('more.js')), 72);
 for (const f of fs.readdirSync(`${web}/world3d/models`)) check(`${f}, KB`, Math.round(fs.statSync(`${web}/world3d/models/${f}`).size / 1024), LIMIT.modelKb);
 
 const type = { '.html': 'text/html', '.js': 'text/javascript' };

@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:brightbound_adventures/core/naplan/language_forms.dart';
 import 'package:brightbound_adventures/core/naplan/language_items.dart';
+import 'package:brightbound_adventures/core/naplan/missing_marks.dart';
 import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 
@@ -22,6 +23,16 @@ Map<String, Object?> gameMessage(String id, int level, {Random? random}) {
       'dig' => _words(level, r),
       'rocket' => _facts(level, r),
       'surf' => wordRounds(level, r),
+      'wire' => [
+          for (final m in missingFor(level, r))
+            {
+              'ask': m.ask,
+              'words': m.words,
+              'at': m.at,
+              'fixed': m.fixed,
+              'why': m.why,
+            },
+        ],
       _ => const <Object>[],
     },
   };

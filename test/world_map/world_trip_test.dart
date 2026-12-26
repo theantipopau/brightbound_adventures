@@ -20,13 +20,15 @@ void main() {
       expect(open, contains(c.substring(4)));
       expect(a.substring(6), isNot(c.substring(4)));
       if (a.endsWith('nebula')) chest++;
-      if (b == 'game:dig') game++;
+      if (gameSubjects[b.substring(5)] == 'language') game++;
     }
     expect(chest, inInclusiveRange(200, 270));
     expect(game, inInclusiveRange(200, 270));
     // One island, with its chest already open, still makes a trip.
-    expect(planTrip(['word-woods'], {'word-woods'}, ready, Random(1)),
-        ['chest:word-woods', 'game:dig', 'dig:word-woods']);
+    final [a, b, c] =
+        planTrip(['word-woods'], {'word-woods'}, ready, Random(1));
+    expect([a, c], ['chest:word-woods', 'dig:word-woods']);
+    expect(gameZones[b.substring(5)], 'word-woods');
   });
 
   test('a trip is kept all day, counts once, and a missed day loses nothing',

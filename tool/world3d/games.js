@@ -1,9 +1,10 @@
-// The mini games, with five more in moregames.js. Each has its own small stage, shares one clock, and
+// The mini games, with more in moregames.js and newgames.js. Each has its own small stage, shares one clock, and
 // lasts two minutes. A wrong answer shows the right one and play goes on.
 import * as THREE from 'three';
 import { stars } from './air.js';
 import { between, buried, echo, gap, kites, shadow, star } from './rounds.js';
 import { cricket, market, reef, surf, treasure } from './moregames.js';
+import { frogs, wire } from './newgames.js';
 import { COLOURS, at, backdrop, box, ease, glowing, hills, mesh, row } from './stage.js';
 import { ball, muddlet, paint, part, tube } from './things.js';
 
@@ -469,4 +470,4 @@ function shadows(g, d) {
 }
 
 /** What makes each game in gamelist.js. */
-export const MAKE = { dig, rocket: race, bridge, kite, cave, shadow: shadows, stars: maps, dive: reef, market, score: cricket, treasure, surf };
+export const MAKE = { dig, rocket: race, bridge, kite, cave, shadow: shadows, stars: maps, dive: reef, market, score: cricket, treasure, surf, hop: frogs, wire };

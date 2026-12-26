@@ -1,12 +1,15 @@
 import 'dart:math';
 
 import 'package:brightbound_adventures/core/models/shop_item.dart';
+import 'package:brightbound_adventures/core/naplan/missing_marks.dart';
 import 'package:brightbound_adventures/features/world3d/world_games.dart';
 import 'package:brightbound_adventures/features/world3d/world_questions.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/world_code.dart';
+
+final marksOnly = RegExp("[.,;:!?']");
 
 void main() {
   test('the bank fills two minutes of every game at every level', () {
@@ -24,6 +27,19 @@ void main() {
         final options = q['options'] as List<String>;
         expect(options.toSet(), hasLength(4), reason: '$q');
         expect(q['correct'], inInclusiveRange(0, 3));
+      }
+      final marks = gameMessage('wire', level, random: r)['rounds']! as List;
+      expect(marks.length, greaterThan(20), reason: 'level $level');
+      for (final q in marks.cast<Map>()) {
+        final words = q['words'] as List<String>, at = q['at'] as int;
+        expect(words.join(' '), isNot(contains(RegExp('[{}|]'))));
+        expect(q['fixed'], isNot(words[at]));
+        expect((q['fixed'] as String).toLowerCase().replaceAll(marksOnly, ''),
+            words[at].toLowerCase().replaceAll(marksOnly, ''));
+        // Four different answers, and only one place the mark can go.
+        final bare = words.map(bareWord).toList();
+        expect(bare.toSet().length, greaterThan(3), reason: '$q');
+        expect(bare.where((w) => w == bare[at]), hasLength(1), reason: '$q');
       }
       final words = gameMessage('surf', level, random: r)['rounds']! as List;
       expect(words.length, greaterThan(40), reason: 'level $level');

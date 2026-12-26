@@ -946,7 +946,8 @@ function medals(id, best = 0) {
   $('pread').replaceChildren(row);
 }
 /** The mini games and the places, which wait until a child wants one. */
-const fetchMore = () => import('./more.js');
+/** Asks twice, under another name, because a browser remembers a download that failed. */
+const AGAIN = './more.js?again', fetchMore = () => import('./more.js').catch(() => import(AGAIN));
 function brief(id) {
   fetchMore().catch(() => { /* asked for again on Play */ });
   const { name, how } = GAMES[id], best = cfg.games?.[id], paid = cfg.done.includes(`game-${id}`);

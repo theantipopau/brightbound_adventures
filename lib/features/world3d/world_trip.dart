@@ -31,6 +31,8 @@ const gameZones = {
   'score': 'adventure-arena',
   'treasure': 'science-explorers',
   'surf': 'creative-corner',
+  'hop': 'math-facts',
+  'wire': 'word-woods',
 };
 
 Future<bool> tripsOn() async =>

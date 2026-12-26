@@ -98,6 +98,13 @@ Asked for after the daily trips.
 
 **Done when** a child can fly in, finish the story, meet the boss and come home with something new.
 
+## Stage 8: Fresh every time
+
+- [x] **Two more mini games.** Frog Hop follows number patterns across a creek. Birds on the Wire puts back missing punctuation marks.
+- [x] **Punctuation that lasts.** The thinnest levels had only 5 to 7 different questions. Every level now has more than 180.
+- [x] **Second visits that differ.** Forty story sums, five at each level, join the questions in all four places.
+- [x] **More to use at home.** Eight more things on the child's own island do something.
+
 ## Alongside every stage
 
 - [ ] **Watch children play.** Five children, 20 minutes each. Note where they stop, ask for help or smile. [The sheet](PLAYTEST_SHEET.md) is ready to print.

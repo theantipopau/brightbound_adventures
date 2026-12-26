@@ -9,6 +9,7 @@ import 'package:brightbound_adventures/core/naplan/numeracy_items.dart';
 import 'package:brightbound_adventures/core/naplan/question_bank.dart';
 import 'package:brightbound_adventures/core/naplan/question_hint.dart';
 import 'package:brightbound_adventures/core/naplan/question_pack.dart';
+import 'package:brightbound_adventures/core/naplan/place_stories.dart';
 import 'package:brightbound_adventures/core/naplan/reading_items.dart';
 import 'package:brightbound_adventures/core/naplan/reef_items.dart';
 import 'package:brightbound_adventures/core/naplan/outback_items.dart';
@@ -105,8 +106,12 @@ BankQuestion drawPlace(
   Random? random,
 }) {
   final r = random ?? Random();
+  // Half of the sums are stories that fit any place, for variety.
+  final story =
+      !const {'reading', 'chain', 'sky'}.contains(kind) && r.nextBool();
   // The skill the hints and the child's level go by.
   final topic = switch (kind) {
+    _ when story => 'problems',
     'reading' || 'chain' => 'science',
     'fractions' => kind,
     'sky' => 'time',
@@ -123,7 +128,9 @@ BankQuestion drawPlace(
   ];
   Item make() => kind == 'reading'
       ? texts[r.nextInt(texts.length)]
-      : placeTopics[place]![kind]!(level, r);
+      : story
+          ? placeStory(place, level, r)
+          : placeTopics[place]![kind]!(level, r);
   var item = make();
   for (var tries = 0; tries < 60 && seen.contains(item); tries++) {
     item = make();

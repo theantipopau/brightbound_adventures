@@ -2,6 +2,28 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-26 - Fresh every time
+
+A count of how many different questions each topic can ask at each level found two thin spots. Both are filled, and one of the fixes became a game.
+
+**Punctuation.** At the easiest level there were 5 different questions, and at the two hardest 6 and 7. There are now 180 sentences with one mark missing: capitals, apostrophes, commas, semicolons and colons. Every level can ask more than 180 different questions, each with a reason in plain words.
+
+**Birds on the Wire.** The same sentences hang from a wire at Word Woods. Tap the word that needs the mark and a lorikeet lands there.
+
+**Frog Hop.** At the maths facts island, children follow a number pattern across lily pads, four hops to a pattern. Year 3 counts on and back. Year 9 meets cubes, powers of negative two and patterns that add the last two numbers.
+
+**The four places.** Most questions there had one wording for each topic and level, so a second visit felt the same. Forty story sums, five at each level, now make up about half of the sums.
+
+**Home.** The frog pond, glowing log, tree fern, ice lanterns, cave crystals, wildflowers, fish tank and star dome can all be used.
+
+**Patchy internet.** If a game or a place fails to download, the world now tries once more by itself before it asks the child to reload.
+
+**Daily challenges.** A challenge on the flat map could open an island that was still locked. It now says how many stars open it.
+
+**Tidier checks.** The Android and iOS build jobs are gone. The game is web only and those folders do not exist, so the jobs could only fail.
+
+All new questions are original. No teacher has reviewed them yet.
+
 ## 2026-12-26 - The rainforest
 
 **A fourth place to visit.** A balloon at Creative Corner flies to a tropical rainforest. A storm has been through. Children free three seedlings, wake the frogs and uncover the glowing logs, and the weather changes with each part: storm, warm rain, a night with fireflies. Then a trail of knotted leaves leads to Twine, a ball of vines who holds on too tight. When Twine lets go, the sun comes out.
