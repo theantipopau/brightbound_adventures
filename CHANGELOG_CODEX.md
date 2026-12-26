@@ -10,6 +10,8 @@ This document tracks the production improvements made during the Codex audit and
 
 **Home screen.** The same place says how to add the game to the home screen, with a button where the browser allows one. On an iPhone or iPad the home screen game keeps its own heroes, so it also explains how to bring one along.
 
+**No analytics.** Cloudflare was adding its visit counter to the game's pages, which our privacy page says we do not have. The game's pages now tell it not to.
+
 **For developers.** `web/sw.js` does the work. `tool/offline_list.mjs` writes `files.json` after each build, and the deploy does this by itself. Deploying without `files.json` switches it all off. `web/flutter_bootstrap.js` is now our own, because Flutter's would remove the service worker.
 
 **Checked.** A test plays through updates, a lost connection part-way through one, and a missing list. In Chrome, with the server switched off, the world opened in two seconds, a question came up and the reef could be visited. It has not been tried on a real phone or tablet yet.
