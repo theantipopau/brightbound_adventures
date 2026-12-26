@@ -1,6 +1,7 @@
 import 'package:brightbound_adventures/core/models/index.dart';
 import 'package:brightbound_adventures/core/models/skill_database.dart';
 import 'package:brightbound_adventures/core/services/index.dart';
+import 'package:brightbound_adventures/features/world_map/models/world_map_view_model.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -47,6 +48,24 @@ class _Challenge extends StatelessWidget {
 
   final DailyChallenge challenge;
 
+  /// Goes to the island, or says what opens it when it is still locked.
+  void _open(BuildContext context, String id) {
+    const zones = ZoneCatalog.zones;
+    const map = WorldMapViewModel(zones: zones);
+    final skills = context.read<SkillProvider>();
+    final k = zones.indexWhere((z) => z.id == id);
+    if (map.isZoneUnlocked(k, map.calculateTotalStars(skills), skills)) {
+      Navigator.pushNamed(context, '/$id');
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('${zones[k].name} is still locked. '
+            'It opens at ${zones[k].requiredStars} stars.'),
+      ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = challenge;
@@ -57,8 +76,7 @@ class _Challenge extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () =>
-            Navigator.pushNamed(context, '/${c.zoneId.replaceAll('_', '-')}'),
+        onTap: () => _open(context, c.zoneId.replaceAll('_', '-')),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
