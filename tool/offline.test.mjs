@@ -8,7 +8,7 @@ import { list } from './offline_list.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'bb-')), put = (p, text) => writeFileSync(join(root, p), text);
 mkdirSync(join(root, 'canvaskit', 'chromium'), { recursive: true });
-put('index.html', 'page 1'); put('main.dart.js', 'code 1'); put('song.mp3', 'la'); put('later.js', 'later 1'); put('sw.js', 'x'); put('a.symbols', 'x');
+put('index.html', 'page 1'); put('main.dart.js', 'code 1'); put('song.mp3', 'la'); put('later.js', 'later 1'); put('sw.js', 'x'); put('a.symbols', 'x'); put('.keep', '');
 put('canvaskit/canvaskit.wasm', 'full'); put('canvaskit/chromium/canvaskit.wasm', 'small');
 
 const shelves = new Map(), name = (r) => new URL(typeof r === 'string' ? r : r.url, 'https://game.test').href;

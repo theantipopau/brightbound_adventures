@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 
 const hash = (body) => createHash('sha256').update(body).digest('hex').slice(0, 24);
 // Not needed to play: debug tables, renderers this build does not use, and licences.
-const SKIP = /^(_headers|\.last_build_id|sw\.js|files\.json|flutter\.js|flutter_service_worker\.js|assets\/NOTICES|canvaskit\/(skwasm|wimp).*)$|\.(symbols|map|info\.json)$/;
+const SKIP = /(^|\/)\.|^(_headers|sw\.js|files\.json|flutter\.js|flutter_service_worker\.js|assets\/NOTICES|canvaskit\/(skwasm|wimp).*)$|\.(symbols|map|info\.json)$/;
 export function list(root) {
   const files = {};
   for (const f of readdirSync(root, { recursive: true, withFileTypes: true }).filter((e) => e.isFile())) {
