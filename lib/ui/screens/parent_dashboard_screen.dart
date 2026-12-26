@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:brightbound_adventures/features/world3d/world_finds.dart';
 import 'package:brightbound_adventures/ui/themes/index.dart';
+import 'package:brightbound_adventures/ui/widgets/offline_tools.dart';
 import 'package:brightbound_adventures/ui/widgets/parent_tools.dart';
+import 'package:brightbound_adventures/core/utils/offline.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:brightbound_adventures/core/models/skill.dart';
@@ -728,6 +730,13 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
                         const SizedBox(height: 10),
                         const RestPicker(),
                         const SizedBox(height: 20),
+
+                        if (canKeepOffline) ...[
+                          _buildSectionHeader('✈️ Without the Internet'),
+                          const SizedBox(height: 10),
+                          const OfflineTools(),
+                          const SizedBox(height: 20),
+                        ],
 
                         _buildSectionHeader('👨‍👩‍👧 Children and Privacy'),
                         const SizedBox(height: 10),

@@ -49,6 +49,7 @@ After first deployment:
 ```bash
 # Build the Flutter app first
 flutter build web --release --no-web-resources-cdn
+node tool/offline_list.mjs build/web
 
 # Deploy directly to Cloudflare Pages
 wrangler pages deploy build/web --project-name=playbrightbound
@@ -85,7 +86,7 @@ If you prefer automatic deployments on git push:
 3. **Configure Build Settings**
    - **Project name**: `brightbound`
    - **Production branch**: `main`
-   - **Build command**: `flutter build web --release --no-web-resources-cdn`
+   - **Build command**: `flutter build web --release --no-web-resources-cdn && node tool/offline_list.mjs build/web`
    - **Build output directory**: `build/web`
    - **Root directory**: `/` (leave empty)
 
@@ -261,6 +262,7 @@ wrangler pages deploy . --project-name=brightbound
 ### Deploy Flutter Game
 ```bash
 flutter build web --release --no-web-resources-cdn
+node tool/offline_list.mjs build/web
 wrangler pages deploy build/web --project-name=playbrightbound
 ```
 
@@ -273,6 +275,7 @@ wrangler pages deploy . --project-name=brightbound
 # Deploy Flutter app
 cd ..
 flutter build web --release --no-web-resources-cdn
+node tool/offline_list.mjs build/web
 wrangler pages deploy build/web --project-name=playbrightbound
 ```
 
@@ -321,6 +324,7 @@ Then add custom domain `brightbound.matthurley.dev` in Cloudflare dashboard.
 ### 2. Deploy Flutter Game (2 minutes)
 ```bash
 flutter build web --release --no-web-resources-cdn
+node tool/offline_list.mjs build/web
 wrangler pages deploy build/web --project-name=playbrightbound
 ```
 

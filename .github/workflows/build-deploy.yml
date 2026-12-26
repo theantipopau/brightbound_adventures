@@ -82,6 +82,9 @@ jobs:
       - name: Build web
         run: flutter build web --release --no-web-resources-cdn
 
+      - name: List the files for playing without the internet
+        run: node tool/offline_list.mjs build/web
+
       # What waits for a screen is loaded with `deferred as`; see lib/main.dart.
       - name: Check the first download is small
         run: |

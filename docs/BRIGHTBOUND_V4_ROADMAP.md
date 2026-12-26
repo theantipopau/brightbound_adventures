@@ -115,7 +115,7 @@ Asked for after the daily trips.
 - [x] **More puzzles to cross.** Sums that run on from each other, numbers that climb, and right spellings.
 - [x] **More ways across.** Platforms that rise and fall, and pairs that blink in turn.
 - [ ] **Watch children play it.** Are the jumps too easy or too hard on a phone?
-- [ ] **Offline and home-screen install** (waiting for a decision).
+- [x] **Offline and home-screen install.** A parent downloads the whole game in the Parent Dashboard. Online, every start still uses the newest version. *Tried in Chrome on a computer only, not yet on a real iPhone, iPad or Android device.*
 
 ## Alongside every stage
 

@@ -104,15 +104,8 @@
     </script>
     <!-- BrightBound Web Audio synthesiser (loads before Flutter boots) -->
     <script src="sounds.js"></script>
-    <!-- Force page reload when a new service worker takes over, so users
-         always get the latest version after a deployment. -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-          window.location.reload(true);
-        });
-      }
-    </script>
+    <!-- Playing without the internet, and the home screen -->
+    <script src="offline.js"></script>
   </head>
   <body>
     <!-- One loading screen from the first moment until there is something to

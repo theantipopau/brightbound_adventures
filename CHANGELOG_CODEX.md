@@ -2,6 +2,18 @@
 
 This document tracks the production improvements made during the Codex audit and enhancement pass. It is intentionally implementation-focused so future work can continue from a clear baseline.
 
+## 2026-12-27 - Playing without the internet
+
+**Download the game.** The Parent Dashboard has a new part, Without the Internet. It keeps the whole game, about 26 MB, on the device. After that the game opens in the car, on a plane or when the school Wi-Fi is down, with every island, question, voice and piece of music.
+
+**Never stuck on an old version.** With internet, every start asks what the newest version is and uses it. Only files that changed are downloaded again. The kept copy is used when there is no internet or no answer within two and a half seconds, and it brings itself up to date afterwards.
+
+**Home screen.** The same place says how to add the game to the home screen, with a button where the browser allows one. On an iPhone or iPad the home screen game keeps its own heroes, so it also explains how to bring one along.
+
+**For developers.** `web/sw.js` does the work. `tool/offline_list.mjs` writes `files.json` after each build, and the deploy does this by itself. Deploying without `files.json` switches it all off. `web/flutter_bootstrap.js` is now our own, because Flutter's would remove the service worker.
+
+**Checked.** A test plays through updates, a lost connection part-way through one, and a missing list. In Chrome, with the server switched off, the world opened in two seconds, a question came up and the reef could be visited. It has not been tried on a real phone or tablet yet.
+
 ## 2026-12-27 - A sky path for every island
 
 **Seven places to run.** The sky path now looks like the island it starts from: trees, purple crystals, stacked blocks, toadstools, glowing lamps, giant pencils or snowy pines.
