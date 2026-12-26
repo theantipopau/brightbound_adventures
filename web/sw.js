@@ -36,20 +36,25 @@ async function digest(body) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function get(path, hash) {
+async function get(path, hash, id = running?.id) {
   const store = await open(), kept = await store.match(at(hash));
   if (kept) return kept;
   const r = await fetch(path, { cache: 'no-cache' });
   if (!r.ok) return r;
   // Built again without the redirect Pages answers with, which a page may not be given.
   const body = await r.arrayBuffer(), copy = () => new Response(body, { headers: { 'Content-Type': r.headers.get('Content-Type') ?? 'application/octet-stream' } });
-  if (await digest(body) === hash) {
+  let same = await digest(body) === hash;
+  if (!same && /\.(js|html)$/.test(path)) {
+    // Either the game was updated while it was open, or Cloudflare put its
+    // analytics script into the page on the way, which is fine to keep.
+    // New code does not fit old code, so an update counts as a failed
+    // download, and the game offers a fresh start.
+    const next = await latest(FAST), updated = next && next.id !== id;
+    if (updated && path.endsWith('.js')) return Response.error();
+    same = !!next && !updated && path.endsWith('.html');
+  }
+  if (same) {
     try { await store.put(at(hash), copy()); } catch (_) { /* no room left: play on without keeping it */ }
-  } else if (path.endsWith('.js')) {
-    // The game was updated while it was open. New code does not fit old code,
-    // so this counts as a failed download, and the game offers a fresh start.
-    const next = await latest(FAST);
-    if (next && next.id !== running?.id) return Response.error();
   }
   return copy();
 }
@@ -104,7 +109,7 @@ async function keep(tell) {
   await Promise.all(Array.from({ length: 6 }, async () => {
     for (let next = need.pop(); next; next = need.pop()) {
       const [path, [hash, size]] = next;
-      const r = await get(path, hash);
+      const r = await get(path, hash, list.id);
       if (!r.ok || !await store.match(at(hash))) { need.length = 0; throw new Error(path); }
       tell((done += size) / total);
     }

@@ -46,7 +46,7 @@ Another balloon, at Puzzle Peaks, flies to the high country. Children dig out sn
 
 A third balloon, at Creative Corner, flies to the rainforest. Children free seedlings after a storm, wake the frogs, uncover logs that glow at night and ride a flying fox through the trees, with questions about rainfall, growth and wildlife surveys. Eight animals live there, from a cassowary to a platypus.
 
-Parents can download the whole game (about 26 MB) in the Parent Dashboard, so it opens without the internet, and add it to the home screen.
+Parents can download the whole game (about 21 MB) in the Parent Dashboard, so it opens without the internet, and add it to the home screen.
 
 Every finished quest, every boss who becomes a friend and every part of the reef, the red centre, the high country and the rainforest gives a star. Stars open the next island, and the star button shows what is left to do.
 

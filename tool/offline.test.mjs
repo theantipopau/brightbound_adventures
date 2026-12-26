@@ -17,11 +17,13 @@ const caches = { open: async (n) => {
   const s = shelves.get(n);
   return { match: async (r) => s.get(name(r))?.clone(), put: async (r, v) => { s.set(name(r), v); }, delete: async (r) => s.delete(name(r)), keys: async () => [...s.keys()].map((url) => ({ url })) };
 } };
-let online = true, asked = [], listed = true;
+let online = true, asked = [], listed = true, added = '';
 const fetch = async (r) => {
   if (!online) throw new TypeError('offline');
   const path = new URL(name(r)).pathname.slice(1) || 'index.html'; asked.push(path);
   if (path === 'files.json') return listed ? Response.json(list(root)) : new Response('page');
+  // Cloudflare adds its analytics script to pages on the way.
+  if (path.endsWith('.html')) return new Response(`${readFileSync(join(root, path))}${added}`);
   try { return new Response(readFileSync(join(root, path))); } catch { return new Response('', { status: 404 }); }
 };
 /** A service worker that has just been woken: it remembers nothing but the caches. */
@@ -65,6 +67,10 @@ assert.equal([...shelves.get('bb-files').keys()].filter((k) => !/running|whole|w
 await sw.say({ do: 'drop' }); shelves.clear(); online = true; sw = wake(); await sw.get('', true);
 put('later.js', 'later 3'); assert.equal(await sw.get('later.js'), 'ERROR');
 await sw.get('', true); assert.equal(await sw.get('later.js'), 'later 3');
+// A page that Cloudflare added to is kept, and opens without the internet.
+shelves.clear(); added = '<script>'; sw = wake();
+assert.equal((await sw.say({ do: 'keep', engine: [] })).state?.whole, true); online = false; sw = wake();
+assert.equal(await sw.get('', true), 'page 2<script>'); assert.equal(await sw.get('later.js'), 'later 3'); online = true;
 // Deployed without a list: straight to the network, never stuck on the old version.
 await sw.say({ do: 'keep', engine: [] }); listed = false; put('main.dart.js', 'code 4'); sw = wake();
 await sw.get('', true); asked = []; await sw.get('main.dart.js').catch(() => {}); assert.deepEqual(asked, ['main.dart.js']);

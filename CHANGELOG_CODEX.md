@@ -4,7 +4,7 @@ This document tracks the production improvements made during the Codex audit and
 
 ## 2026-12-27 - Playing without the internet
 
-**Download the game.** The Parent Dashboard has a new part, Without the Internet. It keeps the whole game, about 26 MB, on the device. After that the game opens in the car, on a plane or when the school Wi-Fi is down, with every island, question, voice and piece of music.
+**Download the game.** The Parent Dashboard has a new part, Without the Internet. It keeps the whole game, about 21 MB, on the device. After that the game opens in the car, on a plane or when the school Wi-Fi is down, with every island, question, voice and piece of music.
 
 **Never stuck on an old version.** With internet, every start asks what the newest version is and uses it. Only files that changed are downloaded again. The kept copy is used when there is no internet or no answer within two and a half seconds, and it brings itself up to date afterwards.
 
